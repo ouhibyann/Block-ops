@@ -1,2 +1,92 @@
-# Block-ops
-Block Ops - a brick-built 2D run-and-gun game (Godot 4.7 + C#)
+# Block Ops
+
+[![CI](https://github.com/ouhibyann/Block-ops/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ouhibyann/Block-ops/actions/workflows/ci.yml?query=branch%3Amain)
+[![Release](https://github.com/ouhibyann/Block-ops/actions/workflows/release.yml/badge.svg)](https://github.com/ouhibyann/Block-ops/actions/workflows/release.yml)
+
+A brick-built 2D run-and-gun. Fight through a harbor held by brick troopers, run them over in a mini-tank, free the caged animals and bring down a giant crane-mech. Then chase medals and career points to unlock outfits and a bonus level.
+
+Single player, for Windows and Linux. Made with Godot 4.7 and C#.
+
+**Status:** early development. The current build opens a start screen, and the game grows milestone by milestone: see the [milestones](https://github.com/ouhibyann/Block-ops/milestones).
+
+## How to play
+
+The controls and rules of the game as designed. The [game design document](docs/GDD.md) has the details.
+
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Move | ← → or A D | Left stick or D-pad |
+| Aim up | ↑ or W | Up |
+| Crouch, or aim down while airborne | ↓ or S | Down |
+| Jump | Z or K | A / Cross |
+| Shoot, or knife at close range | X or J | X / Square |
+| Grenade | C or L | B / Circle |
+| Leave the tank | V or I | Y / Triangle |
+| Pause | Esc or P | Start |
+
+- One hit kills you, except inside the tank. You start with 3 lives.
+- Heavy weapons have limited ammo: the heavy machine gun (H), the shotgun (S), the flamethrower (F) and the rocket launcher (R). When one runs dry, you're back to the pistol.
+- Break the cages: each freed animal drops a weapon, ammo, points or food.
+- Roadkills with the tank, knife kills and grenade multi-kills earn bonus points.
+- Classic mode gives 3 continues and keeps your score. Modern mode gives unlimited continues, but resets your score.
+- At the end of the mission, the tally awards a medal, from Bronze to Platinum, for your score, time, animals freed, enemies defeated and deaths.
+
+## Download
+
+The [Releases](https://github.com/ouhibyann/Block-ops/releases) page has a Windows and a Linux build of each version. The latest ones: [Windows x64](https://github.com/ouhibyann/Block-ops/releases/latest/download/BlockOps-windows-x64.zip), [Linux x64](https://github.com/ouhibyann/Block-ops/releases/latest/download/BlockOps-linux-x64.tar.gz).
+
+- **Windows:** extract `BlockOps-windows-x64.zip`, then run `BlockOps\BlockOps.exe`. The game is not signed: if SmartScreen blocks it, choose More info, then Run anyway.
+- **Linux:** extract `BlockOps-linux-x64.tar.gz`, then run `BlockOps/BlockOps.x86_64`.
+
+Nothing to install, but keep the files of the `BlockOps` folder together. Each release lists the checksums of its files in `SHA256SUMS.txt`.
+
+Every commit on main also gets builds, kept 14 days: open its run of the [CI workflow](https://github.com/ouhibyann/Block-ops/actions/workflows/ci.yml?query=branch%3Amain), then download them from its Artifacts list. Downloading them needs a GitHub account.
+
+## Build from source
+
+Requirements:
+
+- the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0);
+- the .NET build of [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/), to run the game and the in-engine tests. It needs no installation: extract it anywhere;
+- [Git](https://git-scm.com/). On Windows, the commands below work in Git Bash and in PowerShell, except where noted.
+
+Set `GODOT_BIN` to the Godot executable. On Windows, choose the `_console.exe`, which prints the output of the game in the terminal. In PowerShell, once, then open a new terminal:
+
+```powershell
+[Environment]::SetEnvironmentVariable('GODOT_BIN', 'C:\Tools\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe', 'User')
+```
+
+On Linux, in `~/.bashrc` for instance:
+
+```sh
+export GODOT_BIN="$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64"
+```
+
+Then clone, build, test and run the game:
+
+```sh
+git clone https://github.com/ouhibyann/Block-ops.git
+cd Block-ops
+dotnet build BlockOps.sln
+dotnet test BlockOps.sln
+"$GODOT_BIN" --path game
+```
+
+In PowerShell, run the game with `& $env:GODOT_BIN --path game`. To work in the editor, open `game/project.godot` in Godot, then press F5 to play.
+
+Before opening a pull request, check the formatting, and build with warnings as errors as CI does:
+
+```sh
+dotnet format BlockOps.sln --verify-no-changes
+dotnet build BlockOps.sln -p:CI=true
+```
+
+## Documentation
+
+- [Game design document](docs/GDD.md): the design of the game, from the controls to the rewards.
+- [Architecture](docs/ARCHITECTURE.md): how the code is organised, and why.
+- [Contributing](CONTRIBUTING.md): the workflow, tests, exports and releases.
+
+## License
+
+This repository has no license: all rights reserved.

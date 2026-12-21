@@ -1,5 +1,24 @@
 # Contributing
 
+## Workflow
+
+Each change goes from an issue to a branch, then to a pull request:
+
+1. **Issue.** The issue states the goal, scope, acceptance criteria and tests of the change: open one first when none exists. Move it to In Progress on the project board when the work starts.
+2. **Branch.** Branch off main as `feat/<issue>-<slug>`, whatever the kind of change: `feat/7-release`, `feat/8-docs`.
+3. **Commits.** Follow [Conventional Commits](https://www.conventionalcommits.org/): `<type>: <summary>`, without a scope, the summary in the imperative and starting in lowercase, such as `ci: export Windows and Linux builds as downloadable artifacts`. Types: `feat`, `fix`, `test`, `ci`, `build`, `docs`, `refactor`, `perf`, `chore`.
+4. **Pull request.** One per issue. Its title takes the same form: squash merging turns it into the commit on main, followed by the pull request number. Its description has three parts: What, the changes; Notes, what the reviewer should know; Verification, how each acceptance criterion and test of the issue was checked. It ends with `Closes #<issue>`, so merging closes the issue. Give it the `type:` and `area:` labels of the issue: the `type:` label picks its section in the release notes.
+5. **Merge.** Once CI passes, squash-merge the pull request and delete its branch, then move the issue to Done.
+
+## Definition of Done
+
+A pull request is ready to merge when:
+
+- it delivers the scope of its issue, and its Verification list covers every acceptance criterion and test of the issue;
+- gameplay changes come with their tests, as described in [Tests](#tests);
+- CI passes: Build and format (no warning, formatted code), Tests (with Core line coverage of at least 70%) and Export;
+- the docs follow the change: the [README](README.md) and this guide for commands and workflow, the [game design document](docs/GDD.md) for design decisions, and the [architecture notes](docs/ARCHITECTURE.md) for the structure of the code.
+
 ## Tests
 
 Every gameplay change ships with tests. One command runs both suites:
@@ -126,4 +145,4 @@ When a release fails:
 - otherwise delete the tag with `git push origin --delete v0.1.0` and `git tag -d v0.1.0`, merge the fix, then tag the new commit of main;
 - if the Publish job failed while uploading the files, first delete the draft release it may have left on the Releases page.
 
-To withdraw a release and its tag: `gh release delete v0.1.0 --cleanup-tag --yes`, then `git tag -d v0.1.0`.
+To withdraw a release: `gh release delete v0.1.0 --cleanup-tag --yes`. It deletes the release and its tag on GitHub, and the local tag when run from the clone.
