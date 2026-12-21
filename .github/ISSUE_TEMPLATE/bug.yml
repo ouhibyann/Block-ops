@@ -1,0 +1,51 @@
+name: Bug
+description: Something that doesn't work as the game design document or the docs say.
+labels: ['type:bug']
+projects: ['ouhibyann/2']
+body:
+  - type: textarea
+    id: what-happens
+    attributes:
+      label: What happens
+      description: What goes wrong. Attach a screenshot or a clip when it helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: From starting the game, or the commands for a build or CI bug.
+      placeholder: |
+        1. Start Mission 1
+        2. Crouch under the first crate
+        3. Jump
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What should happen instead. Link the section of the game design document or the docs that says so, if any.
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Build and platform
+      description: 'The version the game logs when it starts, such as `Block Ops v0.1.0 started`, or the commit of a build from source; and the operating system.'
+      placeholder: v0.1.0 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: 'The lines around the error. The game logs to `%APPDATA%\Godot\app_userdata\Block Ops\logs\godot.log` on Windows and `~/.local/share/godot/app_userdata/Block Ops/logs/godot.log` on Linux.'
+      render: text
+  - type: textarea
+    id: regression-test
+    attributes:
+      label: Regression test
+      description: The test that fails because of the bug and passes once it's fixed. It can wait until the fix is planned.
+      placeholder: |
+        - [ ] In-engine: crouch, then jump, and the player stands up and jumps

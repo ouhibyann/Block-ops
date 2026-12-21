@@ -189,6 +189,7 @@ jobs:
           if-no-files-found: ignore
 
   export:
+    # Required status check on main: renaming this job means updating the branch ruleset.
     name: Export
     needs: [build, test]
     runs-on: ubuntu-24.04

@@ -4,11 +4,13 @@
 
 Each change goes from an issue to a branch, then to a pull request:
 
-1. **Issue.** The issue states the goal, scope, acceptance criteria and tests of the change: open one first when none exists. Move it to In Progress on the project board when the work starts.
+1. **Issue.** The issue states the goal, scope, acceptance criteria and tests of the change: open one first when none exists, with the Feature, Bug or Technical task form. Move it to In Progress on the project board when the work starts.
 2. **Branch.** Branch off main as `feat/<issue>-<slug>`, whatever the kind of change: `feat/7-release`, `feat/8-docs`.
 3. **Commits.** Follow [Conventional Commits](https://www.conventionalcommits.org/): `<type>: <summary>`, without a scope, the summary in the imperative and starting in lowercase, such as `ci: export Windows and Linux builds as downloadable artifacts`. Types: `feat`, `fix`, `test`, `ci`, `build`, `docs`, `refactor`, `perf`, `chore`.
-4. **Pull request.** One per issue. Its title takes the same form: squash merging turns it into the commit on main, followed by the pull request number. Its description has three parts: What, the changes; Notes, what the reviewer should know; Verification, how each acceptance criterion and test of the issue was checked. It ends with `Closes #<issue>`, so merging closes the issue. Give it the `type:` and `area:` labels of the issue: the `type:` label picks its section in the release notes.
-5. **Merge.** Once CI passes, squash-merge the pull request and delete its branch, then move the issue to Done.
+4. **Pull request.** One per issue. Its title takes the same form: squash merging turns it into the commit on main, followed by the pull request number. Its description follows the pull request template, in three parts: What, the changes; Notes, what the reviewer should know; Verification, how each acceptance criterion and test of the issue was checked. It ends with `Closes #<issue>`, so merging closes the issue. Give it the `type:` and `area:` labels of the issue: the `type:` label picks its section in the release notes.
+5. **Merge.** Once CI passes, squash-merge the pull request, then move the issue to Done. GitHub deletes the branch. Main only takes a branch that is up to date with it: when another pull request was merged in the meantime, select Update branch on the pull request, or run `gh pr update-branch <number>`, then wait for CI again.
+
+Dependabot pull requests are the exception: they update dependencies without an issue, see [Dependabot](#dependabot).
 
 ## Definition of Done
 
@@ -125,6 +127,8 @@ export UseSharedCompilation=false
 
 Pushing a version tag publishes a GitHub Release. The Release workflow runs the whole CI on the tagged commit, then its Publish job attaches `BlockOps-windows-x64.zip`, `BlockOps-linux-x64.tar.gz` and `SHA256SUMS.txt` to a new release. When a CI job fails, nothing is published.
 
+Releases are immutable: once published, the tag and the files of a release can't change, and GitHub signs an attestation of them. `gh release verify-asset v0.1.0 BlockOps-linux-x64.tar.gz` checks a downloaded file against it. The Publish job uploads the files to a draft release, then publishes it.
+
 Tag a commit of main whose CI passed, then push the tag:
 
 ```sh
@@ -139,10 +143,67 @@ git push origin v0.1.0
 - The notes start with download instructions, then list the pull requests merged since the previous release, grouped by their `type:` label (`.github/release.yml`). Pull requests without one go under Other changes. Edit the notes on GitHub if needed.
 - The files keep their names from one release to the next: `https://github.com/ouhibyann/Block-ops/releases/latest/download/<file>` serves the latest release, pre-releases excluded.
 
-When a release fails:
+When a release fails, nothing is published and its version can still be used:
 
 - re-run the failed jobs from the run page if the failure is unrelated to the code;
 - otherwise delete the tag with `git push origin --delete v0.1.0` and `git tag -d v0.1.0`, merge the fix, then tag the new commit of main;
 - if the Publish job failed while uploading the files, first delete the draft release it may have left on the Releases page.
 
-To withdraw a release: `gh release delete v0.1.0 --cleanup-tag --yes`. It deletes the release and its tag on GitHub, and the local tag when run from the clone.
+To withdraw a release: `gh release delete v0.1.0 --cleanup-tag --yes`. It deletes the release and its tag on GitHub, and the local tag when run from the clone. Its version can't be released again, since GitHub keeps the tag of a published release reserved: publish the fix under the next version, such as `v0.1.1`.
+
+## Repository settings
+
+These settings are made on GitHub, outside the files of the repository.
+
+### Main branch
+
+The `main` ruleset (Settings > Rules > Rulesets) applies to everyone, admins included:
+
+- changes go through a pull request, with no approval required since the project has a single maintainer;
+- the Build and format, Tests and Export checks must pass, on a branch that is up to date with main;
+- force pushes and deleting main are refused.
+
+The ruleset finds these checks by job name. When a change renames or splits one of these jobs in `.github/workflows/ci.yml`, update the ruleset as you merge it, or every pull request waits for a check that no longer runs. If CI breaks for a reason outside the repository, set the ruleset's enforcement to Disabled to merge the fix, then back to Active.
+
+Squash merging is the only merge method, and GitHub deletes the branch of a merged pull request (Settings > General > Pull Requests).
+
+### Issues and pull requests
+
+New issue offers the three forms of `.github/ISSUE_TEMPLATE`: Feature, Bug and Technical task. Each adds its `type:` label and puts the issue on the project board. Blank issues are turned off. New pull requests start from `.github/pull_request_template.md`.
+
+### Dependabot
+
+`.github/dependabot.yml` looks for new versions every week:
+
+- GitHub Actions, in the workflows and the composite actions: one pull request for all of them, labelled `type:ci`;
+- NuGet packages and .NET tools: one pull request for the minor and patch updates, and one per major update, labelled `type:chore`. Godot is left out: upgrade it by hand, as the [architecture notes](docs/ARCHITECTURE.md#build-and-runtime) describe.
+
+Dependabot alerts and security updates are on (Settings > Advanced Security): the fix for a vulnerable dependency comes as a pull request without waiting for the weekly check.
+
+Dependabot rebases its pull requests on its weekly check or when they conflict with main, not when they only fall behind it. To bring one up to date, comment `@dependabot rebase` on it rather than updating its branch: Dependabot stops managing a pull request once someone else pushes to it.
+
+### Releases
+
+Releases are immutable (Settings > General > Releases), see [Releasing](#releasing).
+
+### Identity and credentials
+
+Commits use the GitHub noreply address, and the clone keeps its own identity and credentials, apart from the other Git accounts of the machine. From the repository root:
+
+```sh
+git config user.name "<name>"
+git config user.email "<id>+<login>@users.noreply.github.com"
+git config credential.https://github.com.helper ""
+git config --add credential.https://github.com.helper "!gh auth git-credential"
+```
+
+GitHub shows the noreply address in Settings > Emails. For github.com, the empty helper drops the credential helpers of the global Git configuration, and the next one asks the GitHub CLI, signed in with `gh auth login`. `gh auth setup-git` would set it for every repository instead.
+
+### Checking the settings
+
+- `gh api repos/ouhibyann/Block-ops/rules/branches/main` lists the rules that apply to main.
+- A direct push to main fails with `GH013: Repository rule violations found`.
+- While a required check is failing or running, the pull request shows that merging is blocked, and `gh pr merge` refuses.
+- New issue lists the three forms, and a new pull request starts from the template.
+- `gh api repos/ouhibyann/Block-ops/immutable-releases` returns `"enabled":true`.
+- `git config --show-origin --get-all credential.https://github.com.helper` lists the two helpers, from `.git/config`.

@@ -1,0 +1,37 @@
+# Weekly version updates. Their pull requests have no issue, and follow the conventions of
+# CONTRIBUTING.md: a Conventional Commit title, and the type: label that sorts them in the release notes.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    # "/" only covers .github/workflows: the composite actions need their own folders.
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    labels: ['type:ci', 'area:build']
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: nuget
+    # The projects of BlockOps.sln and the .NET tools of .config/dotnet-tools.json.
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    labels: ['type:chore', 'area:build']
+    ignore:
+      # Godot is upgraded by hand, with its export templates and CI setup: see docs/ARCHITECTURE.md.
+      - dependency-name: Godot.NET.Sdk
+      # Packages the Godot SDK adds, with its own version.
+      - dependency-name: GodotSharp*
+      - dependency-name: Godot.SourceGenerators
+    groups:
+      # Major updates get a pull request each, since they may need code changes.
+      nuget:
+        patterns: ['*']
+        update-types: [minor, patch]
