@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A new push to a pull request cancels its superseded run. Other events get a group of their own,
+# so every commit on main is built.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    # Required status check on main: renaming this job means updating the branch ruleset.
+    name: Build and format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/*.props', 'global.json', 'nuget.config') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        id: restore
+        run: dotnet restore BlockOps.sln
+
+      # Directory.Build.props turns warnings into errors because GitHub Actions sets CI=true.
+      # dotnet msbuild rather than dotnet build: dotnet build always appends a summary that repeats
+      # every diagnostic, so each problem would be annotated twice.
+      - name: Build (warnings are errors)
+        run: |
+          if ! dotnet msbuild BlockOps.sln -clp:NoSummary; then
+            hint='Warnings are errors in CI. Reproduce locally with `dotnet build BlockOps.sln -p:CI=true`.'
+            echo "::error title=Build failed::$hint"
+            printf '### Build failed\n\n%s\n' "$hint" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Check formatting
+        # Also runs after a failed build, so one push reports every problem.
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        run: |
+          if ! dotnet format BlockOps.sln --verify-no-changes --no-restore; then
+            hint='Run `dotnet format BlockOps.sln` from the repository root, then commit the changes.'
+            echo "::error title=Formatting check failed::$hint"
+            printf '### Formatting check failed\n\n%s\n' "$hint" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
