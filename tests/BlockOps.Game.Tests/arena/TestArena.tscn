@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://arena/TestArena.cs" id="1_arena"]
+
+[sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_floor"]
+
+[node name="TestArena" type="Node2D"]
+script = ExtResource("1_arena")
+
+[node name="Floor" type="StaticBody2D" parent="."]
+position = Vector2(0, 176)
+
+[node name="Shape" type="CollisionShape2D" parent="Floor"]
+shape = SubResource("WorldBoundaryShape2D_floor")
+
+[node name="Spawn" type="Marker2D" parent="."]
+position = Vector2(192, 144)

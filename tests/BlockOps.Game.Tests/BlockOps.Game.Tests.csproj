@@ -1,0 +1,27 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>BlockOps.Game.Tests</RootNamespace>
+    <!-- Implicit System usings clash with Godot types, as in the game project. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!-- Godot loads the test assembly from the build output, so its NuGet dependencies must sit next to it. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <RunSettingsFilePath>$(MSBuildProjectDirectory)/.runsettings</RunSettingsFilePath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- gdUnit4 mounts the game project at test runtime: its scenes, scripts, input map and settings load from res://. -->
+    <ProjectReference Include="..\..\game\BlockOps.Game.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <!-- 5.1 is the first gdUnit4 line that supports Godot 4.7; the stable adapter 3.2.0 already requires its release candidates. -->
+    <PackageReference Include="gdUnit4.api" Version="5.1.0-rc7" />
+    <PackageReference Include="gdUnit4.test.adapter" Version="3.2.0" />
+    <PackageReference Include="gdUnit4.analyzers" Version="1.1.0" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>
