@@ -181,3 +181,66 @@ jobs:
           path: TestResults/
           retention-days: 14
           if-no-files-found: ignore
+
+  export:
+    name: Export
+    needs: [build, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The version comes from git describe, which needs the tags and the full history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up .NET
+        id: dotnet
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # A cache of its own: exporting also restores the .NET runtime packs, which follow the SDK.
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-export-${{ runner.os }}-${{ steps.dotnet.outputs.dotnet-version }}-${{ hashFiles('**/*.csproj', '**/*.props', 'global.json', 'nuget.config') }}
+          restore-keys: nuget-export-${{ runner.os }}-
+
+      - name: Set up Godot
+        uses: ./.github/actions/setup-godot
+        with:
+          export-templates: true
+
+      - name: Export
+        id: export
+        uses: ./.github/actions/export-game
+
+      - name: Upload the Windows build
+        id: upload-windows
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.export.outputs.windows-package }}
+          archive: false
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload the Linux build
+        id: upload-linux
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.export.outputs.linux-package }}
+          archive: false
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Summarize the builds
+        env:
+          VERSION: ${{ steps.export.outputs.version }}
+          WINDOWS_URL: ${{ steps.upload-windows.outputs.artifact-url }}
+          LINUX_URL: ${{ steps.upload-linux.outputs.artifact-url }}
+        run: |
+          printf '# Builds\n\nBlock Ops %s, kept for 14 days:\n\n- [Windows x64](%s)\n- [Linux x64](%s)\n' \
+            "$VERSION" "$WINDOWS_URL" "$LINUX_URL" >> "$GITHUB_STEP_SUMMARY"

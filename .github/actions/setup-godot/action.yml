@@ -1,7 +1,8 @@
 name: Set up Godot
 description: >-
   Installs the .NET build of Godot for Linux x86_64 from the official release, after checking its
-  SHA-512, and sets GODOT_BIN. The download is cached.
+  SHA-512, and sets GODOT_BIN. Optionally installs the Windows and Linux x86_64 release export
+  templates the same way. The downloads are cached.
 
 inputs:
   version:
@@ -12,6 +13,14 @@ inputs:
       SHA-512 of Godot_v<version>-stable_mono_linux_x86_64.zip, from SHA512-SUMS.txt in the assets
       of the release. Change it together with the version.
     default: 1855960b27ee3ef5e66e5e228cced69d55637b24334a7411162687dcd077d8f9f645348cdb8eae984bec8135d49ed855a1e3a16476786b8bce60774fd8402d13
+  export-templates:
+    description: Also installs the Windows and Linux x86_64 release export templates.
+    default: 'false'
+  export-templates-sha512:
+    description: >-
+      SHA-512 of Godot_v<version>-stable_mono_export_templates.tpz, from SHA512-SUMS.txt in the
+      assets of the release. Change it together with the version.
+    default: bb5c41d72370ed743660361f6228006f808ab04ca33abdc545d740b044f3fe057f32ae8cb7873a1bc86ddcd82ae683b9f6dfdfe4179852f2c0f1acde2ff6bd5a
 
 outputs:
   godot-bin:
@@ -64,3 +73,46 @@ runs:
       with:
         path: ${{ runner.temp }}/godot-download
         key: ${{ steps.cache.outputs.cache-primary-key }}
+
+    - name: Restore the export templates download
+      id: templates-cache
+      if: inputs.export-templates == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/godot-templates-download
+        key: godot-templates-${{ inputs.version }}-${{ inputs.export-templates-sha512 }}
+
+    - name: Download the export templates
+      if: inputs.export-templates == 'true' && steps.templates-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        url="https://github.com/godotengine/godot/releases/download/$VERSION-stable/Godot_v$VERSION-stable_mono_export_templates.tpz"
+        curl -fsSL --retry 3 --create-dirs -o "$RUNNER_TEMP/godot-templates-download/templates.tpz" "$url"
+
+    # Same checks as for Godot. The archive holds the templates of every platform: only the release
+    # templates CI exports with are installed.
+    - name: Check and install the export templates
+      if: inputs.export-templates == 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        SHA512: ${{ inputs.export-templates-sha512 }}
+      run: |
+        tpz="$RUNNER_TEMP/godot-templates-download/templates.tpz"
+        if ! echo "$SHA512  $tpz" | sha512sum --check --strict --status; then
+          echo "::error title=Export templates rejected::The export templates of Godot $VERSION do not match the expected SHA-512. When changing the version, also set the export-templates-sha512 input to the hash in SHA512-SUMS.txt of the release."
+          exit 1
+        fi
+        dir="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/$VERSION.stable.mono"
+        mkdir -p "$dir"
+        unzip -joq "$tpz" templates/version.txt templates/windows_release_x86_64.exe templates/linux_release.x86_64 -d "$dir"
+        echo "Export templates $(cat "$dir/version.txt"): $dir"
+
+    - name: Cache the export templates download
+      if: inputs.export-templates == 'true' && steps.templates-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/godot-templates-download
+        key: ${{ steps.templates-cache.outputs.cache-primary-key }}
