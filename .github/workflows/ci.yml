@@ -74,3 +74,106 @@ jobs:
             printf '### Formatting check failed\n\n%s\n' "$hint" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+
+  test:
+    # Required status check on main: renaming this job means updating the branch ruleset.
+    name: Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: write # The test report is published as a check run.
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/*.props', 'global.json', 'nuget.config') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Set up Godot
+        uses: ./.github/actions/setup-godot
+
+      # TreatNoTestsAsError is set here rather than in the .runsettings files, so that a filtered run
+      # of the whole solution still passes when one of the projects has no matching test.
+      - name: Run tests
+        id: test
+        run: |
+          if ! dotnet test BlockOps.sln --results-directory TestResults -- RunConfiguration.TreatNoTestsAsError=true; then
+            hint='Reproduce locally with `dotnet test BlockOps.sln`; the in-engine tests need GODOT_BIN (see Tests in CONTRIBUTING.md).'
+            echo "::error title=Tests failed::$hint"
+            printf '### Tests failed\n\n%s\n' "$hint" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      # Also runs after failed tests, so the report names them. Without any results (the build
+      # failed), there is nothing to report.
+      - name: Publish test results
+        id: report
+        if: ${{ !cancelled() && (steps.test.outcome == 'success' || hashFiles('TestResults/*.trx') != '') }}
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
+        with:
+          name: Test results
+          path: TestResults/*.trx
+          reporter: dotnet-trx
+          report-title: Tests
+          # A check run, which also annotates the failed tests. The next step copies its report into
+          # the job summary.
+          use-actions-summary: false
+
+      - name: Summarize test results
+        if: ${{ !cancelled() && steps.report.outputs.summary_file != '' }}
+        env:
+          REPORT: ${{ steps.report.outputs.summary_file }}
+          SKIPPED: ${{ steps.report.outputs.skipped }}
+        run: |
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          # A skipped test fails the job: gdUnit4 skips the in-engine tests, rather than failing them,
+          # when Godot cannot run C#.
+          if [ "$SKIPPED" -ne 0 ]; then
+            hint="$SKIPPED test(s) skipped. Fix or delete ignored tests. If the in-engine tests were skipped, check that GODOT_BIN is a .NET build of Godot."
+            echo "::error title=Tests skipped::$hint"
+            printf '### Tests skipped\n\n%s\n' "$hint" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      # Also runs after failed tests. When every test passed, a missing coverage report is an error.
+      - name: Check coverage
+        if: ${{ !cancelled() && (steps.test.outcome == 'success' || hashFiles('TestResults/*/coverage.cobertura.xml') != '') }}
+        env:
+          MIN_LINE_COVERAGE: 70
+        run: |
+          dotnet tool restore
+          dotnet reportgenerator -reports:'TestResults/*/coverage.cobertura.xml' -targetdir:TestResults/coverage \
+            -reporttypes:'HtmlInline;JsonSummary' -verbosity:Warning
+          summary=TestResults/coverage/Summary.json
+          {
+            printf '# Coverage of BlockOps.Core\n\n| Lines | Branches |\n| ---: | ---: |\n'
+            jq -r '.summary | "| \(.linecoverage)% (\(.coveredlines) of \(.coverablelines)) | \(.branchcoverage)% (\(.coveredbranches) of \(.totalbranches)) |"' "$summary"
+            printf '\nMinimum: %s%% of lines. The HTML report is in the `test-results` artifact.\n' "$MIN_LINE_COVERAGE"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if ! jq -e --argjson min "$MIN_LINE_COVERAGE" '.summary.linecoverage >= $min' "$summary" > /dev/null; then
+            hint="Line coverage of BlockOps.Core is $(jq '.summary.linecoverage' "$summary")%, below the minimum of $MIN_LINE_COVERAGE%. Cover the new code with Core tests."
+            echo "::error title=Coverage below the minimum::$hint"
+            printf '### Coverage below the minimum\n\n%s\n' "$hint" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Upload test results
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: TestResults/
+          retention-days: 14
+          if-no-files-found: ignore

@@ -1,0 +1,66 @@
+name: Set up Godot
+description: >-
+  Installs the .NET build of Godot for Linux x86_64 from the official release, after checking its
+  SHA-512, and sets GODOT_BIN. The download is cached.
+
+inputs:
+  version:
+    description: Godot version. Keep it equal to the Godot.NET.Sdk version of the projects.
+    default: 4.7.2
+  sha512:
+    description: >-
+      SHA-512 of Godot_v<version>-stable_mono_linux_x86_64.zip, from SHA512-SUMS.txt in the assets
+      of the release. Change it together with the version.
+    default: 1855960b27ee3ef5e66e5e228cced69d55637b24334a7411162687dcd077d8f9f645348cdb8eae984bec8135d49ed855a1e3a16476786b8bce60774fd8402d13
+
+outputs:
+  godot-bin:
+    description: Path of the Godot executable, also exported as GODOT_BIN.
+    value: ${{ steps.install.outputs.godot-bin }}
+
+runs:
+  using: composite
+  steps:
+    - name: Restore the Godot download
+      id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/godot-download
+        key: godot-${{ runner.os }}-${{ inputs.version }}-${{ inputs.sha512 }}
+
+    - name: Download Godot
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        url="https://github.com/godotengine/godot/releases/download/$VERSION-stable/Godot_v$VERSION-stable_mono_linux_x86_64.zip"
+        curl -fsSL --retry 3 --create-dirs -o "$RUNNER_TEMP/godot-download/godot.zip" "$url"
+
+    # The hash is checked on every run, cache hits included, and before the download is cached.
+    - name: Check and install Godot
+      id: install
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        SHA512: ${{ inputs.sha512 }}
+      run: |
+        zip="$RUNNER_TEMP/godot-download/godot.zip"
+        if ! echo "$SHA512  $zip" | sha512sum --check --strict --status; then
+          echo "::error title=Godot download rejected::Godot $VERSION does not match the expected SHA-512. When changing the version, also set the sha512 input to the hash in SHA512-SUMS.txt of the release."
+          exit 1
+        fi
+        unzip -oq "$zip" -d "$RUNNER_TEMP"
+        bin="$RUNNER_TEMP/Godot_v$VERSION-stable_mono_linux_x86_64/Godot_v$VERSION-stable_mono_linux.x86_64"
+        chmod +x "$bin"
+        installed=$("$bin" --headless --version)
+        echo "Godot $installed: $bin"
+        echo "GODOT_BIN=$bin" >> "$GITHUB_ENV"
+        echo "godot-bin=$bin" >> "$GITHUB_OUTPUT"
+
+    - name: Cache the Godot download
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/godot-download
+        key: ${{ steps.cache.outputs.cache-primary-key }}
