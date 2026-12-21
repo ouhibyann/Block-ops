@@ -86,6 +86,7 @@ dotnet build BlockOps.sln -p:CI=true
 - [Game design document](docs/GDD.md): the design of the game, from the controls to the rewards.
 - [Architecture](docs/ARCHITECTURE.md): how the code is organised, and why.
 - [Contributing](CONTRIBUTING.md): the workflow, tests, exports and releases.
+- [Project board](https://github.com/users/ouhibyann/projects/2): the backlog by milestone, and the progress of each issue.
 
 ## License
 

@@ -125,7 +125,7 @@ For example, once the tank (M2) and the score (M4) exist, a roadkill goes like t
 
 ## Tests
 
-- `tests/BlockOps.Core.Tests` (NUnit 4, NSubstitute): unit tests of Core rules, and simulation tests that wire several Core systems together with the ports faked. Most tests belong here.
+- `tests/BlockOps.Core.Tests` (NUnit 5, NSubstitute): unit tests of Core rules, and simulation tests that wire several Core systems together with the ports faked. Most tests belong here.
 - `tests/BlockOps.Game.Tests` (gdUnit4Net): tests that need Godot, such as scenes, physics and input. The project has its own `project.godot`, and gdUnit4 mounts `game/` at test time, so game scenes load from their usual `res://` paths.
 
 [CONTRIBUTING.md](../CONTRIBUTING.md#tests) has the conventions, helpers and commands.
