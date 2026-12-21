@@ -1,0 +1,123 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://player/Player.tscn" id="1_player"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
+size = Vector2(384, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_crates"]
+size = Vector2(32, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_low_platform"]
+size = Vector2(96, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_high_platform"]
+size = Vector2(80, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_low_ceiling"]
+size = Vector2(64, 16)
+
+[node name="TrainingGround" type="Node2D"]
+
+[node name="Sky" type="ColorRect" parent="."]
+offset_right = 384.0
+offset_bottom = 216.0
+color = Color(0.4, 0.56, 0.68, 1)
+
+[node name="Ground" type="StaticBody2D" parent="."]
+position = Vector2(192, 200)
+
+[node name="Shape" type="CollisionShape2D" parent="Ground"]
+shape = SubResource("RectangleShape2D_ground")
+
+[node name="Fill" type="Polygon2D" parent="Ground"]
+color = Color(0.36, 0.33, 0.29, 1)
+polygon = PackedVector2Array(-192, -16, 192, -16, 192, 16, -192, 16)
+
+[node name="Top" type="Polygon2D" parent="Ground"]
+color = Color(0.47, 0.43, 0.35, 1)
+polygon = PackedVector2Array(-192, -16, 192, -16, 192, -13, -192, -13)
+
+[node name="Crates" type="StaticBody2D" parent="."]
+position = Vector2(96, 168)
+
+[node name="Shape" type="CollisionShape2D" parent="Crates"]
+shape = SubResource("RectangleShape2D_crates")
+
+[node name="Frame" type="Polygon2D" parent="Crates"]
+color = Color(0.36, 0.25, 0.13, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="TopLeft" type="Polygon2D" parent="Crates"]
+color = Color(0.56, 0.41, 0.23, 1)
+polygon = PackedVector2Array(-14, -14, -2, -14, -2, -2, -14, -2)
+
+[node name="TopRight" type="Polygon2D" parent="Crates"]
+color = Color(0.56, 0.41, 0.23, 1)
+polygon = PackedVector2Array(2, -14, 14, -14, 14, -2, 2, -2)
+
+[node name="BottomLeft" type="Polygon2D" parent="Crates"]
+color = Color(0.56, 0.41, 0.23, 1)
+polygon = PackedVector2Array(-14, 2, -2, 2, -2, 14, -14, 14)
+
+[node name="BottomRight" type="Polygon2D" parent="Crates"]
+color = Color(0.56, 0.41, 0.23, 1)
+polygon = PackedVector2Array(2, 2, 14, 2, 14, 14, 2, 14)
+
+[node name="LowPlatform" type="StaticBody2D" parent="."]
+position = Vector2(192, 140)
+collision_layer = 2
+
+[node name="Shape" type="CollisionShape2D" parent="LowPlatform"]
+shape = SubResource("RectangleShape2D_low_platform")
+one_way_collision = true
+
+[node name="Plank" type="Polygon2D" parent="LowPlatform"]
+color = Color(0.5, 0.36, 0.22, 1)
+polygon = PackedVector2Array(-48, -4, 48, -4, 48, 4, -48, 4)
+
+[node name="Top" type="Polygon2D" parent="LowPlatform"]
+color = Color(0.64, 0.48, 0.3, 1)
+polygon = PackedVector2Array(-48, -4, 48, -4, 48, -2, -48, -2)
+
+[node name="HighPlatform" type="StaticBody2D" parent="."]
+position = Vector2(248, 92)
+collision_layer = 2
+
+[node name="Shape" type="CollisionShape2D" parent="HighPlatform"]
+shape = SubResource("RectangleShape2D_high_platform")
+one_way_collision = true
+
+[node name="Plank" type="Polygon2D" parent="HighPlatform"]
+color = Color(0.5, 0.36, 0.22, 1)
+polygon = PackedVector2Array(-40, -4, 40, -4, 40, 4, -40, 4)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform"]
+color = Color(0.64, 0.48, 0.3, 1)
+polygon = PackedVector2Array(-40, -4, 40, -4, 40, -2, -40, -2)
+
+[node name="LowCeiling" type="StaticBody2D" parent="."]
+position = Vector2(336, 156)
+
+[node name="Shape" type="CollisionShape2D" parent="LowCeiling"]
+shape = SubResource("RectangleShape2D_low_ceiling")
+
+[node name="LeftCable" type="Polygon2D" parent="LowCeiling"]
+color = Color(0.2, 0.2, 0.22, 1)
+polygon = PackedVector2Array(-29, -156, -27, -156, -27, -8, -29, -8)
+
+[node name="RightCable" type="Polygon2D" parent="LowCeiling"]
+color = Color(0.2, 0.2, 0.22, 1)
+polygon = PackedVector2Array(27, -156, 29, -156, 29, -8, 27, -8)
+
+[node name="Slab" type="Polygon2D" parent="LowCeiling"]
+color = Color(0.45, 0.45, 0.47, 1)
+polygon = PackedVector2Array(-32, -8, 32, -8, 32, 8, -32, 8)
+
+[node name="Underside" type="Polygon2D" parent="LowCeiling"]
+color = Color(0.32, 0.32, 0.34, 1)
+polygon = PackedVector2Array(-32, 5, 32, 5, 32, 8, -32, 8)
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+unique_name_in_owner = true
+position = Vector2(40, 184)

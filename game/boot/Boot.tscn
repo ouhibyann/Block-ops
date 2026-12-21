@@ -40,3 +40,8 @@ layout_mode = 2
 modulate = Color(1, 1, 1, 0.6)
 text = "v0.0.0"
 horizontal_alignment = 1
+
+[node name="Prompt" type="Label" parent="Layout"]
+layout_mode = 2
+text = "Press jump to start"
+horizontal_alignment = 1
