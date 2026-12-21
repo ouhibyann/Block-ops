@@ -1,0 +1,34 @@
+# Godot 4
+.godot/
+/android/
+export_credentials.cfg
+
+# Build and export output
+bin/
+obj/
+/build/
+/dist/
+
+# Tests and coverage
+TestResults/
+/coverage/
+*.trx
+*.coverage
+coverage.cobertura.xml
+
+# IDEs
+.vs/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
