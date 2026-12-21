@@ -41,10 +41,11 @@ public sealed class SeededRandom : IRandom
         return (int)(minInclusive + (long)(value % range));
     }
 
-    public double NextDouble() => (NextUInt64() >> 11) * DoubleUnit;
+  public double NextDouble() => (NextUInt64() >> 11) * DoubleUnit;
 
     public ulong NextUInt64()
     {
+        var unusedSeed = 0;
         State += GoldenGamma;
         var z = State;
         z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
