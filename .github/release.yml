@@ -1,0 +1,26 @@
+# Groups the release notes GitHub generates for the Release workflow: each merged pull request goes
+# under the first category that has one of its labels.
+changelog:
+  exclude:
+    labels: [duplicate, invalid, wontfix]
+  categories:
+    - title: Features
+      labels: ['type:feature']
+    - title: Bug fixes
+      labels: ['type:bug']
+    - title: Art
+      labels: ['type:art']
+    - title: Audio
+      labels: ['type:audio']
+    - title: Technical changes
+      labels: ['type:tech']
+    - title: Tests
+      labels: ['type:test']
+    - title: CI and packaging
+      labels: ['type:ci']
+    - title: Documentation
+      labels: ['type:docs']
+    - title: Maintenance
+      labels: ['type:chore']
+    - title: Other changes
+      labels: ['*']
