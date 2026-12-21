@@ -77,12 +77,12 @@ Each run keeps its builds for 14 days, linked from its job summary: `BlockOps-wi
 
 ### Version
 
-CI stamps the builds with the version from `git describe`, which the game logs when it starts (`Block Ops v0.1.0 started`):
+CI stamps the builds with a version, which the game logs when it starts (`Block Ops v0.1.0 started`). A release takes it from its tag: `X.Y.Z` for `vX.Y.Z`. Other runs take it from `git describe`:
 
 - `X.Y.Z` on the tag `vX.Y.Z`, and `X.Y.Z-N-g<hash>` N commits after it;
 - `0.0.0-<commit count>-g<hash>` before the first tag.
 
-Name release tags `vMAJOR.MINOR.PATCH`, optionally followed by `-SUFFIX`: the check fails when the nearest tag starting with `v` and a digit has another form. The Windows file properties take four numbers, `X.Y.Z.N`. Local builds keep `0.0.0-dev`.
+Name release tags `vMAJOR.MINOR.PATCH`, optionally followed by `-SUFFIX`: the check fails when the tag of a release, or the nearest tag starting with `v` and a digit, has another form. The Windows file properties take four numbers, `X.Y.Z.N`. Local builds keep `0.0.0-dev`.
 
 ### Locally
 
@@ -101,3 +101,29 @@ export UseSharedCompilation=false
 - The export builds the C# projects through `BlockOps.sln`, found with `dotnet/project/solution_directory` in `game/project.godot`. The editor's Build and Play only build `game/BlockOps.Game.csproj`.
 - The Windows build has no console: it logs to `%APPDATA%\Godot\app_userdata\Block Ops\logs\godot.log`.
 - The presets are in `game/export_presets.cfg`. Changing them in the editor's Export dialog rewrites the file with every option and drops its comment. CI stamps `application/file_version` and `application/product_version` in the Windows preset.
+
+## Releasing
+
+Pushing a version tag publishes a GitHub Release. The Release workflow runs the whole CI on the tagged commit, then its Publish job attaches `BlockOps-windows-x64.zip`, `BlockOps-linux-x64.tar.gz` and `SHA256SUMS.txt` to a new release. When a CI job fails, nothing is published.
+
+Tag a commit of main whose CI passed, then push the tag:
+
+```sh
+git switch main
+git pull --ff-only
+git tag -a v0.1.0 -m "Block Ops 0.1.0"
+git push origin v0.1.0
+```
+
+- With a suffix, such as `v0.2.0-alpha` or `v1.0.0-rc.1`, the release is a pre-release.
+- Only commits of main are released: the Publish job fails when the tag points elsewhere.
+- The notes start with download instructions, then list the pull requests merged since the previous release, grouped by their `type:` label (`.github/release.yml`). Pull requests without one go under Other changes. Edit the notes on GitHub if needed.
+- The files keep their names from one release to the next: `https://github.com/ouhibyann/Block-ops/releases/latest/download/<file>` serves the latest release, pre-releases excluded.
+
+When a release fails:
+
+- re-run the failed jobs from the run page if the failure is unrelated to the code;
+- otherwise delete the tag with `git push origin --delete v0.1.0` and `git tag -d v0.1.0`, merge the fix, then tag the new commit of main;
+- if the Publish job failed while uploading the files, first delete the draft release it may have left on the Releases page.
+
+To withdraw a release and its tag: `gh release delete v0.1.0 --cleanup-tag --yes`, then `git tag -d v0.1.0`.

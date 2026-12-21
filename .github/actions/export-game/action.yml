@@ -1,8 +1,9 @@
 name: Export the game
 description: >-
-  Stamps the version from git describe, exports the Windows and Linux x86_64 release builds,
-  packages them in dist/ and starts the Linux build headless to check that it boots. Needs a
-  checkout with the full history (fetch-depth 0), and Godot with its export templates (setup-godot).
+  Stamps the version (from the tag on a tag run, from git describe otherwise), exports the Windows
+  and Linux x86_64 release builds, packages them in dist/ and starts the Linux build headless to
+  check that it boots. Needs a checkout with the full history (fetch-depth 0), and Godot with its
+  export templates (setup-godot).
 
 outputs:
   version:
@@ -18,24 +19,32 @@ outputs:
 runs:
   using: composite
   steps:
-    # On the tag vX.Y.Z: X.Y.Z. N commits after it: X.Y.Z-N-g<hash>. Before the first tag:
-    # 0.0.0-<commit count>-g<hash>. Windows file properties take four numbers: X.Y.Z.N. Left
-    # empty, Godot would derive them from the version, warn that it is not numeric and use 1.0.0.0.
+    # A tag run (a release) takes its version from that tag, even when another tag points to the
+    # same commit. Otherwise git describe: on the tag vX.Y.Z, X.Y.Z; N commits after it,
+    # X.Y.Z-N-g<hash>; before the first tag, 0.0.0-<commit count>-g<hash>. Windows file properties
+    # take four numbers: X.Y.Z.N. Left empty, Godot would derive them from the version, warn that it
+    # is not numeric and use 1.0.0.0.
     - name: Stamp the version
       id: version
       shell: bash
       run: |
-        if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
-          echo "::error title=Shallow checkout::The version comes from git describe, which needs the tags and the full history. Check out with fetch-depth: 0."
-          exit 1
-        fi
-        if described=$(git describe --tags --match 'v[0-9]*' 2> /dev/null); then
-          version=${described#v}
+        if [ "$GITHUB_REF_TYPE" = tag ]; then
+          version=${GITHUB_REF_NAME#v}
+          from="The tag $GITHUB_REF_NAME"
         else
-          version="0.0.0-$(git rev-list --count HEAD)-g$(git rev-parse --short HEAD)"
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+            echo "::error title=Shallow checkout::The version comes from git describe, which needs the tags and the full history. Check out with fetch-depth: 0."
+            exit 1
+          fi
+          if described=$(git describe --tags --match 'v[0-9]*' 2> /dev/null); then
+            version=${described#v}
+          else
+            version="0.0.0-$(git rev-list --count HEAD)-g$(git rev-parse --short HEAD)"
+          fi
+          from='git describe'
         fi
         if [[ ! $version =~ ^([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.-]+)?$ ]]; then
-          echo "::error title=Invalid version::git describe gives '$version'. Name release tags vMAJOR.MINOR.PATCH, optionally followed by -SUFFIX."
+          echo "::error title=Invalid version::$from gives '$version'. Name release tags vMAJOR.MINOR.PATCH, optionally followed by -SUFFIX."
           exit 1
         fi
         core=${BASH_REMATCH[1]}

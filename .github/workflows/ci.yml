@@ -6,6 +6,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # The Release workflow runs the whole CI on a version tag before it publishes the builds.
+  workflow_call:
+    outputs:
+      version:
+        description: Version of the exported builds.
+        value: ${{ jobs.export.outputs.version }}
 
 # A new push to a pull request cancels its superseded run. Other events get a group of their own,
 # so every commit on main is built.
@@ -187,6 +193,8 @@ jobs:
     needs: [build, test]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      version: ${{ steps.export.outputs.version }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
