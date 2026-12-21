@@ -15,6 +15,7 @@ TestResults/
 *.trx
 *.coverage
 coverage.cobertura.xml
+gdunit4_testadapter_v5/
 
 # IDEs
 .vs/

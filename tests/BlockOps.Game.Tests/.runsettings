@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <RunConfiguration>
+    <!-- gdUnit4 runs one Godot instance at a time. -->
+    <MaxCpuCount>1</MaxCpuCount>
+    <TestSessionTimeout>300000</TestSessionTimeout>
+  </RunConfiguration>
+
+  <LoggerRunSettings>
+    <Loggers>
+      <Logger friendlyName="trx" enabled="True">
+        <Configuration>
+          <LogFileName>BlockOps.Game.Tests.trx</LogFileName>
+        </Configuration>
+      </Logger>
+    </Loggers>
+  </LoggerRunSettings>
+
+  <!-- Godot is started from the GODOT_BIN environment variable. -->
+  <GdUnit4>
+    <!-- Headless everywhere: no window opens during a test run, and CI runners have no display. -->
+    <Parameters>--headless --audio-driver Dummy</Parameters>
+    <DisplayName>FullyQualifiedName</DisplayName>
+  </GdUnit4>
+</RunSettings>

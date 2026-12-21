@@ -99,3 +99,8 @@ dotnet_naming_style.camel.capitalization = camel_case
 dotnet_naming_rule.locals_and_parameters_camel.symbols = locals_and_parameters
 dotnet_naming_rule.locals_and_parameters_camel.style = camel
 dotnet_naming_rule.locals_and_parameters_camel.severity = warning
+
+# Runner scene the gdUnit4 test adapter installs (and compiles) on every test run.
+[**/gdunit4_testadapter_v5/**]
+generated_code = true
+charset = unset
