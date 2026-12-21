@@ -58,7 +58,7 @@ The Tests check runs both suites headless on Linux, with the Godot version of th
 - a test is skipped: fix or delete an ignored test rather than leaving it. In-engine tests are also skipped when Godot cannot run C#;
 - line coverage of `BlockOps.Core` falls below 70%.
 
-The Test results check lists the tests and annotates the failed ones in the diff. The job summary repeats the list and adds the coverage. Each run keeps the TRX files and the HTML coverage report in its `test-results` artifact for 14 days.
+The Test results check lists the tests and annotates each failed one on its source line, which the diff shows when the pull request changes that file. The job summary repeats the list and adds the coverage. Each run keeps the TRX files and the HTML coverage report in its `test-results` artifact for 14 days.
 
 To browse the coverage locally, build the HTML report from the `coverage.cobertura.xml` listed under Attachments at the end of a Core test run, then open `coverage/index.html` (Git ignores `coverage/`):
 
