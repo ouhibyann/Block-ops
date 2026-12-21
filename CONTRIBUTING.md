@@ -4,7 +4,7 @@
 
 Each change goes from an issue to a branch, then to a pull request:
 
-1. **Issue.** The issue states the goal, scope, acceptance criteria and tests of the change: open one first when none exists, with the Feature, Bug or Technical task form. Move it to In Progress on the project board when the work starts.
+1. **Issue.** The issue states the goal, scope, acceptance criteria and tests of the change: open one first when none exists, with the Feature, Bug or Technical task form. Move it to In Progress on the [project board](https://github.com/users/ouhibyann/projects/2) when the work starts.
 2. **Branch.** Branch off main as `feat/<issue>-<slug>`, whatever the kind of change: `feat/7-release`, `feat/8-docs`.
 3. **Commits.** Follow [Conventional Commits](https://www.conventionalcommits.org/): `<type>: <summary>`, without a scope, the summary in the imperative and starting in lowercase, such as `ci: export Windows and Linux builds as downloadable artifacts`. Types: `feat`, `fix`, `test`, `ci`, `build`, `docs`, `refactor`, `perf`, `chore`.
 4. **Pull request.** One per issue. Its title takes the same form: squash merging turns it into the commit on main, followed by the pull request number. Its description follows the pull request template, in three parts: What, the changes; Notes, what the reviewer should know; Verification, how each acceptance criterion and test of the issue was checked. It ends with `Closes #<issue>`, so merging closes the issue. Give it the `type:` and `area:` labels of the issue: the `type:` label picks its section in the release notes.
@@ -33,7 +33,7 @@ dotnet test BlockOps.sln
 
 | Project | Stack | Use it for |
 | --- | --- | --- |
-| `tests/BlockOps.Core.Tests` | NUnit 4, NSubstitute | Game rules in `src/BlockOps.Core`: unit tests, and simulation tests that wire several Core systems together with the engine ports (`IClock`, `IRandom`, `ISaveStorage`) faked or substituted. |
+| `tests/BlockOps.Core.Tests` | NUnit 5, NSubstitute | Game rules in `src/BlockOps.Core`: unit tests, and simulation tests that wire several Core systems together with the engine ports (`IClock`, `IRandom`, `ISaveStorage`) faked or substituted. |
 | `tests/BlockOps.Game.Tests` | gdUnit4Net | Behaviour that needs Godot: scenes, nodes, physics, input through the scene runner. |
 
 Prefer a Core test whenever the behaviour can be checked without Godot: Core tests run in milliseconds, in-engine tests start Godot.
@@ -71,7 +71,7 @@ Use NSubstitute to force an outcome, e.g. a critical hit: `random.Next(0, 100).R
 - Results: a TRX file in each project's `TestResults/` folder, and the Core coverage report (Cobertura) in `tests/BlockOps.Core.Tests/TestResults/<run id>/coverage.cobertura.xml`.
 - The test adapter installs its runner in `tests/BlockOps.Game.Tests/gdunit4_testadapter_v5/` on every run. Git ignores it.
 
-### In CI
+### Tests in CI
 
 The Tests check runs both suites headless on Linux, with the Godot version of the projects. It fails when:
 
@@ -90,7 +90,7 @@ dotnet reportgenerator -reports:<path of coverage.cobertura.xml> -targetdir:cove
 
 ## Exporting
 
-### In CI
+### Exporting in CI
 
 The Export check runs on Linux once Build and format and Tests pass. It exports the Windows and Linux x86_64 release builds, then starts the Linux build headless to check that it boots. It fails on any error or warning in the Godot log, since Godot exits with 0 even when the C# build of an export fails.
 
@@ -169,7 +169,7 @@ Squash merging is the only merge method, and GitHub deletes the branch of a merg
 
 ### Issues and pull requests
 
-New issue offers the three forms of `.github/ISSUE_TEMPLATE`: Feature, Bug and Technical task. Each adds its `type:` label and puts the issue on the project board. Blank issues are turned off. New pull requests start from `.github/pull_request_template.md`.
+New issue offers the three forms of `.github/ISSUE_TEMPLATE`: Feature, Bug and Technical task. Each adds its `type:` label and puts the issue on the project board. Blank issues are turned off: only maintainers still see a Blank issue option. New pull requests start from `.github/pull_request_template.md`.
 
 ### Dependabot
 
@@ -181,6 +181,8 @@ New issue offers the three forms of `.github/ISSUE_TEMPLATE`: Feature, Bug and T
 Dependabot alerts and security updates are on (Settings > Advanced Security): the fix for a vulnerable dependency comes as a pull request without waiting for the weekly check.
 
 Dependabot rebases its pull requests on its weekly check or when they conflict with main, not when they only fall behind it. To bring one up to date, comment `@dependabot rebase` on it rather than updating its branch: Dependabot stops managing a pull request once someone else pushes to it.
+
+Merge a Dependabot pull request like any other, once CI passes. Dependabot starts the summary of its titles with a capital, as in `chore: Bump NUnit from 4.6.1 to 5.0.0`, and no setting changes that: lowercase it in the squash commit, by editing the commit title as you confirm the merge, or with `gh pr merge <number> --squash --subject "chore: bump NUnit from 4.6.1 to 5.0.0 (#69)"`.
 
 ### Releases
 
@@ -204,6 +206,6 @@ GitHub shows the noreply address in Settings > Emails. For github.com, the empty
 - `gh api repos/ouhibyann/Block-ops/rules/branches/main` lists the rules that apply to main.
 - A direct push to main fails with `GH013: Repository rule violations found`.
 - While a required check is failing or running, the pull request shows that merging is blocked, and `gh pr merge` refuses.
-- New issue lists the three forms, and a new pull request starts from the template.
+- New issue lists the three forms, plus Blank issue for maintainers, and a new pull request starts from the template.
 - `gh api repos/ouhibyann/Block-ops/immutable-releases` returns `"enabled":true`.
 - `git config --show-origin --get-all credential.https://github.com.helper` lists the two helpers, from `.git/config`.
