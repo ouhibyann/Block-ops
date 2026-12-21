@@ -6,5 +6,5 @@ namespace BlockOps.Core.Ports;
 /// </summary>
 public interface IClock
 {
-    DateTimeOffset UtcNow { get; }
+  DateTimeOffset UtcNow { get; }
 }
