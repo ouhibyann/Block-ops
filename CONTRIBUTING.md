@@ -73,7 +73,7 @@ dotnet reportgenerator -reports:<path of coverage.cobertura.xml> -targetdir:cove
 
 The Export check runs on Linux once Build and format and Tests pass. It exports the Windows and Linux x86_64 release builds, then starts the Linux build headless to check that it boots. It fails on any error or warning in the Godot log, since Godot exits with 0 even when the C# build of an export fails.
 
-Each run keeps its builds for 14 days, linked from its job summary: `BlockOps-windows-x64.zip` and `BlockOps-linux-x64.tar.gz`. Each holds a `BlockOps` folder with the executable, its `.pck` and a `data_BlockOps.Game_*` folder that contains the .NET runtime: keep the three together. The Windows build is not signed: if SmartScreen blocks it, choose More info, then Run anyway.
+Each run keeps its builds for 14 days, linked from its job summary: `BlockOps-windows-x64.zip` and `BlockOps-linux-x64.tar.gz`. Each holds a `BlockOps` folder with the executable, its `.pck` and a `data_BlockOps.Game_*` folder that contains the .NET runtime: keep the three together. Download them from the browser: `gh run download` expects zipped artifacts, and fails on the tar.gz. The Windows build is not signed: if SmartScreen blocks it, choose More info, then Run anyway.
 
 ### Version
 
