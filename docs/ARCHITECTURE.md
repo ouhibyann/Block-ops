@@ -15,7 +15,8 @@ game/                        the Godot project, BlockOps.Game
 src/BlockOps.Core/           the game rules, in plain C#
 tests/BlockOps.Core.Tests/   NUnit tests of Core
 tests/BlockOps.Game.Tests/   in-engine gdUnit4Net tests of the game
-.github/                     CI and release workflows, their actions, release-notes categories
+.github/                     CI and release workflows, their actions, release-notes categories,
+                             issue forms, pull request template, Dependabot
 docs/                        the design document and these notes
 ```
 

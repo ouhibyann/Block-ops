@@ -1,0 +1,41 @@
+name: Feature
+description: Something the player will notice, in gameplay, content or menus.
+labels: ['type:feature']
+projects: ['ouhibyann/2']
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What the player gets, in a sentence or two.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What the change includes, as a list. Say what it leaves out when that could be unclear.
+      placeholder: |
+        - Run left and right, variable-height jump, crouch
+        - Movement rules as Core constants and pure functions; the node only applies them
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: What a reviewer checks to call the change done, as a checklist.
+      placeholder: |
+        - [ ] Works with keyboard and gamepad
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests
+      description: 'The tests the change ships with: Core tests for game rules, in-engine tests for scenes, physics and input. See [Tests](https://github.com/ouhibyann/Block-ops/blob/main/CONTRIBUTING.md#tests).'
+      placeholder: |
+        - [ ] Unit: jump height, coyote and buffer windows
+        - [ ] In-engine: jump, then the player leaves the floor and lands
+    validations:
+      required: true
