@@ -41,13 +41,13 @@ flowchart LR
     coreTests["tests/BlockOps.Core.Tests"] --> core
 ```
 
-- **Core has no Godot dependency.** It is a plain class library, so `using Godot;` doesn't compile there. Core works with .NET types, and node scripts convert them to and from Godot types such as `Vector2`.
+- **Core has no Godot dependency.** It is a plain class library, so `using Godot;` doesn't compile there. Core works with .NET types, and node scripts convert them to and from Godot types such as `Vector2`: `ToGodot()` and `ToNumerics()`, in `game/shared/VectorConversions.cs`.
 - **Node scripts stay thin.** They read input and physics, call Core, then apply the result: move the body, play the animation, update the label. A rule that can be decided without Godot belongs in Core, where a test checks it in milliseconds.
 - **Balance values** are C# constants in Core, or exported node properties that the Godot inspector edits. There are no tuning data files.
 
-Two examples from the backlog: the movement rules (speeds, gravity, jump curve) are Core constants and pure functions that the player node applies. `RoadkillRule.Resolve(vehicle, enemy)` in Core decides every contact between a vehicle and an enemy, and the tank node calls it when Godot reports the contact.
+Two examples. `PlayerMovement.Step` in Core takes the controls and the state of the body, and returns the next movement state and velocity, with the speeds and the jump curve as constants in `MovementTuning`. The player node calls it every physics frame, then moves the body. From the backlog, `RoadkillRule.Resolve(vehicle, enemy)` in Core will decide every contact between a vehicle and an enemy, and the tank node will call it when Godot reports the contact.
 
-Inside Core, folders group the code by domain, such as `Randomness/`. `Ports/` holds the interfaces of engine services.
+Inside Core, folders group the code by domain, such as `Movement/` and `Randomness/`. `Ports/` holds the interfaces of engine services.
 
 ## Ports and adapters
 
@@ -66,7 +66,11 @@ Core reaches engine and system services only through the interfaces in `BlockOps
 
 ## Scenes
 
-Today the game has one scene: `game/boot/Boot.tscn`, the main scene. It is a temporary start screen that shows the version and logs `Block Ops v<version> started`.
+Today the game has three scenes, under `game/`:
+
+- `boot/Boot.tscn`, the main scene: a temporary start screen that shows the version and logs `Block Ops v<version> started`. Pressing jump opens the training ground.
+- `training/TrainingGround.tscn`: one screen of ground, crates, one-way platforms and a low ceiling, to try the player's moves.
+- `player/Player.tscn`: the player's trooper, a `CharacterBody2D` with a standing and a crouching collision shape. Its script applies `PlayerMovement` from Core.
 
 Conventions:
 
@@ -74,6 +78,7 @@ Conventions:
 - The in-engine tests mirror these folders: `tests/BlockOps.Game.Tests/boot/BootTests.cs`.
 - Scripts reach their nodes through unique names (`%Version`), so moving a node in the scene doesn't break the script.
 - Scripts name input actions through `InputActions` (`InputActions.Jump`), which lists the actions of the input map in `game/project.godot`.
+- The 2D physics layers are named in `game/project.godot`, and scripts number them through `PhysicsLayers`: 1 World for the solid level, 2 Platforms for the one-way platforms, 3 Player. Scene files store bit masks instead, where layer n is bit n − 1: the player's `collision_layer = 4` is layer 3.
 - Commit the `.uid` file that Godot creates next to each script.
 
 Planned structure, from the backlog:
