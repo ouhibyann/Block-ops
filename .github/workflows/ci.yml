@@ -155,7 +155,7 @@ jobs:
       - name: Check coverage
         if: ${{ !cancelled() && (steps.test.outcome == 'success' || hashFiles('TestResults/*/coverage.cobertura.xml') != '') }}
         env:
-          MIN_LINE_COVERAGE: 70
+          MIN_LINE_COVERAGE: 101
         run: |
           dotnet tool restore
           dotnet reportgenerator -reports:'TestResults/*/coverage.cobertura.xml' -targetdir:TestResults/coverage \

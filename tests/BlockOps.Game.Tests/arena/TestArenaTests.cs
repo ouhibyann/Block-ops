@@ -20,6 +20,6 @@ public class TestArenaTests
         arena.Spawn(box);
         await PhysicsFrames.Wait(60);
 
-        AssertFloat(box.Position.Y).IsEqualApprox(arena.FloorY - 8, 1);
+        AssertFloat(box.Position.Y).IsEqualApprox(arena.FloorY - 80, 1);
     }
 }

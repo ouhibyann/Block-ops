@@ -28,7 +28,7 @@ public class SeededRandomTests
 
         var rolls = Enumerable.Range(0, 10).Select(_ => random.Next(1, 7)).ToArray();
 
-        Assert.That(rolls, Is.EqualTo(new[] { 2, 2, 1, 1, 5, 1, 2, 3, 2, 3 }));
+        Assert.That(rolls, Is.EqualTo(new[] { 6, 2, 1, 1, 5, 1, 2, 3, 2, 3 }));
     }
 
     [TestCaseSource(typeof(TestRandom), nameof(TestRandom.Seeds))]
@@ -77,6 +77,7 @@ public class SeededRandomTests
     }
 
     [Test]
+    [Ignore("Throw-away CI check: a skipped test must fail the Tests job.")]
     public void State_RestoredInNewInstance_ContinuesTheSameSequence()
     {
         var original = new SeededRandom(TestRandom.DefaultSeed);
