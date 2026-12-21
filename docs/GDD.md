@@ -1,0 +1,279 @@
+# Block Ops: game design document
+
+This document records the design decisions taken at the project kick-off and detailed in the backlog. Each feature has an issue with its scope, acceptance criteria and tests, grouped by [milestone](https://github.com/ouhibyann/Block-ops/milestones). Balance numbers, such as ammo, hit points and medal thresholds, are starting values, tuned during playtests before v1.0. A pull request that changes the design updates this document.
+
+## Overview
+
+- **Genre:** a 2D side-scrolling run-and-gun. The player runs, jumps and shoots through a mission of foot soldiers, a mini-boss and a boss.
+- **Look:** brick-built pixel art, where everything breaks into bricks.
+- **Content of v1.0:** Mission 1, Harbor: 8 screens ending with a boss, plus a bonus level.
+- **Players:** one.
+- **Platforms:** Windows x64 (portable zip, optional installer) and Linux x64 (tar.gz).
+- **Engine:** Godot 4.7.2, .NET version, with C#.
+
+Design goals:
+
+- The feel of a classic arcade run-and-gun: one-hit deaths, heavy weapons with limited ammo, grenades and a vehicle.
+- Points matter: medals and career points unlock outfits and a bonus level, all visible in the menus before they are unlocked.
+- A cohesive mission: one environment across all the screens.
+- An original look: our own brick troopers and animals, with no name or design taken from other games or toys.
+
+## Controls
+
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Move | ← → or A D | Left stick or D-pad |
+| Aim up | ↑ or W | Up |
+| Crouch, or aim down while airborne | ↓ or S | Down |
+| Jump | Z or K | Bottom face button (A, Cross) |
+| Shoot, or knife at close range | X or J | Left face button (X, Square) |
+| Grenade | C or L | Right face button (B, Circle) |
+| Special: leave the tank | V or I | Top face button (Y, Triangle) |
+| Pause | Esc or P | Start |
+
+- The keyboard has two layouts: the arrows with Z X C V, or W A S D with K J L I.
+- Down + jump drops through a one-way platform.
+- The bindings can be changed in the options.
+
+## Player
+
+- Runs left and right, jumps higher the longer the button is held, and crouches: a smaller hurtbox and a slow crawl.
+- Coyote time and a jump buffer: a jump pressed just after leaving a ledge, or just before landing, still counts.
+- One hit kills, except inside the tank.
+- 3 lives at the start, and food adds one, up to 9.
+- After a death, the player respawns on the spot, or at the last checkpoint after a fall into a pit, and blinks for 2 s, invulnerable.
+- Losing the last life ends the game, unless a continue is left: see [Modes](#modes).
+
+## Weapons
+
+| Weapon | Ammo | Behaviour |
+| --- | --- | --- |
+| Pistol | Unlimited | The default weapon, with a limited fire rate and number of bullets on screen. |
+| Heavy Machine Gun (H) | 200 rounds | Fast fire, slight spread. When the aim changes, the bullets sweep through the angles in between. |
+| Shotgun (S) | 30 shells | A short-range cone that hits every enemy inside it. |
+| Flamethrower (F) | 50 fuel units | A continuous short stream with damage over time. It uses fuel only while firing. |
+| Rocket Launcher (R) | 30 rockets | Slow rockets with light homing on the nearest enemy ahead, and splash damage. Strong against vehicles and bosses. |
+| Knife | – | Replaces the shot when an enemy is within reach. Kills a standard enemy, damages a special one. |
+| Grenades | 10 at the start | Thrown in an arc, they bounce, then explode after a fuse, damaging everything around. |
+
+- The player aims forward, up, or down while airborne, and also shoots while crouched.
+- Picking up the weapon already held adds ammo, up to its maximum. Another weapon replaces it.
+- An empty heavy weapon switches back to the pistol.
+
+## Pickups
+
+- Weapon crates: H, S, F and R.
+- Ammo box: refills the current weapon and adds 5 grenades.
+- Food: +1 life, up to 9 lives. Beyond that, it gives points.
+- Point items.
+
+Pickups pop out and fall, are picked up on contact, then blink and disappear after 10 s.
+
+## Enemies
+
+**Standard enemies** have 1 HP and give their points once. The tank kills them on contact.
+
+| Enemy | Behaviour |
+| --- | --- |
+| Rifleman | The basic foot soldier: patrols, spots the player, then shoots at a readable rate. |
+| Knife-rusher | Charges, then slashes at close range. |
+| Bazooka trooper | Fires slow rockets, dangerous for the tank. |
+| Paratrooper | Drops in by parachute, vulnerable while falling. |
+
+**Special enemies** have a distinct sprite and accent colour, and 3 to 10 HP. They flash white when hit and lose bricks as their HP drops. Each one always drops an item and gives more points, and the tank can't run them over.
+
+| Enemy | HP | How to beat it |
+| --- | --- | --- |
+| Shield Trooper | 5 | The shield blocks bullets from the front: use grenades or the knife, or attack from behind. |
+| Grenadier | 3 | Lobs grenades in an arc. |
+| Heavy Gunner | 8 | Fires minigun bursts after a visible wind-up. |
+
+Every enemy shows a readable tell before it attacks. The mini-boss and the boss are described with [Mission 1](#mission-1-harbor).
+
+## Caged animals
+
+Freeing caged animals rewards the player. There is no story behind them.
+
+- Each screen defines possible cage spots. When the screen starts, a seeded random generator picks the spots that get a cage, and the animal in each one. The same seed gives the same cages, for tests and speedruns.
+- A cage breaks after a few hits. The animal hops away and drops an item that depends on its species:
+
+| Animal | Drop |
+| --- | --- |
+| Rabbit | A weapon crate: H, S, F or R |
+| Raccoon | Ammo and grenades |
+| Bluebird | Points |
+| Squirrel | Food (+1 life). Rare: at most 2 per mission. |
+
+- The tally counts the animals freed out of the cages that appeared, for the medals.
+
+## Vehicle: the brick mini-tank
+
+- Touching the tank gets the player in, and Special gets them out.
+- It has 3 armor points, and the player can't be hit inside.
+- It fires a cannon with limited shells and a swivelling machine gun, and it can jump.
+- Eject launch: the player can bail out and launch the empty tank at the enemies. It rolls forward and explodes.
+- When the tank is destroyed, the player is ejected unharmed.
+
+**Roadkill rule.** A standard enemy touched by the tank dies instantly, and the player gets the roadkill bonus. A special enemy, the mini-boss or the boss survives the contact: the tank is pushed back and loses 1 armor point.
+
+## Mission 1: Harbor
+
+One harbor environment across all 8 screens: piers, containers, warehouses, ships and cranes.
+
+| Screen | Content |
+| --- | --- |
+| 1. Fishing pier | Introduction, Riflemen, the first cages and the first lock zone. |
+| 2. Container yard | Stacked containers, the tank, Bazooka troopers: a playground for roadkills. |
+| 3. Warehouse | Conveyor belts, Shield Troopers, cages behind breakable walls. |
+| 4. Dry dock | A climb up the scaffolding, Grenadiers and Paratroopers. |
+| 5. Cargo ship deck | Heavy Gunners, then the mini-boss. |
+| 6. Fuel depot | Chains of explosive tanks and barrels. |
+| 7. Crane rail line | Moving platforms along the crane rails, mixed enemies, and a checkpoint right before the boss. |
+| 8. Main quay | The boss. |
+
+- Each screen is a separate scene. Reaching its exit loads the next one, with a transition.
+- Each screen starts with a checkpoint. Score, weapon, ammo, grenades, lives and timer carry over to the next screen.
+- The camera follows the player with some look-ahead, never scrolls back, and keeps the player on screen.
+- In a lock zone, the camera stops until every enemy of the zone is defeated. Then a blinking "GO →" appears.
+- Crates, walls and barrels break into brick debris. Explosive barrels damage everything around them and can set each other off.
+
+**Mini-boss: armored forklift.** About 40 HP and 2 attacks, and the tank can't run it over. Defeating it opens the exit of screen 5.
+
+**Boss: giant crane-mech.**
+
+- Phase 1: claw grabs, container drops, and troops arriving.
+- Phase 2, once, at 40% HP: its cabin is exposed, and it adds a missile salvo and a sweeping attack.
+- Bricks fall off as it takes damage. The tank can't run it over: contact damages the tank.
+- Defeating it completes the mission and opens the tally.
+
+## Score
+
+- Each enemy type is worth a set number of points.
+- Style bonuses: roadkill, knife kill, and grenade multi-kill, when one grenade kills 3 or more enemies. The multi-kill bonus grows with the number of kills.
+- Every bonus shows a floating "+points".
+- Bluebirds, point items, and food beyond 9 lives also give points.
+- There is no combo multiplier.
+
+## Modes
+
+The player chooses the mode when pressing Play.
+
+| | Classic | Modern |
+| --- | --- | --- |
+| Continues | 3 | Unlimited |
+| Score after a continue | Kept | Reset to 0 |
+| High scores | Its own top 10 | Its own top 10 |
+
+Deaths count for medals in both modes. The HUD and the tally show the mode.
+
+## Tally and medals
+
+At the end of the mission, the tally counts up the score, the time, the animals freed, the enemies defeated and the deaths, then shows the medal and the rewards unlocked by the run.
+
+The medal is the highest tier whose criteria are all met:
+
+| Medal | Score | Time | Animals freed | Enemies defeated | Deaths |
+| --- | --- | --- | --- | --- | --- |
+| Bronze | Mission completed | – | – | – | – |
+| Silver | ≥ 40,000 | ≤ 12:00 | ≥ 50% | ≥ 50% | Any |
+| Gold | ≥ 70,000 | ≤ 9:00 | ≥ 80% | ≥ 75% | ≤ 2 |
+| Platinum | ≥ 100,000 | ≤ 7:00 | 100% | ≥ 90% | 0 |
+
+The best medal is saved for each mission and mode.
+
+## Rewards
+
+Two tracks unlock rewards:
+
+- **Mastery:** the medals.
+- **Career:** career points, the total of the final scores of every run plus the challenge bonuses, so every player keeps progressing.
+
+| Requirement | Reward |
+| --- | --- |
+| Bronze medal | Cowboy outfit |
+| Silver medal | Arctic outfit |
+| Gold medal | Bonus level |
+| Platinum medal | Astronaut outfit |
+| 300,000 career points | Pirate outfit |
+| Challenge: 50 knife kills | Ninja outfit |
+
+A medal also unlocks the rewards of the medals below it: a Gold run unlocks the Cowboy and Arctic outfits and the bonus level. Rewards are checked at the end of each mission and saved.
+
+### Challenges
+
+Progress adds up over all runs, except for the single-run challenges.
+
+| Challenge | Reward |
+| --- | --- |
+| 50 knife kills | Ninja outfit |
+| 25 roadkills | Career points |
+| 30 animals freed | Career points |
+| Kill 4 or more enemies with one grenade | Career points |
+| Beat the crane-mech without taking damage, in a single run | Career points |
+| Finish Mission 1 with the pistol only, in a single run | Career points |
+
+A completed challenge shows a notification once.
+
+### Outfits
+
+- Five full outfits, not colour swaps: Cowboy, Arctic, Ninja, Astronaut and Pirate.
+- The trooper is built from layered parts (hat, head, torso, legs, accessory) that share one set of animations. A new outfit means new part textures, not new animations.
+- Outfits are chosen in the Rewards screen, and only unlocked ones can be selected. They change nothing in the gameplay.
+
+### Bonus level
+
+- The Gold medal in Mission 1 unlocks it. It can then be played from the main menu.
+- A short harbor stage with its own high score. Its issue settles the concept, for example a timed tank rampage on the docks.
+
+## Menus and screens
+
+- **Title screen:** the trooper, with the locked outfits as silhouettes beside him. Selecting one shows its requirement.
+- **Main menu:** Play (then the mode), Bonus level (locked until Gold), Rewards, High scores, Options, Quit, and the version.
+- **Rewards:** every outfit, the bonus level and the challenges. Locked items show their requirement and progress, for example "Platinum medal, best: Gold".
+- **HUD:** lives, score, weapon, ammo (∞ for the pistol), grenades, timer and mode.
+- **Pause:** resume, options, or quit to the main menu.
+- **Game over:** a countdown to continue, when a continue is left.
+- **High scores:** the top 10 of each mode, with 3-letter initials, medal and time. They show from the main menu and after the tally.
+- **Options:** master, music and effects volume; keyboard and gamepad bindings; fullscreen or windowed; integer scale; screen shake; timer shown or hidden.
+
+Every menu works with the keyboard and the gamepad.
+
+## Speedrun timer
+
+The run timer leaves out pauses and records a split time for each screen. The best splits are saved, and each screen transition shows the difference with them. The timer can be hidden in the options.
+
+## Saves
+
+The game saves the best medals and scores, career points, challenge progress, unlocked rewards, high-score tables, best splits and settings. A crash during a save never loses progress.
+
+## Art and audio
+
+- Brick-built pixel art: studded bricks and plates for the ground, props and vehicles, and everything breaks into bricks.
+- Our own chunky, square-headed brick troopers.
+- 384×216 base resolution, scaled by whole numbers (×5 for 1080p), 16×16 tiles, characters of about 24×32 pixels, and a 32-colour palette with glossy stud highlights.
+- Placeholder art first, so gameplay never waits for art. A generator draws the geometric brick sprites from code.
+- Game feel: a short hit-stop on kills, screen shake on explosions (it can be turned off), brick debris, muzzle and damage flashes.
+- Sound effects for each weapon, explosions, pickups, cages, animals and menus, and music for the title, the mission, the boss and the tally. Master, music and effects volumes are set separately.
+
+Rules for every asset, detailed in the art guide:
+
+- never use the name of a toy-brick brand, in the game, on its store pages, in the code or in the docs;
+- no minifigure silhouette: no cylindrical head with a stud on top, no C-shaped hands;
+- no character, name or asset from another game: our troopers and animals are original designs;
+- only our own or CC0 assets, with every source recorded.
+
+## Tuning and debugging
+
+- Balance values live in the C# code and in scene properties, which the Godot inspector edits. There are no separate tuning files.
+- A debug console opens with F1 in development builds, and doesn't exist in release builds. Commands: `god`, `give <weapon>`, `ammo`, `grenades <n>`, `lives <n>`, `warp <screen>`, `spawn <enemy>`, `kill_all`, `seed <n>`, `timescale <x>`.
+
+## Left out
+
+Ideas discussed at the kick-off and not planned:
+
+- a combo multiplier, and a rank letter on the tally: the medal is the only grade;
+- colour-swap skins: outfits are full sprite changes;
+- a story around the animals, or a capsule freeing them after the boss;
+- tuning data files;
+- Web and macOS builds;
+- local co-op, hidden collectibles, and difficulty levels with score multipliers.
