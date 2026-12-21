@@ -29,6 +29,7 @@ window/stretch/scale_mode="integer"
 [dotnet]
 
 project/assembly_name="BlockOps.Game"
+project/solution_directory=".."
 
 [input]
 

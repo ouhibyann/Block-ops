@@ -66,3 +66,38 @@ To browse the coverage locally, build the HTML report from the `coverage.cobertu
 dotnet tool restore
 dotnet reportgenerator -reports:<path of coverage.cobertura.xml> -targetdir:coverage -reporttypes:HtmlInline
 ```
+
+## Exporting
+
+### In CI
+
+The Export check runs on Linux once Build and format and Tests pass. It exports the Windows and Linux x86_64 release builds, then starts the Linux build headless to check that it boots. It fails on any error or warning in the Godot log, since Godot exits with 0 even when the C# build of an export fails.
+
+Each run keeps its builds for 14 days, linked from its job summary: `BlockOps-windows-x64.zip` and `BlockOps-linux-x64.tar.gz`. Each holds a `BlockOps` folder with the executable, its `.pck` and a `data_BlockOps.Game_*` folder that contains the .NET runtime: keep the three together. Download them from the browser: `gh run download` expects zipped artifacts, and fails on the tar.gz. The Windows build is not signed: if SmartScreen blocks it, choose More info, then Run anyway.
+
+### Version
+
+CI stamps the builds with the version from `git describe`, which the game logs when it starts (`Block Ops v0.1.0 started`):
+
+- `X.Y.Z` on the tag `vX.Y.Z`, and `X.Y.Z-N-g<hash>` N commits after it;
+- `0.0.0-<commit count>-g<hash>` before the first tag.
+
+Name release tags `vMAJOR.MINOR.PATCH`, optionally followed by `-SUFFIX`: the check fails when the nearest tag starting with `v` and a digit has another form. The Windows file properties take four numbers, `X.Y.Z.N`. Local builds keep `0.0.0-dev`.
+
+### Locally
+
+Install the export templates once, from the Godot editor: Editor > Manage Export Templates > Download and Install. Then, from the repository root, in Git Bash or another bash shell:
+
+```sh
+mkdir -p build/windows/BlockOps build/linux/BlockOps
+export UseSharedCompilation=false
+"$GODOT_BIN" --headless --path game --export-release "Windows Desktop" ../build/windows/BlockOps/BlockOps.exe
+"$GODOT_BIN" --headless --path game --export-release Linux ../build/linux/BlockOps/BlockOps.x86_64
+```
+
+- Godot needs the output folder to exist, and resolves the export path from `game/`. Git ignores `build/`.
+- `UseSharedCompilation=false` keeps the C# compiler from staying up as a server, which the Windows `_console.exe` waits for: about 10 minutes.
+- Godot exits with 0 when the C# build fails: check its output for `ERROR:` and `WARNING:` lines.
+- The export builds the C# projects through `BlockOps.sln`, found with `dotnet/project/solution_directory` in `game/project.godot`. The editor's Build and Play only build `game/BlockOps.Game.csproj`.
+- The Windows build has no console: it logs to `%APPDATA%\Godot\app_userdata\Block Ops\logs\godot.log`.
+- The presets are in `game/export_presets.cfg`. Changing them in the editor's Export dialog rewrites the file with every option and drops its comment. CI stamps `application/file_version` and `application/product_version` in the Windows preset.
