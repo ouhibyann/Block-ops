@@ -4,6 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <RunSettingsFilePath>$(MSBuildProjectDirectory)/.runsettings</RunSettingsFilePath>
+    <!-- Same as the collect option of dotnet test: vstest then also loads coverlet's in-proc collector, which writes the coverage hits when the test session ends.
+         With the runsettings file alone they are written on test host exit, which vstest can cut short (0% coverage on Linux CI). -->
+    <VSTestCollect>XPlat Code Coverage</VSTestCollect>
   </PropertyGroup>
 
   <ItemGroup>

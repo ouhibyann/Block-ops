@@ -15,6 +15,7 @@
   <!-- CI (GitHub Actions sets CI=true) fails on any warning; local and Godot editor builds only report them. -->
   <PropertyGroup Condition="'$(CI)' == 'true'">
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <!-- Deterministic source paths (/_/...). The CI Tests job turns them off, so stack traces point to the repository files. -->
+    <ContinuousIntegrationBuild Condition="'$(ContinuousIntegrationBuild)' == ''">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 </Project>

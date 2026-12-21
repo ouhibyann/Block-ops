@@ -49,3 +49,20 @@ Use NSubstitute to force an outcome, e.g. a critical hit: `random.Next(0, 100).R
 - To run a subset, target a project and filter: `dotnet test tests/BlockOps.Core.Tests --filter "FullyQualifiedName~SeededRandom"`.
 - Results: a TRX file in each project's `TestResults/` folder, and the Core coverage report (Cobertura) in `tests/BlockOps.Core.Tests/TestResults/<run id>/coverage.cobertura.xml`.
 - The test adapter installs its runner in `tests/BlockOps.Game.Tests/gdunit4_testadapter_v5/` on every run. Git ignores it.
+
+### In CI
+
+The Tests check runs both suites headless on Linux, with the Godot version of the projects. It fails when:
+
+- a test fails, or no test runs;
+- a test is skipped: fix or delete an ignored test rather than leaving it. In-engine tests are also skipped when Godot cannot run C#;
+- line coverage of `BlockOps.Core` falls below 70%.
+
+The Test results check lists the tests and annotates each failed one on its source line, which the diff shows when the pull request changes that file. The job summary repeats the list and adds the coverage. Each run keeps the TRX files and the HTML coverage report in its `test-results` artifact for 14 days.
+
+To browse the coverage locally, build the HTML report from the `coverage.cobertura.xml` listed under Attachments at the end of a Core test run, then open `coverage/index.html` (Git ignores `coverage/`):
+
+```sh
+dotnet tool restore
+dotnet reportgenerator -reports:<path of coverage.cobertura.xml> -targetdir:coverage -reporttypes:HtmlInline
+```
