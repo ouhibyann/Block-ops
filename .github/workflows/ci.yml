@@ -83,6 +83,10 @@ jobs:
     permissions:
       contents: read
       checks: write # The test report is published as a check run.
+    env:
+      # Real source paths instead of the deterministic /_/ ones, also for the build gdUnit4 starts:
+      # the test report can then annotate each failed test on its line. These builds are not shipped.
+      ContinuousIntegrationBuild: false
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
