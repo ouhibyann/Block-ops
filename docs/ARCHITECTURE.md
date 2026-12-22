@@ -66,15 +66,16 @@ Core reaches engine and system services only through the interfaces in `BlockOps
 
 ## Scenes
 
-Today the game has five scenes, under `game/`:
+Today the game has six scenes, under `game/`:
 
 - `boot/Boot.tscn`, the main scene: a temporary start screen that shows the version and logs `Block Ops v<version> started`. Pressing jump opens the training ground.
-- `training/TrainingGround.tscn`: one screen of ground, crates, one-way platforms, a low ceiling and two target dummies, to try the player's moves, shots and knife.
-- `player/Player.tscn`: the player's trooper, a `CharacterBody2D` with a standing and a crouching collision shape. Its script applies `PlayerMovement` from Core, then aims with `Aiming` and attacks when the `Trigger` allows. It slashes when an enemy is within reach: a physics query finds the enemy hurtboxes near the reach, and `Knife.Reaches` keeps those in it. Otherwise it fires. Each aim pose holds a gun with a `Muzzle` marker, where its shots start. A slash pose replaces the gun for a moment.
+- `training/TrainingGround.tscn`: one screen of ground, crates, one-way platforms, a low ceiling and two target dummies, to try the player's moves, shots, knife and grenades.
+- `player/Player.tscn`: the player's trooper, a `CharacterBody2D` with a standing and a crouching collision shape. Its script applies `PlayerMovement` from Core, then aims with `Aiming` and attacks when the `Trigger` allows. It slashes when an enemy is within reach: a physics query finds the enemy hurtboxes near the reach, and `Knife.Reaches` keeps those in it. Otherwise it fires. Each aim pose holds a gun with a `Muzzle` marker, where its shots start. A slash pose replaces the gun for a moment. The player also throws a grenade when `GrenadeThrow` allows and its `GrenadeSupply` has one left, from a `Hand` marker, or a lower `CrouchingHand` when crouched.
 - `weapons/Bullet.tscn`: a shot. Each physics frame it casts a ray along its next step, so that even a fast bullet can't skip past a thin wall, and stops at the first solid block or `Hurtbox` on the way. The scene is top level: a bullet in flight doesn't follow its shooter. Each shooter fills a `BulletPool` with as many bullets as its weapon allows on screen, and reuses them.
+- `weapons/Grenade.tscn`: a thrown grenade, a top-level `CharacterBody2D` that falls and bounces off the scenery with `GrenadeFlight`. It explodes when its `GrenadeFuse` burns out, or as soon as it touches an enemy `Hurtbox`: a physics query finds the hurtboxes around it, `Blast.Reaches` keeps those in the blast radius, and each takes the blast's hit. It then shows a flash and frees itself.
 - `training/TargetDummy.tscn`: a target that counts the hits its `Hurtbox` takes, and flashes on each. With `MaxHealth` set, hits break it, and it stands back up 2 s later. In the training ground, the dummy on the ground has 1 hit point and the one on the platform 5.
 
-`Hurtbox`, in `game/shared/`, is the area of a body that the player's attacks hit, shots and knife slashes. It reports each hit with its damage and kind of attack, `Attack.Shot` or `Attack.Knife`: its owner decides what they do.
+`Hurtbox`, in `game/shared/`, is the area of a body that the player's attacks hit: shots, knife slashes and grenade blasts. Its `HitTaken` event reports each hit as a Core `Hit`, with its kind of attack, `Attack.Shot`, `Attack.Knife` or `Attack.Grenade`, and its damage: its owner decides what the hit does, at once. It's a C# event, as a Godot signal can't carry a Core type.
 
 Conventions:
 
@@ -82,7 +83,7 @@ Conventions:
 - The in-engine tests mirror these folders: `tests/BlockOps.Game.Tests/boot/BootTests.cs`.
 - Scripts reach their nodes through unique names (`%Version`), so moving a node in the scene doesn't break the script.
 - Scripts name input actions through `InputActions` (`InputActions.Jump`), which lists the actions of the input map in `game/project.godot`.
-- The 2D physics layers are named in `game/project.godot`, and scripts number them through `PhysicsLayers`: 1 World for the solid level, 2 Platforms for the one-way platforms, 3 Player, 4 EnemyHurtboxes for the areas where the player's shots and knife hit enemies. Scene files store bit masks instead, where layer n is bit n − 1: the player's `collision_layer = 4` is layer 3.
+- The 2D physics layers are named in `game/project.godot`, and scripts number them through `PhysicsLayers`: 1 World for the solid level, 2 Platforms for the one-way platforms, 3 Player, 4 EnemyHurtboxes for the areas where the player's shots, knife and grenades hit enemies. Scene files store bit masks instead, where layer n is bit n − 1: the player's `collision_layer = 4` is layer 3.
 - Commit the `.uid` file that Godot creates next to each script.
 
 Planned structure, from the backlog:
@@ -104,7 +105,7 @@ Godot input and physics → node script → Core rule or service → Core event 
 ```
 
 - Core events are plain C# events: Core can't use Godot signals. Nodes may still use signals among themselves.
-- Core raises its events through `GameEvents`, in `Events/`, which the rules that raise them take as a parameter. `HitRule.Resolve(health, attack, damage, events)` applies a hit, and raises `KnifeKill` when a slash kills.
+- Core raises its events through `GameEvents`, in `Events/`, which the rules that raise them take as a parameter. `HitRule.Resolve(health, hit, events)` applies a `Hit`: it raises `KnifeKill` when a slash kills, and counts each kill of a grenade's `Blast`, which raises `GrenadeMultiKill` once all its hits are resolved.
 - A node subscribes to Core events when it enters the scene tree and unsubscribes in `_ExitTree`. Otherwise the event keeps calling the node after Godot has freed it, which throws `ObjectDisposedException`.
 
 Events named in the backlog:
@@ -112,7 +113,7 @@ Events named in the backlog:
 | Event | Raised when | Used by |
 | --- | --- | --- |
 | `KnifeKill`, `Roadkill`, `GrenadeMultiKill` | A style kill | Score bonuses, challenges |
-| `ScoreChanged`, `AmmoChanged` | The score or the ammo changes | HUD |
+| `ScoreChanged`, `AmmoChanged`, `GrenadesChanged` | The score, the ammo or the number of grenades changes | HUD |
 | `GameOver` | The last life is lost | Continue screen, modes |
 | `MissionCompleted` | The boss is defeated | Tally, medals, unlocks, saves |
 

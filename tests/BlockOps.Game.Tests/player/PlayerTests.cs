@@ -219,6 +219,50 @@ public class PlayerTests
         AssertShot(shot, Vector2.Down);
     }
 
+    [TestCase]
+    public async Task PressGrenade_Standing_ThrowsOneForwardFromTheHand()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var player = await SpawnPlayer(runner.Scene(), StartX);
+
+        var thrown = await ThrowGrenade(runner, player, "%Hand");
+
+        AssertThrow(thrown, Facing.Right);
+        AssertInt(player.Grenades.Count).IsEqual(WeaponTuning.GrenadesAtStart - 1);
+    }
+
+    [TestCase]
+    public async Task PressGrenade_TurningLeftWhileCrouched_ThrowsLeftFromTheLowHand()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var player = await SpawnPlayer(runner.Scene(), StartX);
+        runner.SimulateActionPress(InputActions.MoveDown);
+        await PhysicsFrames.Wait(2);
+
+        await PhysicsFrames.WaitUntilBetweenSteps();
+        runner.SimulateActionPress(InputActions.MoveLeft);
+        var thrown = await ThrowGrenade(runner, player, "%CrouchingHand");
+
+        AssertThrow(thrown, Facing.Left);
+    }
+
+    [TestCase]
+    [GodotExceptionMonitor]
+    public async Task PressGrenade_WithNoneLeft_ThrowsNothing()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var player = await SpawnPlayer(runner.Scene(), StartX);
+        while (player.Grenades.Count > 0)
+        {
+            player.Grenades.Take();
+        }
+
+        runner.SimulateActionPress(InputActions.Grenade);
+        await PhysicsFrames.Wait(10);
+
+        AssertInt(player.GetNode("%ThrownGrenades").GetChildCount()).IsEqual(0);
+    }
+
     private static Task<Player> SpawnPlayer(TestArena arena, float x) => SpawnPlayer(arena, new Vector2(x, arena.FloorY));
 
     /// <summary>
@@ -255,6 +299,27 @@ public class PlayerTests
         var tolerance = new Vector2(0.01f, 0.01f);
         AssertVector(shot.Bullet.Origin).IsEqualApprox(shot.Muzzle, tolerance);
         AssertVector((shot.Bullet.GlobalPosition - shot.Bullet.Origin).Normalized()).IsEqualApprox(direction, tolerance);
+    }
+
+    /// <summary>
+    /// Presses grenade, and returns the grenade it throws, a step after the throw, with where the hand at
+    /// <paramref name="handPath"/> was at the end of the step of the throw.
+    /// </summary>
+    private static async Task<(Grenade Grenade, Vector2 Hand)> ThrowGrenade(
+        ISceneRunner runner, Player player, string handPath)
+    {
+        runner.SimulateActionPress(InputActions.Grenade);
+        await PhysicsFrames.Wait(2);
+        var hand = player.GetNode<Marker2D>(handPath).GlobalPosition;
+        await PhysicsFrames.Wait(1);
+        var grenade = player.GetNode("%ThrownGrenades").GetChildren().OfType<Grenade>().Single();
+        return (grenade, hand);
+    }
+
+    private static void AssertThrow((Grenade Grenade, Vector2 Hand) thrown, Facing facing)
+    {
+        AssertVector(thrown.Grenade.Origin).IsEqualApprox(thrown.Hand, new Vector2(0.01f, 0.01f));
+        AssertFloat(thrown.Grenade.Velocity.X).IsEqualApprox(GrenadeFlight.ThrowVelocity(facing).X, 0.01);
     }
 
     /// <summary>Tilts the left stick of a gamepad horizontally, as the scene runner simulates keys and mouse only.</summary>

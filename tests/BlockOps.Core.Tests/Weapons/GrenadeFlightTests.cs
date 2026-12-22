@@ -1,0 +1,85 @@
+using System.Numerics;
+using BlockOps.Core.Movement;
+using BlockOps.Core.Weapons;
+
+namespace BlockOps.Core.Tests.Weapons;
+
+public class GrenadeFlightTests
+{
+    private const float Frame = 1f / 60;
+
+    /// <summary>Height of a standing player's hand above the floor, where a throw starts.</summary>
+    private const float StandingHandHeight = 24;
+
+    private const float Tolerance = 1e-3f;
+
+    [Test]
+    public void ThrowVelocity_FacingLeft_MirrorsTheThrowToTheRight()
+    {
+        var right = GrenadeFlight.ThrowVelocity(Facing.Right);
+
+        var left = GrenadeFlight.ThrowVelocity(Facing.Left);
+
+        Assert.That(left, Is.EqualTo(right with { X = -right.X }));
+    }
+
+    [Test]
+    public void Fall_AfterAStandingThrow_LandsAbout96PixelsAhead()
+    {
+        var position = new Vector2(0, -StandingHandHeight);
+        var velocity = GrenadeFlight.ThrowVelocity(Facing.Right);
+
+        while (position.Y < 0)
+        {
+            velocity = GrenadeFlight.Fall(velocity, Frame);
+            position += velocity * Frame;
+        }
+
+        Assert.That(position.X, Is.EqualTo(96).Within(4));
+    }
+
+    [Test]
+    public void Bounce_OffTheFloor_BouncesUpSlowerAndSlowsAlongIt()
+    {
+        var velocity = GrenadeFlight.Bounce(new Vector2(100, 200), -Vector2.UnitY);
+
+        var expected = new Vector2(100 * WeaponTuning.GrenadeFriction, -200 * WeaponTuning.GrenadeRestitution);
+        AssertVector(velocity, expected);
+    }
+
+    [Test]
+    public void Bounce_OffAWallOnTheRight_TurnsBack()
+    {
+        var velocity = GrenadeFlight.Bounce(new Vector2(150, -50), -Vector2.UnitX);
+
+        var expected = new Vector2(-150 * WeaponTuning.GrenadeRestitution, -50 * WeaponTuning.GrenadeFriction);
+        AssertVector(velocity, expected);
+    }
+
+    [Test]
+    public void Bounce_TooSlowToBounceBackFast_RestsOnTheSurface()
+    {
+        var speedIn = (WeaponTuning.GrenadeRestSpeed / WeaponTuning.GrenadeRestitution) - 1;
+
+        var velocity = GrenadeFlight.Bounce(new Vector2(50, speedIn), -Vector2.UnitY);
+
+        AssertVector(velocity, new Vector2(50 * WeaponTuning.GrenadeFriction, 0));
+    }
+
+    [Test]
+    public void Bounce_MovingAwayFromTheSurface_KeepsItsVelocity()
+    {
+        var velocity = GrenadeFlight.Bounce(new Vector2(50, -70), -Vector2.UnitY);
+
+        AssertVector(velocity, new Vector2(50, -70));
+    }
+
+    private static void AssertVector(Vector2 actual, Vector2 expected)
+    {
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(actual.X, Is.EqualTo(expected.X).Within(Tolerance));
+            Assert.That(actual.Y, Is.EqualTo(expected.Y).Within(Tolerance));
+        }
+    }
+}

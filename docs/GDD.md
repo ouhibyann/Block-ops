@@ -56,7 +56,7 @@ Design goals:
 | Flamethrower (F) | 50 fuel units | A continuous short stream with damage over time. It uses fuel only while firing. |
 | Rocket Launcher (R) | 30 rockets | Slow rockets with light homing on the nearest enemy ahead, and splash damage. Strong against vehicles and bosses. |
 | Knife | – | Replaces the shot when an enemy is within reach: within 6 px in front of the body, at body height, in any stance or aim, even in the air. Each slash deals 1 damage, which kills a standard enemy and damages a special one. Up to 4 slashes a second, whatever the bullets on screen. |
-| Grenades | 10 at the start | Thrown in an arc, they bounce, then explode after a fuse, damaging everything around. |
+| Grenades | 10 at the start, up to 20 | Each press throws one forward, at most 2 a second, with any number in the air. They all follow the same arc, whatever the aim or the player's speed, even in the air: from a standing player, a grenade lands about 96 px ahead. It bounces off the scenery and explodes 1 s after the throw, or at once when it touches an enemy. The blast deals 3 damage to every enemy with any part within 32 px of its centre, even behind cover, and never hurts the player. With no grenade left, a press does nothing. |
 
 - The player aims forward, up, or down while airborne, and also shoots forward while crouched.
 - Holding shoot doesn't attack again. Each attack delays the next, slash or shot: by 0.25 s after a slash, by the weapon's fire interval after a shot. A press that comes too soon, or with too many bullets on screen, isn't lost: it attacks as soon as it can, if that's within 0.1 s.
@@ -67,7 +67,7 @@ Design goals:
 ## Pickups
 
 - Weapon crates: H, S, F and R.
-- Ammo box: refills the current weapon and adds 5 grenades.
+- Ammo box: refills the current weapon and adds 5 grenades, up to 20.
 - Food: +1 life, up to 9 lives. Beyond that, it gives points.
 - Point items.
 

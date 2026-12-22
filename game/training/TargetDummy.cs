@@ -43,14 +43,14 @@ public partial class TargetDummy : Node2D
         _target = GetNode<Node2D>("%Target");
         var hurtbox = GetNode<Hurtbox>("%Hurtbox");
         _hurtboxShape = hurtbox.GetNode<CollisionShape2D>("Shape");
-        hurtbox.Hit += OnHit;
+        hurtbox.HitTaken += OnHit;
         if (MaxHealth > 0)
         {
             _health = new Health(MaxHealth);
         }
     }
 
-    private void OnHit(int damage, Attack attack)
+    private void OnHit(Hit hit)
     {
         if (IsBroken)
         {
@@ -58,13 +58,13 @@ public partial class TargetDummy : Node2D
         }
 
         Hits++;
-        LastAttack = attack;
+        LastAttack = hit.Attack;
         _flash?.Kill();
         // Colours multiplied past 1 saturate, so every part of the look turns white, then fades back.
         _look.Modulate = new Color(10, 10, 10);
         _flash = CreateTween();
         _flash.TweenProperty(_look, "modulate", Colors.White, FlashTime);
-        if (_health?.TakeHit(damage) == HitOutcome.Killed)
+        if (_health?.TakeHit(hit.Damage) == HitOutcome.Killed)
         {
             Break();
         }

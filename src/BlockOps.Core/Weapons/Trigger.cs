@@ -10,17 +10,11 @@ namespace BlockOps.Core.Weapons;
 /// </summary>
 public static class Trigger
 {
-    /// <summary>
-    /// Time left that counts as none. Counting a timer down by the frame time leaves float rounding errors of a few
-    /// nanoseconds, which would make a 6-frame interval last 7 frames.
-    /// </summary>
-    private const float Tolerance = 1e-4f;
-
     /// <summary>Decides the attack, if any, during a physics frame of <paramref name="delta"/> seconds.</summary>
     public static TriggerStep Step(TriggerState state, WeaponStats weapon, TriggerInput input, float delta)
     {
-        var cooldownLeft = CountDown(state.CooldownLeft, delta);
-        var shotBufferLeft = input.Pressed ? WeaponTuning.ShotBufferTime : CountDown(state.ShotBufferLeft, delta);
+        var cooldownLeft = Timers.CountDown(state.CooldownLeft, delta);
+        var shotBufferLeft = input.Pressed ? WeaponTuning.ShotBufferTime : Timers.CountDown(state.ShotBufferLeft, delta);
         var attack = input.EnemyInReach ? Attack.Knife : Attack.Shot;
         var ready = cooldownLeft <= 0 && (attack == Attack.Knife || input.ShotsOnScreen < weapon.MaxShotsOnScreen);
         if (shotBufferLeft <= 0 || !ready)
@@ -32,6 +26,4 @@ public static class Trigger
         var cooldown = attack == Attack.Knife ? WeaponTuning.KnifeSlashInterval : weapon.FireInterval;
         return new TriggerStep(new TriggerState { CooldownLeft = cooldown }, attack);
     }
-
-    private static float CountDown(float timeLeft, float delta) => timeLeft - delta > Tolerance ? timeLeft - delta : 0;
 }

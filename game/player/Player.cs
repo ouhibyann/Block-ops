@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using BlockOps.Core.Combat;
+using BlockOps.Core.Events;
 using BlockOps.Core.Movement;
 using BlockOps.Core.Weapons;
 using Godot;
@@ -9,7 +11,8 @@ namespace BlockOps.Game;
 /// The player's trooper. Each physics frame it reads the controls, lets <see cref="PlayerMovement"/> decide the
 /// movement, then moves the body and shows the stance. Last, it aims with <see cref="Aiming"/> and attacks when the
 /// <see cref="Trigger"/> allows: it slashes the enemies its <see cref="Knife"/> reaches, if any, or else fires its
-/// pistol from the gun of the pose it now shows.
+/// pistol from the gun of the pose it now shows. Apart from that, it throws a <see cref="Grenade"/> from the hand of the
+/// pose when <see cref="GrenadeThrow"/> allows, whatever the aim.
 /// </summary>
 public partial class Player : CharacterBody2D
 {
@@ -35,13 +38,27 @@ public partial class Player : CharacterBody2D
     private Node2D _aimCrouching = null!;
     private Node2D _slash = null!;
     private Node2D _crouchingSlash = null!;
+    private Marker2D _hand = null!;
+    private Marker2D _crouchingHand = null!;
     private BulletPool _bullets = null!;
+    private Node2D _thrownGrenades = null!;
+    private PackedScene _grenadeScene = null!;
     private RectangleShape2D _reachShape = null!;
     private PhysicsShapeQueryParameters2D _reachQuery = null!;
     private float _halfWidth;
     private float _headroom;
     private TriggerState _trigger;
+    private GrenadeThrowState _grenadeThrow;
     private float _slashTimeLeft;
+
+    /// <summary>
+    /// Events that the player and its grenades raise, such as <see cref="GameEvents.GrenadesChanged"/>. Set it before
+    /// the player is ready.
+    /// </summary>
+    public GameEvents Events { get; set; } = new();
+
+    /// <summary>The player's grenades, from when the player is ready.</summary>
+    public GrenadeSupply Grenades { get; private set; } = null!;
 
     /// <summary>Movement state after the last physics frame: stance, facing and timers.</summary>
     public MovementState Movement { get; private set; }
@@ -62,8 +79,13 @@ public partial class Player : CharacterBody2D
         _aimCrouching = GetNode<Node2D>("%AimCrouching");
         _slash = GetNode<Node2D>("%Slash");
         _crouchingSlash = GetNode<Node2D>("%CrouchingSlash");
+        _hand = GetNode<Marker2D>("%Hand");
+        _crouchingHand = GetNode<Marker2D>("%CrouchingHand");
         _bullets = GetNode<BulletPool>("%Bullets");
         _bullets.Fill(Weapon.MaxShotsOnScreen);
+        _thrownGrenades = GetNode<Node2D>("%ThrownGrenades");
+        _grenadeScene = GD.Load<PackedScene>(Grenade.ScenePath);
+        Grenades = new GrenadeSupply(Events);
         _reachShape = new RectangleShape2D();
         _reachQuery = new PhysicsShapeQueryParameters2D
         {
@@ -109,6 +131,7 @@ public partial class Player : CharacterBody2D
         KeepOnScreen();
         _look.Scale = new Vector2(Movement.Facing == Facing.Left ? -1 : 1, 1);
         AimAndAttack((float)delta);
+        ThrowGrenade((float)delta);
     }
 
     /// <summary>
@@ -181,7 +204,7 @@ public partial class Player : CharacterBody2D
     {
         foreach (var target in _targets)
         {
-            target.TakeHit(WeaponTuning.KnifeDamage, Attack.Knife);
+            target.TakeHit(new Hit(Attack.Knife, WeaponTuning.KnifeDamage));
         }
 
         _slashTimeLeft = SlashShowTime;
@@ -196,6 +219,27 @@ public partial class Player : CharacterBody2D
             : _aimForward;
         var muzzle = pose.GetNode<Marker2D>("Muzzle").GlobalPosition;
         _bullets.Fire(muzzle, Aiming.Direction(Aim, Movement.Facing).ToGodot(), Weapon);
+    }
+
+    /// <summary>
+    /// Throws a grenade forward from the hand of the stance, if <see cref="GrenadeThrow"/> allows, along the same arc
+    /// whatever the aim.
+    /// </summary>
+    private void ThrowGrenade(float delta)
+    {
+        var pressed = Input.IsActionJustPressed(InputActions.Grenade);
+        var step = GrenadeThrow.Step(_grenadeThrow, pressed, Grenades.Count, delta);
+        _grenadeThrow = step.State;
+        if (!step.Throws)
+        {
+            return;
+        }
+
+        Grenades.Take();
+        var grenade = _grenadeScene.Instantiate<Grenade>();
+        _thrownGrenades.AddChild(grenade);
+        var hand = Movement.IsCrouching ? _crouchingHand : _hand;
+        grenade.Throw(hand.GlobalPosition, GrenadeFlight.ThrowVelocity(Movement.Facing).ToGodot(), Events);
     }
 
     /// <summary>Whether the floor under the body is a one-way platform, from the collisions of its last move.</summary>

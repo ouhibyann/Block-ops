@@ -103,6 +103,10 @@ polygon = PackedVector2Array(3, -17, 6, -17, 6, -15, 3, -15)
 color = Color(0.8, 0.82, 0.85, 1)
 polygon = PackedVector2Array(6, -17, 12, -16, 6, -15)
 
+[node name="Hand" type="Marker2D" parent="Look/StandingLook"]
+unique_name_in_owner = true
+position = Vector2(4, -24)
+
 [node name="CrouchingLook" type="Node2D" parent="Look"]
 unique_name_in_owner = true
 visible = false
@@ -153,6 +157,13 @@ polygon = PackedVector2Array(3, -7, 6, -7, 6, -5, 3, -5)
 color = Color(0.8, 0.82, 0.85, 1)
 polygon = PackedVector2Array(6, -7, 12, -6, 6, -5)
 
+[node name="CrouchingHand" type="Marker2D" parent="Look/CrouchingLook"]
+unique_name_in_owner = true
+position = Vector2(4, -10)
+
 [node name="Bullets" type="Node2D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("2_bullet_pool")
+
+[node name="ThrownGrenades" type="Node2D" parent="."]
+unique_name_in_owner = true
