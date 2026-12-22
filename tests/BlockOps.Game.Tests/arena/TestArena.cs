@@ -32,6 +32,10 @@ public partial class TestArena : Node2D
     /// <summary>Adds a one-way platform covering <paramref name="area"/>, solid from above only.</summary>
     public StaticBody2D AddPlatform(Rect2 area) => AddBody(area, PhysicsLayers.Platforms, oneWay: true);
 
+    /// <summary>Stands a target dummy, which counts the hits it takes, with its base at <paramref name="feet"/>.</summary>
+    public TargetDummy AddTargetDummy(Vector2 feet) =>
+        Spawn(GD.Load<PackedScene>(TargetDummy.ScenePath).Instantiate<TargetDummy>(), feet);
+
     private StaticBody2D AddBody(Rect2 area, int layer, bool oneWay)
     {
         var body = new StaticBody2D { Position = area.GetCenter(), CollisionLayer = 0 };

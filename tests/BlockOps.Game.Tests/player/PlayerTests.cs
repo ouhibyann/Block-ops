@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using BlockOps.Core.Movement;
 using GdUnit4;
@@ -117,6 +118,73 @@ public class PlayerTests
         AssertBool(player.Movement.IsCrouching).IsTrue();
     }
 
+    [TestCase]
+    public async Task HoldShoot_FacingATarget_HitsItOnce()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var dummy = arena.AddTargetDummy(new Vector2(StartX + 96, arena.FloorY));
+        await SpawnPlayer(arena, StartX);
+
+        runner.SimulateActionPress(InputActions.Shoot);
+        await PhysicsFrames.Wait(30);
+
+        AssertInt(dummy.Hits).IsEqual(1);
+    }
+
+    [TestCase]
+    public async Task PressShoot_Standing_FiresForwardFromTheGun()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var player = await SpawnPlayer(runner.Scene(), StartX);
+
+        var shot = await Shoot(runner, player, "%AimForward/Muzzle");
+
+        AssertShot(shot, Vector2.Right);
+    }
+
+    [TestCase]
+    public async Task PressShoot_HoldingUp_FiresUpFromTheRaisedGun()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var player = await SpawnPlayer(runner.Scene(), StartX);
+
+        runner.SimulateActionPress(InputActions.MoveUp);
+        var shot = await Shoot(runner, player, "%AimUp/Muzzle");
+
+        AssertShot(shot, Vector2.Up);
+    }
+
+    [TestCase]
+    public async Task PressShoot_TurningLeftWhileCrouched_FiresLeftFromTheLowGun()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var player = await SpawnPlayer(runner.Scene(), StartX);
+        runner.SimulateActionPress(InputActions.MoveDown);
+        await PhysicsFrames.Wait(2);
+
+        // Pressed together between two steps, left and shoot count from the same step: the player must turn first.
+        await PhysicsFrames.WaitUntilBetweenSteps();
+        runner.SimulateActionPress(InputActions.MoveLeft);
+        var shot = await Shoot(runner, player, "%AimCrouching/Muzzle");
+
+        AssertShot(shot, Vector2.Left);
+    }
+
+    [TestCase]
+    public async Task PressShoot_HoldingDownInTheAir_FiresDownFromTheLoweredGun()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var player = await SpawnPlayer(runner.Scene(), StartX);
+        runner.SimulateActionPress(InputActions.Jump);
+        await PhysicsFrames.Wait(15);
+
+        runner.SimulateActionPress(InputActions.MoveDown);
+        var shot = await Shoot(runner, player, "%AimDown/Muzzle");
+
+        AssertShot(shot, Vector2.Down);
+    }
+
     private static Task<Player> SpawnPlayer(TestArena arena, float x) => SpawnPlayer(arena, new Vector2(x, arena.FloorY));
 
     private static async Task<Player> SpawnPlayer(TestArena arena, Vector2 feet)
@@ -124,6 +192,28 @@ public class PlayerTests
         var player = arena.Spawn(GD.Load<PackedScene>(Player.ScenePath).Instantiate<Player>(), feet);
         await PhysicsFrames.Wait(2);
         return player;
+    }
+
+    /// <summary>
+    /// Presses shoot, and returns the bullet it fires, a step after the shot, with where the muzzle at
+    /// <paramref name="muzzlePath"/> was at the end of the step of the shot.
+    /// </summary>
+    private static async Task<(Bullet Bullet, Vector2 Muzzle)> Shoot(ISceneRunner runner, Player player, string muzzlePath)
+    {
+        // Pressed during a step or between two, shoot counts as just pressed in the next step: the step of the shot.
+        runner.SimulateActionPress(InputActions.Shoot);
+        await PhysicsFrames.Wait(2);
+        var muzzle = player.GetNode<Marker2D>(muzzlePath).GlobalPosition;
+        await PhysicsFrames.Wait(1);
+        var bullet = player.GetNode("%Bullets").GetChildren().OfType<Bullet>().Single(bullet => bullet.IsFlying);
+        return (bullet, muzzle);
+    }
+
+    private static void AssertShot((Bullet Bullet, Vector2 Muzzle) shot, Vector2 direction)
+    {
+        var tolerance = new Vector2(0.01f, 0.01f);
+        AssertVector(shot.Bullet.Origin).IsEqualApprox(shot.Muzzle, tolerance);
+        AssertVector((shot.Bullet.GlobalPosition - shot.Bullet.Origin).Normalized()).IsEqualApprox(direction, tolerance);
     }
 
     /// <summary>Tilts the left stick of a gamepad horizontally, as the scene runner simulates keys and mouse only.</summary>

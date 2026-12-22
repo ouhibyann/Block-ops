@@ -14,4 +14,7 @@ public static class PhysicsLayers
     public const int Platforms = 2;
 
     public const int Player = 3;
+
+    /// <summary>Areas where enemies and targets take the player's shots: see <see cref="Hurtbox"/>.</summary>
+    public const int EnemyHurtboxes = 4;
 }

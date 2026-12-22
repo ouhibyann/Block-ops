@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://player/Player.cs" id="1_player"]
+[ext_resource type="Script" path="res://weapons/BulletPool.cs" id="2_bullet_pool"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_standing"]
 size = Vector2(12, 30)
@@ -42,10 +43,6 @@ polygon = PackedVector2Array(-6, -21, 6, -21, 6, -10, -6, -10)
 color = Color(0.16, 0.14, 0.11, 1)
 polygon = PackedVector2Array(-6, -12, 6, -12, 6, -10, -6, -10)
 
-[node name="Gun" type="Polygon2D" parent="Look/StandingLook"]
-color = Color(0.2, 0.2, 0.22, 1)
-polygon = PackedVector2Array(3, -17, 12, -17, 12, -14, 3, -14)
-
 [node name="Face" type="Polygon2D" parent="Look/StandingLook"]
 color = Color(0.88, 0.71, 0.53, 1)
 polygon = PackedVector2Array(-5, -27, 5, -27, 5, -21, -5, -21)
@@ -57,6 +54,38 @@ polygon = PackedVector2Array(1, -25, 5, -25, 5, -23, 1, -23)
 [node name="Helmet" type="Polygon2D" parent="Look/StandingLook"]
 color = Color(0.27, 0.35, 0.2, 1)
 polygon = PackedVector2Array(-6, -30, 6, -30, 6, -27, -6, -27)
+
+[node name="AimForward" type="Node2D" parent="Look/StandingLook"]
+unique_name_in_owner = true
+
+[node name="Gun" type="Polygon2D" parent="Look/StandingLook/AimForward"]
+color = Color(0.2, 0.2, 0.22, 1)
+polygon = PackedVector2Array(3, -17, 12, -17, 12, -14, 3, -14)
+
+[node name="Muzzle" type="Marker2D" parent="Look/StandingLook/AimForward"]
+position = Vector2(12, -16)
+
+[node name="AimUp" type="Node2D" parent="Look/StandingLook"]
+unique_name_in_owner = true
+visible = false
+
+[node name="Gun" type="Polygon2D" parent="Look/StandingLook/AimUp"]
+color = Color(0.2, 0.2, 0.22, 1)
+polygon = PackedVector2Array(5, -30, 8, -30, 8, -21, 5, -21)
+
+[node name="Muzzle" type="Marker2D" parent="Look/StandingLook/AimUp"]
+position = Vector2(7, -30)
+
+[node name="AimDown" type="Node2D" parent="Look/StandingLook"]
+unique_name_in_owner = true
+visible = false
+
+[node name="Gun" type="Polygon2D" parent="Look/StandingLook/AimDown"]
+color = Color(0.2, 0.2, 0.22, 1)
+polygon = PackedVector2Array(5, -12, 8, -12, 8, -3, 5, -3)
+
+[node name="Muzzle" type="Marker2D" parent="Look/StandingLook/AimDown"]
+position = Vector2(7, -3)
 
 [node name="CrouchingLook" type="Node2D" parent="Look"]
 unique_name_in_owner = true
@@ -70,9 +99,15 @@ polygon = PackedVector2Array(-6, -3, 6, -3, 6, 0, -6, 0)
 color = Color(0.33, 0.42, 0.24, 1)
 polygon = PackedVector2Array(-6, -7, 6, -7, 6, -3, -6, -3)
 
-[node name="Gun" type="Polygon2D" parent="Look/CrouchingLook"]
+[node name="AimCrouching" type="Node2D" parent="Look/CrouchingLook"]
+unique_name_in_owner = true
+
+[node name="Gun" type="Polygon2D" parent="Look/CrouchingLook/AimCrouching"]
 color = Color(0.2, 0.2, 0.22, 1)
 polygon = PackedVector2Array(3, -7, 12, -7, 12, -4, 3, -4)
+
+[node name="Muzzle" type="Marker2D" parent="Look/CrouchingLook/AimCrouching"]
+position = Vector2(12, -6)
 
 [node name="Face" type="Polygon2D" parent="Look/CrouchingLook"]
 color = Color(0.88, 0.71, 0.53, 1)
@@ -85,3 +120,7 @@ polygon = PackedVector2Array(1, -10, 5, -10, 5, -8, 1, -8)
 [node name="Helmet" type="Polygon2D" parent="Look/CrouchingLook"]
 color = Color(0.27, 0.35, 0.2, 1)
 polygon = PackedVector2Array(-6, -14, 6, -14, 6, -11, -6, -11)
+
+[node name="Bullets" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_bullet_pool")
