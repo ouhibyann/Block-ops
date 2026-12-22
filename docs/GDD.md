@@ -80,7 +80,7 @@ Pickups pop out and fall, are picked up on contact, then blink and disappear aft
 
 | Enemy | Behaviour |
 | --- | --- |
-| Rifleman | The basic foot soldier: patrols, spots the player, then shoots at a readable rate. |
+| Rifleman | The basic foot soldier. It patrols or stands guard, and spots the player within half a screen, ahead or behind. A "!" pops over its head, then it raises its rifle and fires a slow shot straight ahead, which the player can crouch under or jump over. It fires again every 1.6 s while the player stays in sight. |
 | Knife-rusher | Charges, then slashes at close range. |
 | Bazooka trooper | Fires slow rockets, dangerous for the tank. |
 | Paratrooper | Drops in by parachute, vulnerable while falling. |
@@ -93,7 +93,7 @@ Pickups pop out and fall, are picked up on contact, then blink and disappear aft
 | Grenadier | 3 | Lobs grenades in an arc. |
 | Heavy Gunner | 8 | Fires minigun bursts after a visible wind-up. |
 
-Every enemy shows a readable tell before it attacks. The mini-boss and the boss are described with [Mission 1](#mission-1-harbor).
+Every enemy shows a readable tell before it attacks, and the enemies' bullets are red-orange, unlike the player's. The mini-boss and the boss are described with [Mission 1](#mission-1-harbor).
 
 ## Caged animals
 
@@ -153,7 +153,7 @@ One harbor environment across all 8 screens: piers, containers, warehouses, ship
 
 ## Score
 
-- Each enemy type is worth a set number of points.
+- Each enemy type is worth a set number of points: 100 for a Rifleman.
 - Style bonuses: roadkill, knife kill, and grenade multi-kill, when one grenade kills 3 or more enemies. The multi-kill bonus grows with the number of kills.
 - Every bonus shows a floating "+points".
 - Bluebirds, point items, and food beyond 9 lives also give points.

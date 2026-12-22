@@ -28,6 +28,12 @@ public sealed class GameEvents
     /// <summary>The player lost the last life: the game is over, once its death time is over.</summary>
     public event Action? GameOver;
 
+    /// <summary>An enemy died: it gives the points that the enemy is worth.</summary>
+    public event Action<int>? EnemyKilled;
+
+    /// <summary>The score changed: it gives the new score.</summary>
+    public event Action<int>? ScoreChanged;
+
     public void RaiseKnifeKill() => KnifeKill?.Invoke();
 
     public void RaiseGrenadeMultiKill(int kills) => GrenadeMultiKill?.Invoke(kills);
@@ -39,4 +45,8 @@ public sealed class GameEvents
     public void RaiseLivesChanged(int lives) => LivesChanged?.Invoke(lives);
 
     public void RaiseGameOver() => GameOver?.Invoke();
+
+    public void RaiseEnemyKilled(int points) => EnemyKilled?.Invoke(points);
+
+    public void RaiseScoreChanged(int score) => ScoreChanged?.Invoke(score);
 }

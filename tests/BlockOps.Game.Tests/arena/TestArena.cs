@@ -4,9 +4,9 @@ namespace BlockOps.Game.Tests;
 
 /// <summary>
 /// Endless flat floor with a spawn point, for in-engine tests of bodies that move and collide. Tests add the blocks
-/// and platforms they need.
+/// and platforms they need. As a <see cref="Level"/>, it holds the events and the score of what they add.
 /// </summary>
-public partial class TestArena : Node2D
+public partial class TestArena : Level
 {
     public const string ScenePath = "res://arena/TestArena.tscn";
 
@@ -46,6 +46,18 @@ public partial class TestArena : Node2D
     /// <summary>Adds the player's trooper, with the feet at <paramref name="feet"/>.</summary>
     public Player AddPlayer(Vector2 feet) =>
         Spawn(GD.Load<PackedScene>(Player.ScenePath).Instantiate<Player>(), feet);
+
+    /// <summary>
+    /// Adds a Rifleman with its feet at <paramref name="feet"/>, facing left unless <paramref name="facesRight"/>. It
+    /// patrols <paramref name="patrolRange"/> pixels to each side of there, or stands guard with none.
+    /// </summary>
+    public Rifleman AddRifleman(Vector2 feet, bool facesRight = false, float patrolRange = 0)
+    {
+        var rifleman = GD.Load<PackedScene>(Rifleman.ScenePath).Instantiate<Rifleman>();
+        rifleman.FacesRight = facesRight;
+        rifleman.PatrolRange = patrolRange;
+        return Spawn(rifleman, feet);
+    }
 
     /// <summary>Adds a pit covering <paramref name="area"/>: the player who falls in dies.</summary>
     public Pit AddPit(Rect2 area) => AddArea(new Pit(), area);

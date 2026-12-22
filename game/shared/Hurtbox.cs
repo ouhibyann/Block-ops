@@ -15,8 +15,8 @@ namespace BlockOps.Game;
 public partial class Hurtbox : Area2D
 {
     /// <summary>
-    /// Reports a hit. The owner, which holds the hurtbox, resolves it at once: with <see cref="HitRule.Resolve"/> for an
-    /// enemy, so that a grenade's blast has counted its kills by the time it ends, and with
+    /// Reports a hit. The owner, which holds the hurtbox, resolves it at once: with <see cref="EnemyLife.TakeHit"/> for
+    /// an enemy, so that a grenade's blast has counted its kills by the time it ends, and with
     /// <see cref="PlayerLife.TakeHit"/> for the player.
     /// </summary>
     public event Action<Hit>? HitTaken;

@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="PackedScene" path="res://player/Player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://training/TargetDummy.tscn" id="2_dummy"]
@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://level/LockZone.cs" id="4_lock_zone"]
 [ext_resource type="Script" path="res://level/Checkpoint.cs" id="5_checkpoint"]
 [ext_resource type="Script" path="res://level/Pit.cs" id="6_pit"]
+[ext_resource type="Script" path="res://level/Level.cs" id="7_level"]
+[ext_resource type="PackedScene" path="res://enemies/Rifleman.tscn" id="8_rifleman"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(896, 32)
@@ -32,6 +34,7 @@ size = Vector2(8, 184)
 size = Vector2(48, 20)
 
 [node name="TrainingGround" type="Node2D"]
+script = ExtResource("7_level")
 
 [node name="Sky" type="ColorRect" parent="."]
 offset_right = 1152.0
@@ -175,6 +178,17 @@ polygon = PackedVector2Array(2, 2, 14, 2, 14, 14, 2, 14)
 [node name="LockZone" type="Node2D" parent="."]
 position = Vector2(384, 0)
 script = ExtResource("4_lock_zone")
+
+[node name="NearRifleman" parent="LockZone" instance=ExtResource("8_rifleman")]
+position = Vector2(240, 184)
+PatrolRange = 24.0
+
+[node name="GuardRifleman" parent="LockZone" instance=ExtResource("8_rifleman")]
+position = Vector2(304, 184)
+
+[node name="FarRifleman" parent="LockZone" instance=ExtResource("8_rifleman")]
+position = Vector2(360, 184)
+PatrolRange = 16.0
 
 [node name="Checkpoint" type="Area2D" parent="."]
 position = Vector2(832, 184)

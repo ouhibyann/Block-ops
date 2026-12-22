@@ -19,6 +19,9 @@ public partial class Player : CharacterBody2D
 {
     public const string ScenePath = "res://player/Player.tscn";
 
+    /// <summary>Group of the player, where the enemies find him.</summary>
+    public const string Group = "player";
+
     /// <summary>How long a slash shows instead of the gun, in seconds.</summary>
     private const float SlashShowTime = 0.15f;
 
@@ -64,9 +67,9 @@ public partial class Player : CharacterBody2D
 
     /// <summary>
     /// Events that the player and its grenades raise, such as <see cref="GameEvents.GrenadesChanged"/> and
-    /// <see cref="GameEvents.LivesChanged"/>. Set it before the player is ready.
+    /// <see cref="GameEvents.LivesChanged"/>: those of its <see cref="Level"/>, from when the player is ready.
     /// </summary>
-    public GameEvents Events { get; set; } = new();
+    public GameEvents Events { get; private set; } = null!;
 
     /// <summary>The player's grenades, from when the player is ready.</summary>
     public GrenadeSupply Grenades { get; private set; } = null!;
@@ -88,6 +91,7 @@ public partial class Player : CharacterBody2D
 
     public override void _Ready()
     {
+        AddToGroup(Group);
         _standingShape = GetNode<CollisionShape2D>("%StandingShape");
         _crouchingShape = GetNode<CollisionShape2D>("%CrouchingShape");
         _hurtbox = GetNode<Hurtbox>("%Hurtbox");
@@ -109,6 +113,7 @@ public partial class Player : CharacterBody2D
         _bullets.Fill(Weapon.MaxShotsOnScreen);
         _thrownGrenades = GetNode<Node2D>("%ThrownGrenades");
         _grenadeScene = GD.Load<PackedScene>(Grenade.ScenePath);
+        Events = Level.EventsOf(this);
         Grenades = new GrenadeSupply(Events);
         Life = new PlayerLife(Events, Grenades);
         _hurtbox.HitTaken += _ => Life.TakeHit();
