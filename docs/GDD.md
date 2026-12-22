@@ -50,7 +50,7 @@ Design goals:
 
 | Weapon | Ammo | Behaviour |
 | --- | --- | --- |
-| Pistol | Unlimited | The default weapon, with a limited fire rate and number of bullets on screen. |
+| Pistol | Unlimited | The default weapon. Each press fires one shot, up to 10 shots a second, with at most 6 bullets on screen. |
 | Heavy Machine Gun (H) | 200 rounds | Fast fire, slight spread. When the aim changes, the bullets sweep through the angles in between. |
 | Shotgun (S) | 30 shells | A short-range cone that hits every enemy inside it. |
 | Flamethrower (F) | 50 fuel units | A continuous short stream with damage over time. It uses fuel only while firing. |
@@ -58,7 +58,9 @@ Design goals:
 | Knife | – | Replaces the shot when an enemy is within reach. Kills a standard enemy, damages a special one. |
 | Grenades | 10 at the start | Thrown in an arc, they bounce, then explode after a fuse, damaging everything around. |
 
-- The player aims forward, up, or down while airborne, and also shoots while crouched.
+- The player aims forward, up, or down while airborne, and also shoots forward while crouched.
+- Holding shoot doesn't fire again. A press that comes too soon after a shot, or with too many bullets on screen, isn't lost: it fires as soon as the weapon can, if that's within 0.1 s.
+- Bullets fly straight until they hit an enemy or solid scenery, or leave the screen. One-way platforms let them through.
 - Picking up the weapon already held adds ammo, up to its maximum. Another weapon replaces it.
 - An empty heavy weapon switches back to the pistol.
 

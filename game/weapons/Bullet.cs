@@ -1,0 +1,80 @@
+using Godot;
+
+namespace BlockOps.Game;
+
+/// <summary>
+/// A shot flying in a straight line. Each physics frame it casts a ray along the step it is about to make: the first
+/// solid block or enemy hurtbox on the way stops it, and a hurtbox takes the hit. One-way platforms let it through. It
+/// also stops once off the screen. A stopped bullet waits hidden, without processing, to be fired again.
+/// </summary>
+/// <remarks>The scene is top level: a bullet in flight doesn't follow the node that holds it.</remarks>
+public partial class Bullet : Node2D
+{
+    public const string ScenePath = "res://weapons/Bullet.tscn";
+
+    private const uint ShotMask = (1u << (PhysicsLayers.World - 1)) | (1u << (PhysicsLayers.EnemyHurtboxes - 1));
+
+    private PhysicsRayQueryParameters2D _ray = null!;
+    private Vector2 _velocity;
+    private int _damage;
+
+    /// <summary>Whether the bullet is in flight: from its shot until it hits something or leaves the screen.</summary>
+    public bool IsFlying { get; private set; }
+
+    /// <summary>Where the bullet was last fired from.</summary>
+    public Vector2 Origin { get; private set; }
+
+    public override void _Ready()
+    {
+        _ray = new PhysicsRayQueryParameters2D
+        {
+            CollisionMask = ShotMask,
+            CollideWithAreas = true,
+            // A gun that pokes into a wall or a target fires from inside it.
+            HitFromInside = true,
+        };
+        Stop();
+    }
+
+    /// <summary>
+    /// Fires the bullet from <paramref name="origin"/> along <paramref name="direction"/>, a unit vector.
+    /// </summary>
+    public void Fire(Vector2 origin, Vector2 direction, float speed, int damage)
+    {
+        Origin = origin;
+        GlobalPosition = origin;
+        Rotation = direction.Angle();
+        _velocity = direction * speed;
+        _damage = damage;
+        IsFlying = true;
+        Visible = true;
+        ProcessMode = ProcessModeEnum.Inherit;
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        var target = GlobalPosition + (_velocity * (float)delta);
+        _ray.From = GlobalPosition;
+        _ray.To = target;
+        using var hit = GetWorld2D().DirectSpaceState.IntersectRay(_ray);
+        if (hit.Count > 0)
+        {
+            (hit["collider"].AsGodotObject() as Hurtbox)?.TakeHit(_damage);
+            Stop();
+            return;
+        }
+
+        GlobalPosition = target;
+        if (!this.GetScreenRect().HasPoint(target))
+        {
+            Stop();
+        }
+    }
+
+    private void Stop()
+    {
+        IsFlying = false;
+        Visible = false;
+        ProcessMode = ProcessModeEnum.Disabled;
+    }
+}

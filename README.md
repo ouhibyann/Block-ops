@@ -7,7 +7,7 @@ A brick-built 2D run-and-gun. Fight through a harbor held by brick troopers, run
 
 Single player, for Windows and Linux. Made with Godot 4.7 and C#.
 
-**Status:** early development. The current build opens a start screen: press jump to run, jump and crouch on a training ground. The game grows milestone by milestone: see the [milestones](https://github.com/ouhibyann/Block-ops/milestones).
+**Status:** early development. The current build opens a start screen: press jump to run, jump, crouch and shoot at targets on a training ground. The game grows milestone by milestone: see the [milestones](https://github.com/ouhibyann/Block-ops/milestones).
 
 ## How to play
 

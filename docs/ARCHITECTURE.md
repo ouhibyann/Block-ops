@@ -47,7 +47,7 @@ flowchart LR
 
 Two examples. `PlayerMovement.Step` in Core takes the controls and the state of the body, and returns the next movement state and velocity, with the speeds and the jump curve as constants in `MovementTuning`. The player node calls it every physics frame, then moves the body. From the backlog, `RoadkillRule.Resolve(vehicle, enemy)` in Core will decide every contact between a vehicle and an enemy, and the tank node will call it when Godot reports the contact.
 
-Inside Core, folders group the code by domain, such as `Movement/` and `Randomness/`. `Ports/` holds the interfaces of engine services.
+Inside Core, folders group the code by domain, such as `Movement/`, `Weapons/` and `Randomness/`. `Ports/` holds the interfaces of engine services.
 
 ## Ports and adapters
 
@@ -66,11 +66,15 @@ Core reaches engine and system services only through the interfaces in `BlockOps
 
 ## Scenes
 
-Today the game has three scenes, under `game/`:
+Today the game has five scenes, under `game/`:
 
 - `boot/Boot.tscn`, the main scene: a temporary start screen that shows the version and logs `Block Ops v<version> started`. Pressing jump opens the training ground.
-- `training/TrainingGround.tscn`: one screen of ground, crates, one-way platforms and a low ceiling, to try the player's moves.
-- `player/Player.tscn`: the player's trooper, a `CharacterBody2D` with a standing and a crouching collision shape. Its script applies `PlayerMovement` from Core.
+- `training/TrainingGround.tscn`: one screen of ground, crates, one-way platforms, a low ceiling and two target dummies, to try the player's moves and shots.
+- `player/Player.tscn`: the player's trooper, a `CharacterBody2D` with a standing and a crouching collision shape. Its script applies `PlayerMovement` from Core, then aims with `Aiming` and fires when the `Trigger` allows. Each aim pose holds a gun with a `Muzzle` marker, where its shots start.
+- `weapons/Bullet.tscn`: a shot. Each physics frame it casts a ray along its next step, so that even a fast bullet can't skip past a thin wall, and stops at the first solid block or `Hurtbox` on the way. The scene is top level: a bullet in flight doesn't follow its shooter. Each shooter fills a `BulletPool` with as many bullets as its weapon allows on screen, and reuses them.
+- `training/TargetDummy.tscn`: a target that counts the hits its `Hurtbox` takes, and flashes on each.
+
+`Hurtbox`, in `game/shared/`, is the area of a body that shots hit. It only reports the hits: its owner decides what they do.
 
 Conventions:
 
@@ -78,7 +82,7 @@ Conventions:
 - The in-engine tests mirror these folders: `tests/BlockOps.Game.Tests/boot/BootTests.cs`.
 - Scripts reach their nodes through unique names (`%Version`), so moving a node in the scene doesn't break the script.
 - Scripts name input actions through `InputActions` (`InputActions.Jump`), which lists the actions of the input map in `game/project.godot`.
-- The 2D physics layers are named in `game/project.godot`, and scripts number them through `PhysicsLayers`: 1 World for the solid level, 2 Platforms for the one-way platforms, 3 Player. Scene files store bit masks instead, where layer n is bit n − 1: the player's `collision_layer = 4` is layer 3.
+- The 2D physics layers are named in `game/project.godot`, and scripts number them through `PhysicsLayers`: 1 World for the solid level, 2 Platforms for the one-way platforms, 3 Player, 4 EnemyHurtboxes for the areas where the player's shots hit enemies. Scene files store bit masks instead, where layer n is bit n − 1: the player's `collision_layer = 4` is layer 3.
 - Commit the `.uid` file that Godot creates next to each script.
 
 Planned structure, from the backlog:
