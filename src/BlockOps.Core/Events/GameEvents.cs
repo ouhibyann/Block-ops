@@ -19,9 +19,24 @@ public sealed class GameEvents
     /// <summary>The number of grenades of the player changed: it gives the new number.</summary>
     public event Action<int>? GrenadesChanged;
 
+    /// <summary>The player died, whether an attack killed him or he fell into a pit. The medals count the deaths.</summary>
+    public event Action? PlayerDied;
+
+    /// <summary>The number of lives of the player changed: it gives the new number.</summary>
+    public event Action<int>? LivesChanged;
+
+    /// <summary>The player lost the last life: the game is over, once its death time is over.</summary>
+    public event Action? GameOver;
+
     public void RaiseKnifeKill() => KnifeKill?.Invoke();
 
     public void RaiseGrenadeMultiKill(int kills) => GrenadeMultiKill?.Invoke(kills);
 
     public void RaiseGrenadesChanged(int count) => GrenadesChanged?.Invoke(count);
+
+    public void RaisePlayerDied() => PlayerDied?.Invoke();
+
+    public void RaiseLivesChanged(int lives) => LivesChanged?.Invoke(lives);
+
+    public void RaiseGameOver() => GameOver?.Invoke();
 }

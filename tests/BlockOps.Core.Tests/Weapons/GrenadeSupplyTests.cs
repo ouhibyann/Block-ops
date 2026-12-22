@@ -94,4 +94,37 @@ public class GrenadeSupplyTests
 
         Assert.That(() => supply.Add(amount), Throws.TypeOf<ArgumentOutOfRangeException>());
     }
+
+    [Test]
+    public void Refill_BelowTheStart_TopsUpToTheStartAndRaisesGrenadesChanged()
+    {
+        var supply = new GrenadeSupply(_events);
+        supply.Take();
+        supply.Take();
+        _changes.Clear();
+
+        supply.Refill();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(supply.Count, Is.EqualTo(WeaponTuning.GrenadesAtStart));
+            Assert.That(_changes, Is.EqualTo(new[] { WeaponTuning.GrenadesAtStart }));
+        }
+    }
+
+    [Test]
+    public void Refill_AboveTheStart_KeepsThemAndRaisesNothing()
+    {
+        var supply = new GrenadeSupply(_events);
+        supply.Add(5);
+        _changes.Clear();
+
+        supply.Refill();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(supply.Count, Is.EqualTo(WeaponTuning.GrenadesAtStart + 5));
+            Assert.That(_changes, Is.Empty);
+        }
+    }
 }

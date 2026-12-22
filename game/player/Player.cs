@@ -12,7 +12,8 @@ namespace BlockOps.Game;
 /// movement, then moves the body and shows the stance. Last, it aims with <see cref="Aiming"/> and attacks when the
 /// <see cref="Trigger"/> allows: it slashes the enemies its <see cref="Knife"/> reaches, if any, or else fires its
 /// pistol from the gun of the pose it now shows. Apart from that, it throws a <see cref="Grenade"/> from the hand of the
-/// pose when <see cref="GrenadeThrow"/> allows, whatever the aim.
+/// pose when <see cref="GrenadeThrow"/> allows, whatever the aim. The enemies' attacks hit its <see cref="Hurtbox"/>,
+/// and one kills: the body lies dead, taking no orders, until <see cref="PlayerLife"/> respawns it.
 /// </summary>
 public partial class Player : CharacterBody2D
 {
@@ -20,6 +21,9 @@ public partial class Player : CharacterBody2D
 
     /// <summary>How long a slash shows instead of the gun, in seconds.</summary>
     private const float SlashShowTime = 0.15f;
+
+    /// <summary>How far above and below the feet the ground is looked for under them, in pixels.</summary>
+    private const float FootingProbeReach = 2f;
 
     private const uint PlatformsLayerBit = 1u << (PhysicsLayers.Platforms - 1);
     private const uint EnemyHurtboxesLayerBit = 1u << (PhysicsLayers.EnemyHurtboxes - 1);
@@ -29,9 +33,13 @@ public partial class Player : CharacterBody2D
     private readonly List<Hurtbox> _targets = [];
     private CollisionShape2D _standingShape = null!;
     private CollisionShape2D _crouchingShape = null!;
+    private Hurtbox _hurtbox = null!;
+    private CollisionShape2D _standingHurtShape = null!;
+    private CollisionShape2D _crouchingHurtShape = null!;
     private Node2D _look = null!;
     private Node2D _standingLook = null!;
     private Node2D _crouchingLook = null!;
+    private Node2D _deadLook = null!;
     private Node2D _aimForward = null!;
     private Node2D _aimUp = null!;
     private Node2D _aimDown = null!;
@@ -45,20 +53,32 @@ public partial class Player : CharacterBody2D
     private PackedScene _grenadeScene = null!;
     private RectangleShape2D _reachShape = null!;
     private PhysicsShapeQueryParameters2D _reachQuery = null!;
+    private PhysicsRayQueryParameters2D _footingQuery = null!;
     private float _halfWidth;
     private float _headroom;
     private TriggerState _trigger;
     private GrenadeThrowState _grenadeThrow;
     private float _slashTimeLeft;
+    private Vector2 _lastFloor;
+    private bool _lastFloorCrouching;
 
     /// <summary>
-    /// Events that the player and its grenades raise, such as <see cref="GameEvents.GrenadesChanged"/>. Set it before
-    /// the player is ready.
+    /// Events that the player and its grenades raise, such as <see cref="GameEvents.GrenadesChanged"/> and
+    /// <see cref="GameEvents.LivesChanged"/>. Set it before the player is ready.
     /// </summary>
     public GameEvents Events { get; set; } = new();
 
     /// <summary>The player's grenades, from when the player is ready.</summary>
     public GrenadeSupply Grenades { get; private set; } = null!;
+
+    /// <summary>The player's lives, from when the player is ready.</summary>
+    public PlayerLife Life { get; private set; } = null!;
+
+    /// <summary>
+    /// Where the feet respawn after a fall into a pit: at the last <see cref="Checkpoint"/> passed, or else where the
+    /// player was when ready.
+    /// </summary>
+    public Vector2 LastCheckpoint { get; set; }
 
     /// <summary>Movement state after the last physics frame: stance, facing and timers.</summary>
     public MovementState Movement { get; private set; }
@@ -70,9 +90,13 @@ public partial class Player : CharacterBody2D
     {
         _standingShape = GetNode<CollisionShape2D>("%StandingShape");
         _crouchingShape = GetNode<CollisionShape2D>("%CrouchingShape");
+        _hurtbox = GetNode<Hurtbox>("%Hurtbox");
+        _standingHurtShape = GetNode<CollisionShape2D>("%StandingHurtShape");
+        _crouchingHurtShape = GetNode<CollisionShape2D>("%CrouchingHurtShape");
         _look = GetNode<Node2D>("%Look");
         _standingLook = GetNode<Node2D>("%StandingLook");
         _crouchingLook = GetNode<Node2D>("%CrouchingLook");
+        _deadLook = GetNode<Node2D>("%DeadLook");
         _aimForward = GetNode<Node2D>("%AimForward");
         _aimUp = GetNode<Node2D>("%AimUp");
         _aimDown = GetNode<Node2D>("%AimDown");
@@ -86,6 +110,10 @@ public partial class Player : CharacterBody2D
         _thrownGrenades = GetNode<Node2D>("%ThrownGrenades");
         _grenadeScene = GD.Load<PackedScene>(Grenade.ScenePath);
         Grenades = new GrenadeSupply(Events);
+        Life = new PlayerLife(Events, Grenades);
+        _hurtbox.HitTaken += _ => Life.TakeHit();
+        LastCheckpoint = GlobalPosition;
+        _lastFloor = GlobalPosition;
         _reachShape = new RectangleShape2D();
         _reachQuery = new PhysicsShapeQueryParameters2D
         {
@@ -94,6 +122,7 @@ public partial class Player : CharacterBody2D
             CollideWithAreas = true,
             CollideWithBodies = false,
         };
+        _footingQuery = new PhysicsRayQueryParameters2D();
 
         var standingSize = _standingShape.Shape.GetRect().Size;
         _halfWidth = standingSize.X / 2;
@@ -102,7 +131,18 @@ public partial class Player : CharacterBody2D
 
     public override void _PhysicsProcess(double delta)
     {
-        var input = new MovementInput
+        switch (Life.Step((float)delta))
+        {
+            case Respawn.OnTheSpot:
+                RespawnAt(_lastFloor, _lastFloorCrouching);
+                break;
+            case Respawn.AtCheckpoint:
+                RespawnAt(LastCheckpoint, crouching: false);
+                break;
+        }
+
+        // A dead body takes no orders: it falls along its arc, then lies still.
+        var input = Life.IsDead ? default : new MovementInput
         {
             MoveX = Input.GetAxis(InputActions.MoveLeft, InputActions.MoveRight),
             Down = Input.IsActionPressed(InputActions.MoveDown),
@@ -130,9 +170,26 @@ public partial class Player : CharacterBody2D
         MoveAndSlide();
         KeepOnScreen();
         _look.Scale = new Vector2(Movement.Facing == Facing.Left ? -1 : 1, 1);
-        AimAndAttack((float)delta);
-        ThrowGrenade((float)delta);
+        if (!Life.IsDead)
+        {
+            if (IsOnFloor() && HasFootingUnderFeet())
+            {
+                _lastFloor = GlobalPosition;
+                _lastFloorCrouching = Movement.IsCrouching;
+            }
+
+            AimAndAttack((float)delta);
+            ThrowGrenade((float)delta);
+        }
+
+        ShowLife();
     }
+
+    /// <summary>
+    /// The player falls into a pit: it kills him, even invulnerable, and he respawns at <see cref="LastCheckpoint"/>. The
+    /// pit calls it as the body enters, during the physics flush: it must not change any shape.
+    /// </summary>
+    public void FallIntoPit() => Life.Fall();
 
     /// <summary>
     /// Aims, attacks, then shows the aim or the slash. It runs once the body has moved and turned, so the knife reaches
@@ -263,12 +320,56 @@ public partial class Player : CharacterBody2D
         return false;
     }
 
+    /// <summary>
+    /// Whether the ground is right under the middle of his feet, where he can respawn on the spot. Godot keeps a body on
+    /// the floor of a ledge until all but its safe margin overhangs the drop, and a body put back still there falls off.
+    /// </summary>
+    private bool HasFootingUnderFeet()
+    {
+        _footingQuery.From = GlobalPosition + (Vector2.Up * FootingProbeReach);
+        _footingQuery.To = GlobalPosition + (Vector2.Down * FootingProbeReach);
+        _footingQuery.CollisionMask = CollisionMask;
+        return GetWorld2D().DirectSpaceState.IntersectRay(_footingQuery).Count > 0;
+    }
+
     private void SetStance(bool crouching)
     {
         _standingShape.Disabled = crouching;
         _crouchingShape.Disabled = !crouching;
+        _standingHurtShape.Disabled = crouching;
+        _crouchingHurtShape.Disabled = !crouching;
         _standingLook.Visible = !crouching;
         _crouchingLook.Visible = crouching;
+    }
+
+    /// <summary>
+    /// Brings the body back to life with its feet at <paramref name="feet"/>, still, in the stance given, and with no
+    /// attack under way.
+    /// </summary>
+    private void RespawnAt(Vector2 feet, bool crouching)
+    {
+        GlobalPosition = feet;
+        Velocity = Vector2.Zero;
+        Movement = new MovementState { Facing = Movement.Facing, IsCrouching = crouching };
+        SetStance(crouching);
+        _trigger = default;
+        _grenadeThrow = default;
+        _slashTimeLeft = 0;
+    }
+
+    /// <summary>
+    /// Shows the body alive, blinking while invulnerable, or lying dead. The enemies' attacks go through it while they
+    /// can't hurt it.
+    /// </summary>
+    private void ShowLife()
+    {
+        _look.Visible = !Life.IsDead && !Life.BlinksOff;
+        _deadLook.Visible = Life.IsDead;
+        _deadLook.Scale = _look.Scale;
+        if (_hurtbox.GetCollisionLayerValue(PhysicsLayers.PlayerHurtbox) != Life.CanBeHit)
+        {
+            _hurtbox.SetCollisionLayerValue(PhysicsLayers.PlayerHurtbox, Life.CanBeHit);
+        }
     }
 
     /// <summary>Stops the body at the edges of the screen, wherever the view of the level is.</summary>

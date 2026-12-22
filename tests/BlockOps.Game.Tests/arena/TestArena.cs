@@ -43,6 +43,20 @@ public partial class TestArena : Node2D
         return Spawn(dummy, feet);
     }
 
+    /// <summary>Adds the player's trooper, with the feet at <paramref name="feet"/>.</summary>
+    public Player AddPlayer(Vector2 feet) =>
+        Spawn(GD.Load<PackedScene>(Player.ScenePath).Instantiate<Player>(), feet);
+
+    /// <summary>Adds a pit covering <paramref name="area"/>: the player who falls in dies.</summary>
+    public Pit AddPit(Rect2 area) => AddArea(new Pit(), area);
+
+    /// <summary>
+    /// Adds a checkpoint with its origin at <paramref name="feet"/>, where a respawned player's feet land: a band up
+    /// from there, which the player passes standing or jumping.
+    /// </summary>
+    public Checkpoint AddCheckpoint(Vector2 feet) =>
+        AddArea(new Checkpoint(), new Rect2(feet.X - 4, feet.Y - 64, 8, 64), feet);
+
     private StaticBody2D AddBody(Rect2 area, int layer, bool oneWay)
     {
         var body = new StaticBody2D { Position = area.GetCenter(), CollisionLayer = 0 };
@@ -54,5 +68,22 @@ public partial class TestArena : Node2D
         });
         AddChild(body);
         return body;
+    }
+
+    /// <summary>
+    /// Adds <paramref name="zone"/> with its origin at <paramref name="origin"/>, or else the centre of
+    /// <paramref name="area"/>, and a shape covering <paramref name="area"/>.
+    /// </summary>
+    private TArea AddArea<TArea>(TArea zone, Rect2 area, Vector2? origin = null)
+        where TArea : Area2D
+    {
+        zone.Position = origin ?? area.GetCenter();
+        zone.AddChild(new CollisionShape2D
+        {
+            Position = area.GetCenter() - zone.Position,
+            Shape = new RectangleShape2D { Size = area.Size },
+        });
+        AddChild(zone);
+        return zone;
     }
 }

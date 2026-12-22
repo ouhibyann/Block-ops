@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using GdUnit4;
 
@@ -15,6 +16,20 @@ public static class PhysicsFrames
         {
             await ISceneRunner.SyncPhysicsFrame;
         }
+    }
+
+    /// <summary>
+    /// Waits physics step by physics step until <paramref name="condition"/> holds, for <paramref name="maxCount"/>
+    /// steps at most, and returns whether it holds.
+    /// </summary>
+    public static async Task<bool> WaitUntil(Func<bool> condition, int maxCount)
+    {
+        for (var i = 0; i < maxCount && !condition(); i++)
+        {
+            await ISceneRunner.SyncPhysicsFrame;
+        }
+
+        return condition();
     }
 
     /// <summary>

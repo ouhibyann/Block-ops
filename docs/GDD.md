@@ -41,9 +41,10 @@ Design goals:
 - A jump keeps the speed it took off with: the player can't steer in the air, but can turn around to face the other way.
 - Under a low ceiling, the player stays crouched, and can't jump until there is room to stand.
 - Coyote time and a jump buffer: a jump pressed just after leaving a ledge, or just before landing, still counts.
-- One hit kills, except inside the tank.
+- One hit kills, except inside the tank. Only the enemies' attacks hurt: touching an enemy is harmless.
 - 3 lives at the start, and food adds one, up to 9.
-- After a death, the player respawns on the spot, or at the last checkpoint after a fall into a pit, and blinks for 2 s, invulnerable.
+- After a death, the body lies still for 1 s. The player then respawns where the body last stood on the ground, or at the last checkpoint after a fall into a pit, and blinks for 2 s, invulnerable: the enemies' attacks go through, but a pit still kills.
+- Respawning tops the grenades up to 10. A player with more keeps them all.
 - Losing the last life ends the game, unless a continue is left: see [Modes](#modes).
 
 ## Weapons

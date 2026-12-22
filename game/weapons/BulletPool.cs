@@ -10,6 +10,13 @@ public partial class BulletPool : Node2D
 {
     private readonly List<Bullet> _bullets = [];
 
+    /// <summary>
+    /// Physics layers of the hurtboxes that the bullets hit: see <see cref="Bullet.TargetLayers"/>. By default, the
+    /// enemies', for the player's pool; an enemy's pool sets the player's. Set it before <see cref="Fill"/>.
+    /// </summary>
+    [Export(PropertyHint.Layers2DPhysics)]
+    public uint TargetLayers { get; set; } = 1u << (PhysicsLayers.EnemyHurtboxes - 1);
+
     /// <summary>Number of bullets in flight.</summary>
     public int Flying => _bullets.Count(bullet => bullet.IsFlying);
 
@@ -20,6 +27,7 @@ public partial class BulletPool : Node2D
         while (_bullets.Count < count)
         {
             var bullet = scene.Instantiate<Bullet>();
+            bullet.TargetLayers = TargetLayers;
             _bullets.Add(bullet);
             AddChild(bullet);
         }

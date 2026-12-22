@@ -274,7 +274,7 @@ public class PlayerTests
 
     private static async Task<Player> SpawnPlayer(TestArena arena, Vector2 feet)
     {
-        var player = arena.Spawn(GD.Load<PackedScene>(Player.ScenePath).Instantiate<Player>(), feet);
+        var player = arena.AddPlayer(feet);
         await PhysicsFrames.Wait(2);
         return player;
     }

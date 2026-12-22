@@ -6,19 +6,26 @@ namespace BlockOps.Game;
 
 /// <summary>
 /// A shot flying in a straight line. Each physics frame it casts a ray along the step it is about to make: the first
-/// solid block or enemy hurtbox on the way stops it, and a hurtbox takes the hit. One-way platforms let it through. It
-/// also stops once off the screen. A stopped bullet waits hidden, without processing, to be fired again.
+/// solid block or target hurtbox on the way stops it, and a hurtbox takes the hit. The player's shots target the
+/// enemies' hurtboxes, and the enemies' shots the player's: see <see cref="TargetLayers"/>. One-way platforms let it
+/// through. It also stops once off the screen. A stopped bullet waits hidden, without processing, to be fired again.
 /// </summary>
 /// <remarks>The scene is top level: a bullet in flight doesn't follow the node that holds it.</remarks>
 public partial class Bullet : Node2D
 {
     public const string ScenePath = "res://weapons/Bullet.tscn";
 
-    private const uint ShotMask = (1u << (PhysicsLayers.World - 1)) | (1u << (PhysicsLayers.EnemyHurtboxes - 1));
+    private const uint WorldLayerBit = 1u << (PhysicsLayers.World - 1);
 
     private PhysicsRayQueryParameters2D _ray = null!;
     private Vector2 _velocity;
     private int _damage;
+
+    /// <summary>
+    /// Physics layers of the hurtboxes that the bullet hits, as a bit mask: by default, the enemies', for the player's
+    /// shots. A change applies from the next shot.
+    /// </summary>
+    public uint TargetLayers { get; set; } = 1u << (PhysicsLayers.EnemyHurtboxes - 1);
 
     /// <summary>Whether the bullet is in flight: from its shot until it hits something or leaves the screen.</summary>
     public bool IsFlying { get; private set; }
@@ -30,7 +37,6 @@ public partial class Bullet : Node2D
     {
         _ray = new PhysicsRayQueryParameters2D
         {
-            CollisionMask = ShotMask,
             CollideWithAreas = true,
             // A gun that pokes into a wall or a target fires from inside it.
             HitFromInside = true,
@@ -48,6 +54,7 @@ public partial class Bullet : Node2D
         Rotation = direction.Angle();
         _velocity = direction * speed;
         _damage = damage;
+        _ray.CollisionMask = WorldLayerBit | TargetLayers;
         IsFlying = true;
         Visible = true;
         ProcessMode = ProcessModeEnum.Inherit;

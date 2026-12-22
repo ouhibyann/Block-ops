@@ -40,6 +40,12 @@ public sealed class GrenadeSupply
         SetCount(Math.Min(Count + amount, WeaponTuning.MaxGrenades));
     }
 
+    /// <summary>
+    /// Tops the supply up to <see cref="WeaponTuning.GrenadesAtStart"/>, as a respawn does: any grenades above are
+    /// kept.
+    /// </summary>
+    public void Refill() => SetCount(Math.Max(Count, WeaponTuning.GrenadesAtStart));
+
     private void SetCount(int count)
     {
         if (count == Count)
