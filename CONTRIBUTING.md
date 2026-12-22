@@ -38,7 +38,7 @@ dotnet test BlockOps.sln
 
 Prefer a Core test whenever the behaviour can be checked without Godot: Core tests run in milliseconds, in-engine tests start Godot.
 
-Test folders mirror the code under test: `src/BlockOps.Core/Randomness/SeededRandom.cs` is tested in `tests/BlockOps.Core.Tests/Randomness/SeededRandomTests.cs`, `game/boot/Boot.tscn` in `tests/BlockOps.Game.Tests/boot/BootTests.cs`.
+Test folders mirror the code under test: `src/BlockOps.Core/Randomness/SeededRandom.cs` is tested in `tests/BlockOps.Core.Tests/Randomness/SeededRandomTests.cs`, `game/boot/Boot.tscn` in `tests/BlockOps.Game.Tests/boot/BootTests.cs`. Simulation tests, which wire several Core systems together, go in `tests/BlockOps.Core.Tests/Simulations/`.
 
 ### Conventions
 
@@ -61,7 +61,7 @@ Use NSubstitute to force an outcome, e.g. a critical hit: `random.Next(0, 100).R
 
 - Mark the class `[TestSuite]`, and add `[RequireGodotRuntime]` when its tests touch scenes, nodes or resources. Without it a test runs in plain .NET.
 - gdUnit4 mounts `game/` into the test project, so game scenes load from their usual `res://` path: `ISceneRunner.Load<Boot>("res://boot/Boot.tscn", autoFree: true)`. A test file must not have the same path as a game file.
-- `TestArena` (`res://arena/TestArena.tscn`) is a floor with a spawn point for physics tests: `arena.Spawn(body)`, or `arena.Spawn(body, position)`, then `await PhysicsFrames.Wait(60)` for one second of physics. `arena.AddBlock(rect)` and `arena.AddPlatform(rect)` add a solid block or a one-way platform, and `arena.AddTargetDummy(feet)` a target that counts the hits it takes.
+- `TestArena` (`res://arena/TestArena.tscn`) is a floor with a spawn point for physics tests: `arena.Spawn(body)`, or `arena.Spawn(body, position)`, then `await PhysicsFrames.Wait(60)` for one second of physics. `arena.AddBlock(rect)` and `arena.AddPlatform(rect)` add a solid block or a one-way platform, and `arena.AddTargetDummy(feet)` a target that counts the hits it takes. `arena.AddTargetDummy(feet, maxHealth)` adds one that hits break for a while.
 - `await PhysicsFrames.Wait(n)` returns at the start of the nth next physics step, before any node processes it.
 - Simulate the controls with the scene runner: `runner.SimulateKeyPress(Key.Right)`, or `runner.SimulateActionPress(InputActions.Jump)`. The runner releases them when it is disposed. It has no gamepad stick: parse an `InputEventJoypadMotion` with `Input.ParseInputEvent`, call `Input.FlushBufferedEvents()`, and centre the stick again in a `finally` block.
 - Godot gives a press made during a physics step to the next step. So an action pressed after `PhysicsFrames.Wait` is held from the step that starts, but just pressed (`Input.IsActionJustPressed`) only from the step after. A player's presses arrive between two steps and count from the same step both ways: to press like a player, first `await PhysicsFrames.WaitUntilBetweenSteps()`.

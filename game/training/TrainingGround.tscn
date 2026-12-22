@@ -121,9 +121,11 @@ polygon = PackedVector2Array(-32, 5, 32, 5, 32, 8, -32, 8)
 
 [node name="GroundDummy" parent="." instance=ExtResource("2_dummy")]
 position = Vector2(280, 184)
+MaxHealth = 1
 
 [node name="PlatformDummy" parent="." instance=ExtResource("2_dummy")]
 position = Vector2(232, 88)
+MaxHealth = 5
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 unique_name_in_owner = true

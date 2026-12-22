@@ -41,13 +41,13 @@ flowchart LR
     coreTests["tests/BlockOps.Core.Tests"] --> core
 ```
 
-- **Core has no Godot dependency.** It is a plain class library, so `using Godot;` doesn't compile there. Core works with .NET types, and node scripts convert them to and from Godot types such as `Vector2`: `ToGodot()` and `ToNumerics()`, in `game/shared/VectorConversions.cs`.
+- **Core has no Godot dependency.** It is a plain class library, so `using Godot;` doesn't compile there. Core works with .NET types, and node scripts convert them to and from Godot types: `ToGodot()` and `ToNumerics()` for vectors, in `game/shared/VectorConversions.cs`, and `ToGodot()` and `ToRectangleF()` for rectangles, in `game/shared/RectConversions.cs`.
 - **Node scripts stay thin.** They read input and physics, call Core, then apply the result: move the body, play the animation, update the label. A rule that can be decided without Godot belongs in Core, where a test checks it in milliseconds.
 - **Balance values** are C# constants in Core, or exported node properties that the Godot inspector edits. There are no tuning data files.
 
 Two examples. `PlayerMovement.Step` in Core takes the controls and the state of the body, and returns the next movement state and velocity, with the speeds and the jump curve as constants in `MovementTuning`. The player node calls it every physics frame, then moves the body. From the backlog, `RoadkillRule.Resolve(vehicle, enemy)` in Core will decide every contact between a vehicle and an enemy, and the tank node will call it when Godot reports the contact.
 
-Inside Core, folders group the code by domain, such as `Movement/`, `Weapons/` and `Randomness/`. `Ports/` holds the interfaces of engine services.
+Inside Core, folders group the code by domain, such as `Movement/`, `Weapons/`, `Combat/` and `Randomness/`. `Events/` holds the events that Core raises, and `Ports/` the interfaces of engine services.
 
 ## Ports and adapters
 
@@ -69,12 +69,12 @@ Core reaches engine and system services only through the interfaces in `BlockOps
 Today the game has five scenes, under `game/`:
 
 - `boot/Boot.tscn`, the main scene: a temporary start screen that shows the version and logs `Block Ops v<version> started`. Pressing jump opens the training ground.
-- `training/TrainingGround.tscn`: one screen of ground, crates, one-way platforms, a low ceiling and two target dummies, to try the player's moves and shots.
-- `player/Player.tscn`: the player's trooper, a `CharacterBody2D` with a standing and a crouching collision shape. Its script applies `PlayerMovement` from Core, then aims with `Aiming` and fires when the `Trigger` allows. Each aim pose holds a gun with a `Muzzle` marker, where its shots start.
+- `training/TrainingGround.tscn`: one screen of ground, crates, one-way platforms, a low ceiling and two target dummies, to try the player's moves, shots and knife.
+- `player/Player.tscn`: the player's trooper, a `CharacterBody2D` with a standing and a crouching collision shape. Its script applies `PlayerMovement` from Core, then aims with `Aiming` and attacks when the `Trigger` allows. It slashes when an enemy is within reach: a physics query finds the enemy hurtboxes near the reach, and `Knife.Reaches` keeps those in it. Otherwise it fires. Each aim pose holds a gun with a `Muzzle` marker, where its shots start. A slash pose replaces the gun for a moment.
 - `weapons/Bullet.tscn`: a shot. Each physics frame it casts a ray along its next step, so that even a fast bullet can't skip past a thin wall, and stops at the first solid block or `Hurtbox` on the way. The scene is top level: a bullet in flight doesn't follow its shooter. Each shooter fills a `BulletPool` with as many bullets as its weapon allows on screen, and reuses them.
-- `training/TargetDummy.tscn`: a target that counts the hits its `Hurtbox` takes, and flashes on each.
+- `training/TargetDummy.tscn`: a target that counts the hits its `Hurtbox` takes, and flashes on each. With `MaxHealth` set, hits break it, and it stands back up 2 s later. In the training ground, the dummy on the ground has 1 hit point and the one on the platform 5.
 
-`Hurtbox`, in `game/shared/`, is the area of a body that shots hit. It only reports the hits: its owner decides what they do.
+`Hurtbox`, in `game/shared/`, is the area of a body that the player's attacks hit, shots and knife slashes. It reports each hit with its damage and kind of attack, `Attack.Shot` or `Attack.Knife`: its owner decides what they do.
 
 Conventions:
 
@@ -82,7 +82,7 @@ Conventions:
 - The in-engine tests mirror these folders: `tests/BlockOps.Game.Tests/boot/BootTests.cs`.
 - Scripts reach their nodes through unique names (`%Version`), so moving a node in the scene doesn't break the script.
 - Scripts name input actions through `InputActions` (`InputActions.Jump`), which lists the actions of the input map in `game/project.godot`.
-- The 2D physics layers are named in `game/project.godot`, and scripts number them through `PhysicsLayers`: 1 World for the solid level, 2 Platforms for the one-way platforms, 3 Player, 4 EnemyHurtboxes for the areas where the player's shots hit enemies. Scene files store bit masks instead, where layer n is bit n − 1: the player's `collision_layer = 4` is layer 3.
+- The 2D physics layers are named in `game/project.godot`, and scripts number them through `PhysicsLayers`: 1 World for the solid level, 2 Platforms for the one-way platforms, 3 Player, 4 EnemyHurtboxes for the areas where the player's shots and knife hit enemies. Scene files store bit masks instead, where layer n is bit n − 1: the player's `collision_layer = 4` is layer 3.
 - Commit the `.uid` file that Godot creates next to each script.
 
 Planned structure, from the backlog:
@@ -104,6 +104,7 @@ Godot input and physics → node script → Core rule or service → Core event 
 ```
 
 - Core events are plain C# events: Core can't use Godot signals. Nodes may still use signals among themselves.
+- Core raises its events through `GameEvents`, in `Events/`, which the rules that raise them take as a parameter. `HitRule.Resolve(health, attack, damage, events)` applies a hit, and raises `KnifeKill` when a slash kills.
 - A node subscribes to Core events when it enters the scene tree and unsubscribes in `_ExitTree`. Otherwise the event keeps calling the node after Godot has freed it, which throws `ObjectDisposedException`.
 
 Events named in the backlog:

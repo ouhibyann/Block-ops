@@ -11,32 +11,35 @@ public class TriggerTests
     /// <summary>The fire interval of the pistol, in frames.</summary>
     private static readonly int IntervalFrames = (int)MathF.Round(Pistol.FireInterval / Frame);
 
+    /// <summary>The time from a slash to the next attack, in frames.</summary>
+    private static readonly int SlashIntervalFrames = (int)MathF.Round(WeaponTuning.KnifeSlashInterval / Frame);
+
     /// <summary>How many frames a press stays buffered, counting the frame of the press.</summary>
     private static readonly int ShotBufferFrames = (int)MathF.Round(WeaponTuning.ShotBufferTime / Frame);
 
     [Test]
     public void Step_OnePress_FiresOnce()
     {
-        var shots = FiringFrames(frames: 60, pressed: frame => frame == 0);
+        var attacks = Attacks(frames: 60, pressed: frame => frame == 0);
 
-        Assert.That(shots, Is.EqualTo(new[] { 0 }));
+        Assert.That(attacks, Is.EqualTo(new[] { (0, Attack.Shot) }));
     }
 
     [Test]
     public void Step_TapFasterThanTheFireRate_FiresOncePerFireInterval()
     {
-        var shots = FiringFrames(frames: 60, pressed: frame => frame % 2 == 0);
+        var attacks = Attacks(frames: 60, pressed: frame => frame % 2 == 0);
 
-        Assert.That(shots, Is.EqualTo(Enumerable.Range(0, 60).Where(frame => frame % IntervalFrames == 0)));
+        Assert.That(attacks, Is.EqualTo(EveryNthFrame(60, IntervalFrames, Attack.Shot)));
     }
 
     [TestCase(1)]
     [TestCase(5)]
     public void Step_PressDuringTheCooldown_FiresWhenTheCooldownEnds(int pressFrame)
     {
-        var shots = FiringFrames(frames: 60, pressed: frame => frame == 0 || frame == pressFrame);
+        var attacks = Attacks(frames: 60, pressed: frame => frame == 0 || frame == pressFrame);
 
-        Assert.That(shots, Is.EqualTo(new[] { 0, IntervalFrames }));
+        Assert.That(attacks, Is.EqualTo(new[] { (0, Attack.Shot), (IntervalFrames, Attack.Shot) }));
     }
 
     [TestCase(true)]
@@ -45,29 +48,81 @@ public class TriggerTests
     {
         var leavingFrame = withinTheShotBuffer ? ShotBufferFrames - 1 : ShotBufferFrames;
 
-        var shots = FiringFrames(
+        var attacks = Attacks(
             frames: 30,
             pressed: frame => frame == 0,
             shotsOnScreen: frame => frame < leavingFrame ? Pistol.MaxShotsOnScreen : Pistol.MaxShotsOnScreen - 1);
 
-        Assert.That(shots, Is.EqualTo(withinTheShotBuffer ? new[] { leavingFrame } : []));
+        Assert.That(attacks, Is.EqualTo(withinTheShotBuffer ? new[] { (leavingFrame, Attack.Shot) } : []));
     }
 
-    /// <summary>Runs the pistol's trigger frame by frame, and returns the frames where it fires.</summary>
-    private static List<int> FiringFrames(int frames, Func<int, bool> pressed, Func<int, int>? shotsOnScreen = null)
+    [TestCase(true, Attack.Knife)]
+    [TestCase(false, Attack.Shot)]
+    public void Step_OnePress_SlashesOnlyWithAnEnemyInReach(bool enemyInReach, Attack expected)
+    {
+        var attacks = Attacks(frames: 60, pressed: frame => frame == 0, enemyInReach: _ => enemyInReach);
+
+        Assert.That(attacks, Is.EqualTo(new[] { (0, expected) }));
+    }
+
+    [Test]
+    public void Step_TapNextToAnEnemy_SlashesOncePerSlashInterval()
+    {
+        var attacks = Attacks(frames: 60, pressed: frame => frame % 2 == 0, enemyInReach: _ => true);
+
+        Assert.That(attacks, Is.EqualTo(EveryNthFrame(60, SlashIntervalFrames, Attack.Knife)));
+    }
+
+    [Test]
+    public void Step_PressSoonAfterASlash_ShootsWhenTheSlashIntervalEnds()
+    {
+        // The enemy is gone after the first slash, so the second press shoots.
+        var attacks = Attacks(
+            frames: 60,
+            pressed: frame => frame == 0 || frame == SlashIntervalFrames - 1,
+            enemyInReach: frame => frame == 0);
+
+        Assert.That(attacks, Is.EqualTo(new[] { (0, Attack.Knife), (SlashIntervalFrames, Attack.Shot) }));
+    }
+
+    [Test]
+    public void Step_PressNextToAnEnemyWithMaxShotsOnScreen_Slashes()
+    {
+        var attacks = Attacks(
+            frames: 30,
+            pressed: frame => frame == 0,
+            enemyInReach: _ => true,
+            shotsOnScreen: _ => Pistol.MaxShotsOnScreen);
+
+        Assert.That(attacks, Is.EqualTo(new[] { (0, Attack.Knife) }));
+    }
+
+    /// <summary>Runs the pistol's trigger frame by frame, and returns the frames where it attacks, with the attack.</summary>
+    private static List<(int Frame, Attack Attack)> Attacks(
+        int frames, Func<int, bool> pressed, Func<int, bool>? enemyInReach = null, Func<int, int>? shotsOnScreen = null)
     {
         var state = default(TriggerState);
-        var firing = new List<int>();
+        var attacks = new List<(int Frame, Attack Attack)>();
         for (var frame = 0; frame < frames; frame++)
         {
-            var step = Trigger.Step(state, Pistol, pressed(frame), shotsOnScreen?.Invoke(frame) ?? 0, Frame);
-            state = step.State;
-            if (step.Fires)
+            var input = new TriggerInput
             {
-                firing.Add(frame);
+                Pressed = pressed(frame),
+                EnemyInReach = enemyInReach?.Invoke(frame) ?? false,
+                ShotsOnScreen = shotsOnScreen?.Invoke(frame) ?? 0,
+            };
+            var step = Trigger.Step(state, Pistol, input, Frame);
+            state = step.State;
+            if (step.Attack is { } attack)
+            {
+                attacks.Add((frame, attack));
             }
         }
 
-        return firing;
+        return attacks;
     }
+
+    /// <summary>The attack on every <paramref name="interval"/>th frame, from frame 0 until <paramref name="frames"/>.</summary>
+    private static IEnumerable<(int Frame, Attack Attack)> EveryNthFrame(int frames, int interval, Attack attack) =>
+        Enumerable.Range(0, frames).Where(frame => frame % interval == 0).Select(frame => (frame, attack));
 }

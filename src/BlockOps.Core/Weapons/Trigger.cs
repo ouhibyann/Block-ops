@@ -1,10 +1,12 @@
 namespace BlockOps.Core.Weapons;
 
 /// <summary>
-/// Trigger of a weapon that fires one shot per press, such as the pistol: holding the button doesn't fire again. A
-/// press fires when the weapon is ready, once its fire interval has passed since the last shot, with fewer than its
-/// maximum of shots on screen. A press made before then fires as soon as the weapon is ready, within
-/// <see cref="WeaponTuning.ShotBufferTime"/>, so tapping faster than the fire rate fires at the fire rate.
+/// Trigger of a weapon that attacks once per press, such as the pistol: holding the button doesn't attack again. A
+/// press shoots, or slashes with the knife when an enemy is within reach. It attacks once the cooldown of the last
+/// attack has passed: the weapon's fire interval after a shot, <see cref="WeaponTuning.KnifeSlashInterval"/> after a
+/// slash. A shot also needs fewer than the weapon's maximum of shots on screen, while the knife ignores them. A press
+/// made before the trigger is ready attacks as soon as it is, within <see cref="WeaponTuning.ShotBufferTime"/>, so
+/// tapping faster than the fire rate fires at the fire rate.
 /// </summary>
 public static class Trigger
 {
@@ -14,20 +16,21 @@ public static class Trigger
     /// </summary>
     private const float Tolerance = 1e-4f;
 
-    /// <summary>
-    /// Decides whether the weapon fires during a physics frame of <paramref name="delta"/> seconds, from whether the
-    /// button was pressed since the last frame and how many of its shots are flying.
-    /// </summary>
-    public static TriggerStep Step(TriggerState state, WeaponStats weapon, bool pressed, int shotsOnScreen, float delta)
+    /// <summary>Decides the attack, if any, during a physics frame of <paramref name="delta"/> seconds.</summary>
+    public static TriggerStep Step(TriggerState state, WeaponStats weapon, TriggerInput input, float delta)
     {
         var cooldownLeft = CountDown(state.CooldownLeft, delta);
-        var shotBufferLeft = pressed ? WeaponTuning.ShotBufferTime : CountDown(state.ShotBufferLeft, delta);
-        var fires = shotBufferLeft > 0 && cooldownLeft <= 0 && shotsOnScreen < weapon.MaxShotsOnScreen;
+        var shotBufferLeft = input.Pressed ? WeaponTuning.ShotBufferTime : CountDown(state.ShotBufferLeft, delta);
+        var attack = input.EnemyInReach ? Attack.Knife : Attack.Shot;
+        var ready = cooldownLeft <= 0 && (attack == Attack.Knife || input.ShotsOnScreen < weapon.MaxShotsOnScreen);
+        if (shotBufferLeft <= 0 || !ready)
+        {
+            var waiting = new TriggerState { CooldownLeft = cooldownLeft, ShotBufferLeft = shotBufferLeft };
+            return new TriggerStep(waiting, null);
+        }
 
-        var next = fires
-            ? new TriggerState { CooldownLeft = weapon.FireInterval }
-            : new TriggerState { CooldownLeft = cooldownLeft, ShotBufferLeft = shotBufferLeft };
-        return new TriggerStep(next, fires);
+        var cooldown = attack == Attack.Knife ? WeaponTuning.KnifeSlashInterval : weapon.FireInterval;
+        return new TriggerStep(new TriggerState { CooldownLeft = cooldown }, attack);
     }
 
     private static float CountDown(float timeLeft, float delta) => timeLeft - delta > Tolerance ? timeLeft - delta : 0;

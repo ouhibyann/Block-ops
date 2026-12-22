@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using BlockOps.Core.Movement;
+using BlockOps.Core.Weapons;
 using GdUnit4;
 using Godot;
 using static GdUnit4.Assertions;
@@ -12,6 +13,8 @@ namespace BlockOps.Game.Tests;
 public class PlayerTests
 {
     private const float StartX = 192;
+    private const float PlayerHalfWidth = 6;
+    private const float DummyHalfWidth = 8;
 
     [TestCase]
     public async Task HoldRight_ArrowKey_RunsRight()
@@ -133,6 +136,37 @@ public class PlayerTests
     }
 
     [TestCase]
+    public async Task PressShoot_NextToATarget_SlashesItWithoutFiring()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var dummy = AddTargetDummyAhead(arena, gap: 4);
+        await SpawnPlayer(arena, StartX);
+
+        runner.SimulateActionPress(InputActions.Shoot);
+        await PhysicsFrames.Wait(30);
+
+        // The gun pokes into the target, so a shot would hit it too: a second hit if the player fired as well.
+        AssertInt(dummy.Hits).IsEqual(1);
+        AssertObject(dummy.LastAttack).IsEqual(Attack.Knife);
+    }
+
+    [TestCase]
+    public async Task PressShoot_TargetJustBeyondTheKnife_ShootsIt()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var dummy = AddTargetDummyAhead(arena, gap: WeaponTuning.KnifeReach + 2);
+        await SpawnPlayer(arena, StartX);
+
+        runner.SimulateActionPress(InputActions.Shoot);
+        await PhysicsFrames.Wait(30);
+
+        AssertInt(dummy.Hits).IsEqual(1);
+        AssertObject(dummy.LastAttack).IsEqual(Attack.Shot);
+    }
+
+    [TestCase]
     public async Task PressShoot_Standing_FiresForwardFromTheGun()
     {
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
@@ -186,6 +220,13 @@ public class PlayerTests
     }
 
     private static Task<Player> SpawnPlayer(TestArena arena, float x) => SpawnPlayer(arena, new Vector2(x, arena.FloorY));
+
+    /// <summary>
+    /// Stands a target dummy on the floor, its hurtbox <paramref name="gap"/> pixels ahead of a player at
+    /// <see cref="StartX"/>, facing right.
+    /// </summary>
+    private static TargetDummy AddTargetDummyAhead(TestArena arena, float gap) =>
+        arena.AddTargetDummy(new Vector2(StartX + PlayerHalfWidth + gap + DummyHalfWidth, arena.FloorY));
 
     private static async Task<Player> SpawnPlayer(TestArena arena, Vector2 feet)
     {
