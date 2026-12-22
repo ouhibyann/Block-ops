@@ -55,11 +55,11 @@ Design goals:
 | Shotgun (S) | 30 shells | A short-range cone that hits every enemy inside it. |
 | Flamethrower (F) | 50 fuel units | A continuous short stream with damage over time. It uses fuel only while firing. |
 | Rocket Launcher (R) | 30 rockets | Slow rockets with light homing on the nearest enemy ahead, and splash damage. Strong against vehicles and bosses. |
-| Knife | – | Replaces the shot when an enemy is within reach. Kills a standard enemy, damages a special one. |
+| Knife | – | Replaces the shot when an enemy is within reach: within 6 px in front of the body, at body height, in any stance or aim, even in the air. Each slash deals 1 damage, which kills a standard enemy and damages a special one. Up to 4 slashes a second, whatever the bullets on screen. |
 | Grenades | 10 at the start | Thrown in an arc, they bounce, then explode after a fuse, damaging everything around. |
 
 - The player aims forward, up, or down while airborne, and also shoots forward while crouched.
-- Holding shoot doesn't fire again. A press that comes too soon after a shot, or with too many bullets on screen, isn't lost: it fires as soon as the weapon can, if that's within 0.1 s.
+- Holding shoot doesn't attack again. Each attack delays the next, slash or shot: by 0.25 s after a slash, by the weapon's fire interval after a shot. A press that comes too soon, or with too many bullets on screen, isn't lost: it attacks as soon as it can, if that's within 0.1 s.
 - Bullets fly straight until they hit an enemy or solid scenery, or leave the screen. One-way platforms let them through.
 - Picking up the weapon already held adds ammo, up to its maximum. Another weapon replaces it.
 - An empty heavy weapon switches back to the pistol.

@@ -20,19 +20,22 @@ polygon = PackedVector2Array(-2, -16, 2, -16, 2, 0, -2, 0)
 color = Color(0.36, 0.25, 0.13, 1)
 polygon = PackedVector2Array(-6, -3, 6, -3, 6, 0, -6, 0)
 
-[node name="Board" type="Polygon2D" parent="Look"]
+[node name="Target" type="Node2D" parent="Look"]
+unique_name_in_owner = true
+
+[node name="Board" type="Polygon2D" parent="Look/Target"]
 color = Color(0.9, 0.85, 0.72, 1)
 polygon = PackedVector2Array(-8, -34, 8, -34, 8, -16, -8, -16)
 
-[node name="OuterRing" type="Polygon2D" parent="Look"]
+[node name="OuterRing" type="Polygon2D" parent="Look/Target"]
 color = Color(0.75, 0.2, 0.15, 1)
 polygon = PackedVector2Array(-6, -32, 6, -32, 6, -18, -6, -18)
 
-[node name="InnerRing" type="Polygon2D" parent="Look"]
+[node name="InnerRing" type="Polygon2D" parent="Look/Target"]
 color = Color(0.9, 0.85, 0.72, 1)
 polygon = PackedVector2Array(-4, -30, 4, -30, 4, -20, -4, -20)
 
-[node name="Bullseye" type="Polygon2D" parent="Look"]
+[node name="Bullseye" type="Polygon2D" parent="Look/Target"]
 color = Color(0.75, 0.2, 0.15, 1)
 polygon = PackedVector2Array(-2, -27, 2, -27, 2, -23, -2, -23)
 
