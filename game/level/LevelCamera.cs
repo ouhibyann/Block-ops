@@ -1,0 +1,83 @@
+using System;
+using BlockOps.Core.Level;
+using Godot;
+
+namespace BlockOps.Game;
+
+/// <summary>
+/// Camera that scrolls the level forward as the <see cref="Target"/> pushes it, never back, as <see cref="ScrollRule"/>
+/// says, so that the screen shows the way ahead. It stops at the level end, which <see cref="Camera2D.LimitRight"/>
+/// sets, and at each <see cref="LockZone"/> until the zone is cleared. A blinking GO prompt then shows the way on, as
+/// <see cref="GoPrompt"/> says. Each physics frame, it moves after the player, whom the edges of the screen stop.
+/// </summary>
+public partial class LevelCamera : Camera2D
+{
+    public const string ScenePath = "res://level/LevelCamera.tscn";
+
+    private readonly GoPrompt _goPrompt = new();
+    private Node2D _go = null!;
+    private LockZone? _lockedZone;
+
+    /// <summary>The player, whom the camera follows. The level scene sets it.</summary>
+    [Export]
+    public Node2D Target { get; set; } = null!;
+
+    /// <summary>Whether the GO prompt is up. It blinks, so it may be hidden for the moment.</summary>
+    public bool ShowsGo => _goPrompt.IsUp;
+
+    public override void _Ready() => _go = GetNode<Node2D>("%Go");
+
+    public override void _PhysicsProcess(double delta)
+    {
+        var width = GetViewportRect().Size.X;
+        var zone = NextZone();
+        var stop = LimitRight - width;
+        if (zone is not null)
+        {
+            stop = Math.Min(stop, zone.Stop);
+        }
+
+        var left = ScrollRule.Follow(GlobalPosition.X, Target.GlobalPosition.X, width, stop, (float)delta);
+        GlobalPosition = GlobalPosition with { X = left };
+        // Moves the view now, rather than when Godot reports the move at the end of the physics step.
+        ForceUpdateScroll();
+        if (zone is not null && left >= zone.Stop)
+        {
+            zone.Lock();
+            if (zone.Phase == LockPhase.Locked)
+            {
+                _lockedZone = zone;
+            }
+        }
+
+        ShowGo(left, width, (float)delta);
+    }
+
+    /// <summary>The nearest lock zone not cleared yet, if any: the camera can't scroll past it.</summary>
+    private LockZone? NextZone()
+    {
+        LockZone? next = null;
+        foreach (var node in GetTree().GetNodesInGroup(LockZone.Group))
+        {
+            if (node is LockZone zone && zone.Phase != LockPhase.Cleared && (next is null || zone.Stop < next.Stop))
+            {
+                next = zone;
+            }
+        }
+
+        return next;
+    }
+
+    /// <summary>Puts the GO prompt up once the lock zone that held the camera is cleared, and blinks it.</summary>
+    private void ShowGo(float left, float width, float delta)
+    {
+        if (_lockedZone?.Phase == LockPhase.Cleared)
+        {
+            _goPrompt.Show(_lockedZone.Stop, width);
+            _lockedZone = null;
+        }
+
+        _goPrompt.Step(left, delta);
+        _go.Visible = _goPrompt.IsVisible;
+    }
+}

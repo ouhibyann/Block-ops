@@ -47,7 +47,7 @@ flowchart LR
 
 Two examples. `PlayerMovement.Step` in Core takes the controls and the state of the body, and returns the next movement state and velocity, with the speeds and the jump curve as constants in `MovementTuning`. The player node calls it every physics frame, then moves the body. From the backlog, `RoadkillRule.Resolve(vehicle, enemy)` in Core will decide every contact between a vehicle and an enemy, and the tank node will call it when Godot reports the contact.
 
-Inside Core, folders group the code by domain, such as `Movement/`, `Weapons/`, `Combat/` and `Randomness/`. `Events/` holds the events that Core raises, and `Ports/` the interfaces of engine services.
+Inside Core, folders group the code by domain, such as `Movement/`, `Weapons/`, `Combat/`, `Level/` and `Randomness/`. `Events/` holds the events that Core raises, and `Ports/` the interfaces of engine services.
 
 ## Ports and adapters
 
@@ -66,10 +66,11 @@ Core reaches engine and system services only through the interfaces in `BlockOps
 
 ## Scenes
 
-Today the game has six scenes, under `game/`:
+Today the game has seven scenes, under `game/`:
 
 - `boot/Boot.tscn`, the main scene: a temporary start screen that shows the version and logs `Block Ops v<version> started`. Pressing jump opens the training ground.
-- `training/TrainingGround.tscn`: one screen of ground, crates, one-way platforms, a low ceiling and two target dummies, to try the player's moves, shots, knife and grenades.
+- `training/TrainingGround.tscn`: a course three screens long. The first screen has crates, one-way platforms, a low ceiling and two target dummies, to try the player's moves, shots, knife and grenades. The second starts with a lock zone, with crates for cover, empty for now. The third has a checkpoint, then a pit to jump, before the level end.
+- `level/LevelCamera.tscn`: the camera of a level, a `Camera2D` that the level scene places where the level starts, with the player as its `Target` and the level end as its `LimitRight`. Each physics frame, after the player has moved, it scrolls forward as `ScrollRule` says, never back, up to the level end or the next lock zone not yet cleared. The player's script keeps the player within the screen. Once a lock zone that stopped it is cleared, it blinks a GO sign, as its `GoPrompt` says.
 - `player/Player.tscn`: the player's trooper, a `CharacterBody2D` with a standing and a crouching collision shape. Its script applies `PlayerMovement` from Core, then aims with `Aiming` and attacks when the `Trigger` allows. It slashes when an enemy is within reach: a physics query finds the enemy hurtboxes near the reach, and `Knife.Reaches` keeps those in it. Otherwise it fires. Each aim pose holds a gun with a `Muzzle` marker, where its shots start. A slash pose replaces the gun for a moment. The player also throws a grenade when `GrenadeThrow` allows and its `GrenadeSupply` has one left, from a `Hand` marker, or a lower `CrouchingHand` when crouched. The enemies' attacks hit its `Hurtbox`, standing or crouching like the body, and its `PlayerLife` from Core decides what follows: a hit kills, and the body lies dead, taking no orders, until it respawns where it last stood with the ground under the middle of its feet, or at the last `Checkpoint` after a fall into a `Pit`. While it blinks, invulnerable, the hurtbox leaves its physics layer, so the enemies' shots go through.
 - `weapons/Bullet.tscn`: a shot. Each physics frame it casts a ray along its next step, so that even a fast bullet can't skip past a thin wall, and stops at the first solid block or `Hurtbox` on the way. Its `TargetLayers` say which hurtboxes it hits: the enemies' for the player's bullets, the player's for the enemies'. The scene is top level: a bullet in flight doesn't follow its shooter. Each shooter fills a `BulletPool` with as many bullets as its weapon allows on screen, and reuses them. The pool sets their `TargetLayers`.
 - `weapons/Grenade.tscn`: a thrown grenade, a top-level `CharacterBody2D` that falls and bounces off the scenery with `GrenadeFlight`. It explodes when its `GrenadeFuse` burns out, or as soon as it touches an enemy `Hurtbox`: a physics query finds the hurtboxes around it, `Blast.Reaches` keeps those in the blast radius, and each takes the blast's hit. It then shows a flash and frees itself.
@@ -77,7 +78,9 @@ Today the game has six scenes, under `game/`:
 
 `Hurtbox`, in `game/shared/`, is the area of a body that attacks hit: the player's shots, knife slashes and grenade blasts hit the enemies' hurtboxes, and the enemies' attacks the player's. Its `HitTaken` event reports each hit as a Core `Hit`, with its kind of attack, `Attack.Shot`, `Attack.Knife` or `Attack.Grenade`, and its damage: its owner decides what the hit does, at once. It's a C# event, as a Godot signal can't carry a Core type. There is no hitbox counterpart: the bullets, slashes and blasts find the hurtboxes themselves.
 
-`Pit` and `Checkpoint`, in `game/level/`, are areas that a level scene places, each with a collision shape child, and that only the player's body enters. A pit kills the player, even invulnerable. A checkpoint records where the player respawns after a fall into a pit.
+`Pit` and `Checkpoint`, in `game/level/`, are areas that a level scene places, each with a collision shape child, and that only the player's body enters. A pit kills the player, even invulnerable. A checkpoint records where the player respawns after a fall into a pit. The camera never scrolls back, so a checkpoint must still be on screen when the player falls into a pit past it: keep each pit within a third of a screen past its checkpoint, or both in the last screen of the level.
+
+`LockZone`, also in `game/level/`, is a node that a level scene places where the left edge of the screen stops. Its enemies are the nodes under it that implement `IEnemy`, in `game/enemies/`, and its `ScreenLock` from Core counts their `Defeated` events: the camera stays at the zone until they are all defeated. A zone whose enemies are all defeated before the camera gets there doesn't stop it.
 
 Conventions:
 

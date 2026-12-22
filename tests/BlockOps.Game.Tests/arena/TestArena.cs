@@ -57,6 +57,35 @@ public partial class TestArena : Node2D
     public Checkpoint AddCheckpoint(Vector2 feet) =>
         AddArea(new Checkpoint(), new Rect2(feet.X - 4, feet.Y - 64, 8, 64), feet);
 
+    /// <summary>
+    /// Adds the level camera, which follows <paramref name="player"/> and stops with the right edge of the screen at
+    /// <paramref name="levelEnd"/>. Without it, the screen stays where the arena starts.
+    /// </summary>
+    public LevelCamera AddCamera(Player player, int levelEnd)
+    {
+        var camera = GD.Load<PackedScene>(LevelCamera.ScenePath).Instantiate<LevelCamera>();
+        camera.Target = player;
+        camera.LimitRight = levelEnd;
+        AddChild(camera);
+        return camera;
+    }
+
+    /// <summary>
+    /// Adds a lock zone, which stops the left edge of the screen at <paramref name="stop"/> until every one of the
+    /// <paramref name="enemies"/> is defeated.
+    /// </summary>
+    public LockZone AddLockZone(float stop, params TestEnemy[] enemies)
+    {
+        var zone = new LockZone { Position = new Vector2(stop, 0) };
+        foreach (var enemy in enemies)
+        {
+            zone.AddChild(enemy);
+        }
+
+        AddChild(zone);
+        return zone;
+    }
+
     private StaticBody2D AddBody(Rect2 area, int layer, bool oneWay)
     {
         var body = new StaticBody2D { Position = area.GetCenter(), CollisionLayer = 0 };

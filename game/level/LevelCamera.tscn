@@ -1,0 +1,34 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://level/LevelCamera.cs" id="1_camera"]
+
+[node name="LevelCamera" type="Camera2D"]
+process_physics_priority = 1
+anchor_mode = 0
+process_callback = 0
+script = ExtResource("1_camera")
+
+[node name="Prompt" type="CanvasLayer" parent="."]
+
+[node name="Go" type="Node2D" parent="Prompt"]
+unique_name_in_owner = true
+visible = false
+position = Vector2(316, 56)
+
+[node name="Label" type="Label" parent="Prompt/Go"]
+offset_right = 26.0
+offset_bottom = 23.0
+theme_override_colors/font_color = Color(1, 0.84, 0.2, 1)
+theme_override_colors/font_outline_color = Color(0.16, 0.11, 0.05, 1)
+theme_override_constants/outline_size = 4
+text = "GO"
+
+[node name="ArrowOutline" type="Polygon2D" parent="Prompt/Go"]
+position = Vector2(30, 12)
+color = Color(0.16, 0.11, 0.05, 1)
+polygon = PackedVector2Array(-1, -4, 7, -4, 7, -11, 18, 0, 7, 11, 7, 4, -1, 4)
+
+[node name="Arrow" type="Polygon2D" parent="Prompt/Go"]
+position = Vector2(30, 12)
+color = Color(1, 0.84, 0.2, 1)
+polygon = PackedVector2Array(0, -3, 8, -3, 8, -8, 16, 0, 8, 8, 8, 3, 0, 3)

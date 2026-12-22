@@ -138,8 +138,8 @@ One harbor environment across all 8 screens: piers, containers, warehouses, ship
 
 - Each screen is a separate scene. Reaching its exit loads the next one, with a transition.
 - Each screen starts with a checkpoint. Score, weapon, ammo, grenades, lives and timer carry over to the next screen.
-- The camera follows the player with some look-ahead, never scrolls back, and keeps the player on screen.
-- In a lock zone, the camera stops until every enemy of the zone is defeated. Then a blinking "GO →" appears.
+- The camera follows the player with some look-ahead: he pushes the screen forward once he is a third of the way across it. The camera never scrolls back, and the edges of the screen keep the player on it.
+- In a lock zone, the camera stops until every enemy of the zone is defeated. Then a blinking "GO →" appears, until the screen has scrolled on by a third of its width.
 - Crates, walls and barrels break into brick debris. Explosive barrels damage everything around them and can set each other off.
 
 **Mini-boss: armored forklift.** About 40 HP and 2 attacks, and the tank can't run it over. Defeating it opens the exit of screen 5.
