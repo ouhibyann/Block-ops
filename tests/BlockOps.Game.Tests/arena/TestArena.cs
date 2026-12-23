@@ -83,6 +83,18 @@ public partial class TestArena : Level
     }
 
     /// <summary>
+    /// Adds the HUD, which shows the lives, ammo and grenades of <paramref name="player"/>, added before it, and the run
+    /// time and score of the arena.
+    /// </summary>
+    public Hud AddHud(Player player)
+    {
+        var hud = GD.Load<PackedScene>(Hud.ScenePath).Instantiate<Hud>();
+        hud.Player = player;
+        AddChild(hud);
+        return hud;
+    }
+
+    /// <summary>
     /// Adds a lock zone, which stops the left edge of the screen at <paramref name="stop"/> until every one of the
     /// <paramref name="enemies"/> is defeated.
     /// </summary>

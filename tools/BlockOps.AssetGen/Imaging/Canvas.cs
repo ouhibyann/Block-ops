@@ -102,9 +102,10 @@ internal sealed class Canvas
 
     /// <summary>
     /// Draws a line of <paramref name="colour"/> around the shapes: on each clear pixel next to one drawn, above, below or
-    /// to a side, unless <paramref name="skip"/> says to leave it clear.
+    /// to a side, or at a corner too if <paramref name="corners"/> says so, unless <paramref name="skip"/> says to leave
+    /// it clear.
     /// </summary>
-    public void Outline(Rgba colour, Func<int, int, bool>? skip = null)
+    public void Outline(Rgba colour, Func<int, int, bool>? skip = null, bool corners = false)
     {
         var edge = new List<(int X, int Y)>();
         for (var row = Top; row < Top + Height; row++)
@@ -113,7 +114,10 @@ internal sealed class Canvas
             {
                 if (this[column, row].IsClear
                     && (!this[column - 1, row].IsClear || !this[column + 1, row].IsClear
-                        || !this[column, row - 1].IsClear || !this[column, row + 1].IsClear)
+                        || !this[column, row - 1].IsClear || !this[column, row + 1].IsClear
+                        || (corners
+                            && (!this[column - 1, row - 1].IsClear || !this[column + 1, row - 1].IsClear
+                                || !this[column - 1, row + 1].IsClear || !this[column + 1, row + 1].IsClear)))
                     && !(skip?.Invoke(column, row) ?? false))
                 {
                     edge.Add((column, row));
@@ -146,6 +150,34 @@ internal sealed class Canvas
     /// <summary>Whether both canvases have the same size and pixels, wherever their origins are.</summary>
     public bool SamePixels(Canvas other) =>
         Width == other.Width && Height == other.Height && _pixels.AsSpan().SequenceEqual(other._pixels);
+
+    /// <summary>A copy cut down to the smallest rectangle that holds every pixel drawn, its origin where it was.</summary>
+    public Canvas Cropped()
+    {
+        int left = int.MaxValue, top = int.MaxValue, right = int.MinValue, bottom = int.MinValue;
+        for (var row = Top; row < Top + Height; row++)
+        {
+            for (var column = Left; column < Left + Width; column++)
+            {
+                if (!this[column, row].IsClear)
+                {
+                    left = Math.Min(left, column);
+                    top = Math.Min(top, row);
+                    right = Math.Max(right, column);
+                    bottom = Math.Max(bottom, row);
+                }
+            }
+        }
+
+        if (right < left)
+        {
+            throw new InvalidOperationException("Nothing is drawn on the canvas.");
+        }
+
+        var cropped = new Canvas(right - left + 1, bottom - top + 1, -left, -top);
+        cropped.Draw(this);
+        return cropped;
+    }
 
     /// <summary>Every pixel, row by row from the top-left corner.</summary>
     public ReadOnlySpan<Rgba> Pixels => _pixels;

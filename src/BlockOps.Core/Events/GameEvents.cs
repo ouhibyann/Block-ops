@@ -19,6 +19,12 @@ public sealed class GameEvents
     /// <summary>The number of grenades of the player changed: it gives the new number.</summary>
     public event Action<int>? GrenadesChanged;
 
+    /// <summary>
+    /// The ammunition of the player's weapon changed: it gives the rounds left, or null for a weapon that never runs
+    /// out, such as the pistol.
+    /// </summary>
+    public event Action<int?>? AmmoChanged;
+
     /// <summary>The player died, whether an attack killed him or he fell into a pit. The medals count the deaths.</summary>
     public event Action? PlayerDied;
 
@@ -34,11 +40,16 @@ public sealed class GameEvents
     /// <summary>The score changed: it gives the new score.</summary>
     public event Action<int>? ScoreChanged;
 
+    /// <summary>The run timer reached a new whole second: it gives the whole seconds of play so far.</summary>
+    public event Action<int>? RunTimeChanged;
+
     public void RaiseKnifeKill() => KnifeKill?.Invoke();
 
     public void RaiseGrenadeMultiKill(int kills) => GrenadeMultiKill?.Invoke(kills);
 
     public void RaiseGrenadesChanged(int count) => GrenadesChanged?.Invoke(count);
+
+    public void RaiseAmmoChanged(int? rounds) => AmmoChanged?.Invoke(rounds);
 
     public void RaisePlayerDied() => PlayerDied?.Invoke();
 
@@ -49,4 +60,6 @@ public sealed class GameEvents
     public void RaiseEnemyKilled(int points) => EnemyKilled?.Invoke(points);
 
     public void RaiseScoreChanged(int score) => ScoreChanged?.Invoke(score);
+
+    public void RaiseRunTimeChanged(int seconds) => RunTimeChanged?.Invoke(seconds);
 }

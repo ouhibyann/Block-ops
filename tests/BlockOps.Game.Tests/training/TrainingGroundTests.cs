@@ -36,4 +36,13 @@ public class TrainingGroundTests
         var line = scene.GetViewport().GetVisibleRect().Size.X * CameraTuning.ScrollLine;
         AssertFloat(camera.GlobalPosition.X).IsEqualApprox(player.GlobalPosition.X - line, 0.01);
     }
+
+    [TestCase]
+    public void Load_StartScene_TheHudShowsThePlayer()
+    {
+        using var runner = ISceneRunner.Load(Boot.StartScenePath, autoFree: true);
+        var scene = runner.Scene();
+
+        AssertObject(scene.GetNode<Hud>("%Hud").Player).IsSame(scene.GetNode<Player>("%Player"));
+    }
 }

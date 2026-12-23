@@ -33,6 +33,9 @@ project/solution_directory=".."
 
 [importer_defaults]
 
+font_data_bmfont={
+"scaling_mode": 1
+}
 wav={
 "compress/mode": 0
 }

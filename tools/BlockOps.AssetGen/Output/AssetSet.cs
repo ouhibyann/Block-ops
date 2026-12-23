@@ -69,6 +69,19 @@ internal sealed class AssetSet
     /// <summary>Adds the sound at <paramref name="path"/>, a WAV file.</summary>
     public void AddSound(string path, Sound sound) => Add(new GeneratedSound(path, Synth.Render(sound)));
 
+    /// <summary>
+    /// Adds the bitmap font <paramref name="path"/>.fnt, its glyphs on the page <paramref name="path"/>.png, with a
+    /// preview of <paramref name="sample"/> written in it.
+    /// </summary>
+    public void AddBitmapFont(string path, BitmapFont font, string sample)
+    {
+        var (page, text) = BitmapFontFile.Write(Path.GetFileName(path) + ".png", font);
+        Add(new GeneratedImage(path + ".png", page));
+        Add(new GeneratedText(path + ".fnt", text));
+        AddPreview(Name(path), page);
+        AddPreview(Name(path) + "-sample", font.Render(sample));
+    }
+
     public void AddPreview(string name, params IReadOnlyList<Canvas> frames) => _previews.Add((name, frames));
 
     private static string Name(string path) =>

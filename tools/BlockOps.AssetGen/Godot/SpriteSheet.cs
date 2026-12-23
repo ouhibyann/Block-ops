@@ -16,9 +16,9 @@ internal sealed record Animation(string Name, double Speed, bool Loop, IReadOnly
 internal readonly record struct Region(int X, int Y, int Width, int Height);
 
 /// <summary>
-/// The frames of a set of animations, packed into one image: a row for each animation, the frames side by side, a clear
-/// pixel around each one so that none bleeds into its neighbours. A frame drawn twice, in one animation or two, is packed
-/// once.
+/// Images packed into one image, such as the frames of a set of animations or the glyphs of a font: a row for each row
+/// of images given, the images side by side, a clear pixel around each one so that none bleeds into its neighbours. An
+/// image given twice, in one row or two, is packed once.
 /// </summary>
 internal sealed class SpriteSheet
 {
@@ -33,32 +33,36 @@ internal sealed class SpriteSheet
 
     public Canvas Image { get; }
 
-    /// <summary>Where each packed frame lies.</summary>
+    /// <summary>Where each packed image lies.</summary>
     public IReadOnlyList<Region> Regions { get; }
 
-    /// <summary>For each animation, in order, the index in <see cref="Regions"/> of each of its frames.</summary>
+    /// <summary>For each row of images, in order, the index in <see cref="Regions"/> of each of its images.</summary>
     public IReadOnlyList<IReadOnlyList<int>> FrameRegions { get; }
 
-    public static SpriteSheet Pack(IReadOnlyList<Animation> animations)
+    /// <summary>Packs the frames of <paramref name="animations"/>, a row for each animation.</summary>
+    public static SpriteSheet Pack(IReadOnlyList<Animation> animations) =>
+        Pack([.. animations.Select(animation => animation.Frames.Select(frame => frame.Image).ToList())]);
+
+    public static SpriteSheet Pack(IReadOnlyList<IReadOnlyList<Canvas>> rows)
     {
         var packed = new List<Canvas>();
         var regions = new List<Region>();
         var frameRegions = new List<IReadOnlyList<int>>();
         int width = 0, top = 0;
-        foreach (var animation in animations)
+        foreach (var row in rows)
         {
             var indices = new List<int>();
             int left = 0, rowHeight = 0;
-            foreach (var frame in animation.Frames)
+            foreach (var frame in row)
             {
-                var index = packed.FindIndex(image => image.SamePixels(frame.Image));
+                var index = packed.FindIndex(image => image.SamePixels(frame));
                 if (index < 0)
                 {
                     index = packed.Count;
-                    packed.Add(frame.Image);
-                    regions.Add(new Region(left + Padding, top + Padding, frame.Image.Width, frame.Image.Height));
-                    left += frame.Image.Width + (2 * Padding);
-                    rowHeight = Math.Max(rowHeight, frame.Image.Height + (2 * Padding));
+                    packed.Add(frame);
+                    regions.Add(new Region(left + Padding, top + Padding, frame.Width, frame.Height));
+                    left += frame.Width + (2 * Padding);
+                    rowHeight = Math.Max(rowHeight, frame.Height + (2 * Padding));
                 }
 
                 indices.Add(index);

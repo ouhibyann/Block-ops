@@ -104,7 +104,7 @@ internal static class Weapons
     }
 
     /// <summary>The grenade, upright, centred on its origin: an olive body with a steel cap and lever.</summary>
-    private static Canvas Grenade()
+    public static Canvas Grenade()
     {
         var grenade = new Canvas(GrenadeSize, GrenadeSize, GrenadeSize / 2, GrenadeSize / 2);
         grenade.Brick(-2, -2, 4, 4, Palette.OliveRamp);
