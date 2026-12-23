@@ -13,7 +13,7 @@ public class ArtFolderTests
     [SetUp]
     public void CreateGameFolder()
     {
-        _gameFolder = Path.Combine(Path.GetTempPath(), "BlockOps.AssetGen.Tests", Path.GetRandomFileName());
+        _gameFolder = Directory.CreateTempSubdirectory("BlockOps.AssetGen.Tests-").FullName;
         Directory.CreateDirectory(Path.Combine(_gameFolder, ArtFolder.Folder));
     }
 
