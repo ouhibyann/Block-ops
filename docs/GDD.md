@@ -256,7 +256,7 @@ The game saves the best medals and scores, career points, challenge progress, un
 - Brick-built pixel art: studded bricks and plates for the ground, props and vehicles, and everything breaks into bricks.
 - Our own chunky, square-headed brick troopers.
 - 384×216 base resolution, scaled by whole numbers (×5 for 1080p), 16×16 tiles, characters of about 24×32 pixels, and a 32-colour palette with glossy stud highlights.
-- Placeholder art first, so gameplay never waits for art. A generator draws the geometric brick sprites from code.
+- Each feature ships with its art. A generator draws every sprite from code, with one palette, so the style stays consistent, and a change of style redraws everything at once.
 - Game feel: a short hit-stop on kills, screen shake on explosions (it can be turned off), brick debris, muzzle and damage flashes.
 - Sound effects for each weapon, explosions, pickups, cages, animals and menus, and music for the title, the mission, the boss and the tally. Master, music and effects volumes are set separately.
 

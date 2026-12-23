@@ -62,7 +62,7 @@ public class RiflemanTests
     }
 
     [TestCase]
-    public async Task Killed_LiesDeadForTheCorpseTimeThenVanishes()
+    public async Task Killed_LiesDeadForTheCorpseTimeThenVanishesInABurstOfBricks()
     {
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
         var arena = runner.Scene();
@@ -73,11 +73,17 @@ public class RiflemanTests
         var lookShown = rifleman.GetNode<Node2D>("%Look").Visible;
         var deadLookShown = rifleman.GetNode<Node2D>("%DeadLook").Visible;
         var present = await Record(arena, () => GodotObject.IsInstanceValid(rifleman), CorpseFrames + 5);
+        var bricks = arena.GetChildren().OfType<CpuParticles2D>().ToList();
+        var bursting = bricks.Count == 1 && bricks[0].Emitting;
+        // Then the bricks fall and fade out, and leave nothing behind.
+        var cleared = await PhysicsFrames.WaitUntil(() => !bricks.Any(GodotObject.IsInstanceValid), Frames(3));
 
         AssertBool(lookShown).IsFalse();
         AssertBool(deadLookShown).IsTrue();
         AssertInt(present.Count(isPresent => isPresent)).IsBetween(CorpseFrames - 1, CorpseFrames + 1);
         AssertBool(present[^1]).IsFalse();
+        AssertBool(bursting).IsTrue();
+        AssertBool(cleared).IsTrue();
     }
 
     [TestCase]
@@ -107,12 +113,12 @@ public class RiflemanTests
         var player = arena.AddPlayer(new Vector2(PlayerX, arena.FloorY));
         var rifleman = arena.AddRifleman(new Vector2(GuardX, arena.FloorY));
         var alertMark = rifleman.GetNode<Node2D>("%AlertMark");
-        var rifleRaised = rifleman.GetNode<Node2D>("%RifleRaised");
+        var body = rifleman.GetNode<AnimatedSprite2D>("%Body");
         var shot = Shots(rifleman)[0];
 
         var moments = await Record(
             arena,
-            () => new Moment(rifleman.Phase, alertMark.Visible, rifleRaised.Visible, shot.IsFlying),
+            () => new Moment(rifleman.Phase, alertMark.Visible, body.Animation, shot.IsFlying),
             AlertFrames + AimFrames + 5);
         var killed = await PhysicsFrames.WaitUntil(() => player.Life.IsDead, Frames(1));
 
@@ -124,11 +130,12 @@ public class RiflemanTests
         AssertInt(watched.Count(moment => moment.Phase == RiflemanPhase.Alert))
             .IsBetween(AlertFrames - 1, AlertFrames + 1);
         AssertInt(watched.Count(moment => moment.Phase == RiflemanPhase.Aim)).IsBetween(AimFrames - 1, AimFrames + 1);
-        // The "!" shows while it is alert, the raised rifle while it aims, and the shot flies once it has aimed.
+        // The "!" shows while it is alert, and the shot flies once it has aimed. Its body flinches, aims, then fires,
+        // each from the step its phase starts.
         AssertArray(watched.Select(moment => moment.AlertShown).ToArray())
             .ContainsExactly(watched.Select(moment => moment.Phase == RiflemanPhase.Alert).ToArray());
-        AssertArray(watched.Select(moment => moment.RifleRaised).ToArray())
-            .ContainsExactly(watched.Select(moment => moment.Phase == RiflemanPhase.Aim).ToArray());
+        AssertArray(Runs(watched.Select(moment => $"{moment.Phase}: {moment.Look}")))
+            .ContainsExactly("Alert: alert", "Aim: aim", "Cooldown: fire");
         AssertArray(watched.Select(moment => moment.ShotFlying).ToArray())
             .ContainsExactly(watched.Select(moment => moment.Phase == RiflemanPhase.Cooldown).ToArray());
         AssertBool(killed).IsTrue();
@@ -280,5 +287,5 @@ public class RiflemanTests
     }
 
     /// <summary>What a Rifleman does and shows at the start of a physics step.</summary>
-    private readonly record struct Moment(RiflemanPhase Phase, bool AlertShown, bool RifleRaised, bool ShotFlying);
+    private readonly record struct Moment(RiflemanPhase Phase, bool AlertShown, string Look, bool ShotFlying);
 }

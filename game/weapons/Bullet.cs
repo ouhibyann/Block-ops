@@ -33,8 +33,15 @@ public partial class Bullet : Node2D
     /// <summary>Where the bullet was last fired from.</summary>
     public Vector2 Origin { get; private set; }
 
+    /// <summary>
+    /// What the shot looks like, which tells whose it is: an animation of the bullets' sprite frames, by default the
+    /// player's pistol shot. Set it before the bullet is ready.
+    /// </summary>
+    public StringName ShotLook { get; set; } = "pistol";
+
     public override void _Ready()
     {
+        GetNode<AnimatedSprite2D>("%Shot").Play(ShotLook);
         _ray = new PhysicsRayQueryParameters2D
         {
             CollideWithAreas = true,

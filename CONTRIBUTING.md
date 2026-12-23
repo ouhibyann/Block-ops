@@ -23,7 +23,7 @@ A pull request is ready to merge when:
 
 ## Tests
 
-Every gameplay change ships with tests. One command runs both suites:
+Every gameplay change ships with tests. One command runs the three suites:
 
 ```sh
 dotnet test BlockOps.sln
@@ -35,6 +35,7 @@ dotnet test BlockOps.sln
 | --- | --- | --- |
 | `tests/BlockOps.Core.Tests` | NUnit 5, NSubstitute | Game rules in `src/BlockOps.Core`: unit tests, and simulation tests that wire several Core systems together with the engine ports (`IClock`, `IRandom`, `ISaveStorage`) faked or substituted. |
 | `tests/BlockOps.Game.Tests` | gdUnit4Net | Behaviour that needs Godot: scenes, nodes, physics, input through the scene runner. |
+| `tests/BlockOps.AssetGen.Tests` | NUnit 5 | The art generator in `tools/BlockOps.AssetGen`, including the check that `game/art/` holds what it draws. See [Art](#art). |
 
 Prefer a Core test whenever the behaviour can be checked without Godot: Core tests run in milliseconds, in-engine tests start Godot.
 
@@ -80,7 +81,7 @@ Use NSubstitute to force an outcome, e.g. a critical hit: `random.Next(0, 100).R
 
 ### Tests in CI
 
-The Tests check runs both suites headless on Linux, with the Godot version of the projects. It fails when:
+The Tests check runs the three suites headless on Linux, with the Godot version of the projects. It fails when:
 
 - a test fails, or no test runs;
 - a test is skipped: fix or delete an ignored test rather than leaving it. In-engine tests are also skipped when Godot cannot run C#;
@@ -94,6 +95,22 @@ To browse the coverage locally, build the HTML report from the `coverage.cobertu
 dotnet tool restore
 dotnet reportgenerator -reports:<path of coverage.cobertura.xml> -targetdir:coverage -reporttypes:HtmlInline
 ```
+
+## Art
+
+The art is drawn by code: `tools/BlockOps.AssetGen` draws the sprites of the game into `game/art/`, as PNG sprite sheets and the `SpriteFrames` resources (`.tres`) that cut them into animations. Don't edit these files, in Godot or elsewhere: a test fails when they differ from what the generator draws. To change the art, change the generator, then run it and import its images into Godot, from the repository root:
+
+```sh
+dotnet run --project tools/BlockOps.AssetGen
+"$GODOT_BIN" --headless --path game --import
+```
+
+- The generator writes the files that are missing or changed, and deletes those it no longer draws. The import converts the images for Godot, and writes an `.import` file next to each new one. Commit the images, the `.tres` files and the `.import` files together.
+- `dotnet run --project tools/BlockOps.AssetGen -- --check` lists the files that differ from what the generator draws, without changing them, and fails if any does.
+- `dotnet run --project tools/BlockOps.AssetGen -- --preview <folder>` writes each animation as a strip of its frames, six times larger, to look at the art outside the game.
+- Draw with the colours of `Palette` only: a test fails on any other. Follow the art rules of the [game design document](docs/GDD.md#art-and-audio): no toy-brick brand name, no minifigure silhouette.
+- Draw guns with their muzzles on the scene's `Muzzle` markers, and the throwing hand on its `Hand` markers: shots and grenades start there.
+- Name each animation that a script plays through the constants of its scene, such as `TrooperAnimations`. The in-engine `AnimationTests` check that each animation the scripts play, and each one the scenes start on, exists: Godot only logs an error and shows another one. Add a test there when a script plays animations from a new set of frames.
 
 ## Exporting
 

@@ -10,10 +10,10 @@ namespace BlockOps.Game;
 /// <summary>
 /// The basic foot soldier, and the base for every standard enemy. Each physics frame it tells its
 /// <see cref="RiflemanBrain"/> what it perceives, then walks and fires as ordered: one shot straight ahead, at chest
-/// height, from the muzzle of its raised rifle. Its look shows what it does: a "!" over its head once it spots the
-/// player, then its rifle raised while it aims. The player's attacks hit its <see cref="Hurtbox"/>, and any hit kills
-/// it, which scores its points: the body lies dead for <see cref="CorpseTime"/>, then vanishes once its shots have
-/// landed.
+/// height, from the muzzle of its raised rifle, which flashes. Its look shows what it does: walking or standing on
+/// patrol, flinching with a "!" over its head once it spots the player, then raising its rifle to aim, and firing.
+/// The player's attacks hit its <see cref="Hurtbox"/>, and any hit kills it, which scores its points: the body falls
+/// dead and lies for <see cref="CorpseTime"/>, then breaks up into bricks, and vanishes once its shots have landed.
 /// </summary>
 public partial class Rifleman : CharacterBody2D, IEnemy
 {
@@ -25,15 +25,17 @@ public partial class Rifleman : CharacterBody2D, IEnemy
     private static readonly WeaponStats Rifle = RiflemanTuning.Rifle;
 
     private Node2D _look = null!;
-    private Node2D _rifleLowered = null!;
-    private Node2D _rifleRaised = null!;
+    private AnimatedSprite2D _body = null!;
     private Marker2D _muzzle = null!;
+    private MuzzleFlash _muzzleFlash = null!;
     private Node2D _alertMark = null!;
-    private Node2D _deadLook = null!;
+    private AnimatedSprite2D _deadLook = null!;
+    private CpuParticles2D _bricks = null!;
     private CollisionShape2D _hurtShape = null!;
     private BulletPool _bullets = null!;
     private EnemyLife _life = null!;
     private RiflemanBrain _brain = null!;
+    private RiflemanOrders _orders;
     private float _corpseTimeLeft;
 
     public event Action? Defeated;
@@ -65,11 +67,12 @@ public partial class Rifleman : CharacterBody2D, IEnemy
     public override void _Ready()
     {
         _look = GetNode<Node2D>("%Look");
-        _rifleLowered = GetNode<Node2D>("%RifleLowered");
-        _rifleRaised = GetNode<Node2D>("%RifleRaised");
+        _body = GetNode<AnimatedSprite2D>("%Body");
         _muzzle = GetNode<Marker2D>("%Muzzle");
+        _muzzleFlash = GetNode<MuzzleFlash>("%MuzzleFlash");
         _alertMark = GetNode<Node2D>("%AlertMark");
-        _deadLook = GetNode<Node2D>("%DeadLook");
+        _deadLook = GetNode<AnimatedSprite2D>("%DeadLook");
+        _bricks = GetNode<CpuParticles2D>("%Bricks");
         _hurtShape = GetNode<CollisionShape2D>("%HurtShape");
         _bullets = GetNode<BulletPool>("%Bullets");
         _bullets.Fill(Rifle.MaxShotsOnScreen);
@@ -81,9 +84,9 @@ public partial class Rifleman : CharacterBody2D, IEnemy
 
     public override void _PhysicsProcess(double delta)
     {
-        var orders = _brain.Step(Senses(), (float)delta);
+        _orders = _brain.Step(Senses(), (float)delta);
         var fallSpeed = Mathf.Min(Velocity.Y + (MovementTuning.Gravity * (float)delta), MovementTuning.MaxFallSpeed);
-        Velocity = new Vector2(orders.VelocityX, fallSpeed);
+        Velocity = new Vector2(_orders.VelocityX, fallSpeed);
         MoveAndSlide();
         if (IsDead)
         {
@@ -91,9 +94,11 @@ public partial class Rifleman : CharacterBody2D, IEnemy
         }
 
         ShowPhase();
-        if (orders.Fires)
+        if (_orders.Fires)
         {
             _bullets.Fire(_muzzle.GlobalPosition, new Vector2(FacingSign, 0), Rifle);
+            // The flash turns with the look, which faces the Rifleman's way.
+            _muzzleFlash.Flash(_muzzle, 0);
         }
     }
 
@@ -122,16 +127,26 @@ public partial class Rifleman : CharacterBody2D, IEnemy
         // Attacks find hurtboxes with physics queries, which a disabled shape leaves at once.
         _hurtShape.Disabled = true;
         _corpseTimeLeft = CorpseTime;
+        _deadLook.ShowAnimation(RiflemanAnimations.Die, restart: true);
         ShowPhase();
         Defeated?.Invoke();
     }
 
     /// <summary>
-    /// Counts the corpse time down, then frees the body, once its shots have landed too: the bullets are its children.
+    /// Counts the corpse time down, then breaks the corpse up, and frees the body once its shots have landed too: the
+    /// bullets are its children.
     /// </summary>
     private void Rot(float delta)
     {
-        _corpseTimeLeft = Mathf.Max(_corpseTimeLeft - delta, 0);
+        if (_corpseTimeLeft > 0)
+        {
+            _corpseTimeLeft = Mathf.Max(_corpseTimeLeft - delta, 0);
+            if (_corpseTimeLeft == 0)
+            {
+                BreakUp();
+            }
+        }
+
         if (_corpseTimeLeft == 0 && _bullets.Flying == 0)
         {
             QueueFree();
@@ -139,7 +154,19 @@ public partial class Rifleman : CharacterBody2D, IEnemy
     }
 
     /// <summary>
-    /// Shows it facing its way, with its rifle down or raised and the alert over its head, or lying dead.
+    /// Scatters the bricks of the corpse, which the body hides at once. They burst in the level, where they outlive
+    /// the body, and free themselves once they have all faded out.
+    /// </summary>
+    private void BreakUp()
+    {
+        _bricks.Reparent(GetParent());
+        _bricks.Finished += _bricks.QueueFree;
+        _bricks.Restart();
+    }
+
+    /// <summary>
+    /// Shows it facing its way, doing what its phase says, with the alert over its head as it spots the player, or
+    /// fallen dead.
     /// </summary>
     private void ShowPhase()
     {
@@ -150,7 +177,9 @@ public partial class Rifleman : CharacterBody2D, IEnemy
         _deadLook.Visible = phase == RiflemanPhase.Dead && _corpseTimeLeft > 0;
         _deadLook.Scale = scale;
         _alertMark.Visible = phase == RiflemanPhase.Alert;
-        _rifleRaised.Visible = phase == RiflemanPhase.Aim;
-        _rifleLowered.Visible = phase != RiflemanPhase.Aim;
+        if (phase != RiflemanPhase.Dead)
+        {
+            _body.ShowAnimation(RiflemanAnimations.Body(phase, walking: _orders.VelocityX != 0));
+        }
     }
 }

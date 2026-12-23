@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BlockOps.Core.Animation;
 using BlockOps.Core.Combat;
 using BlockOps.Core.Events;
 using BlockOps.Core.Movement;
@@ -9,11 +10,13 @@ namespace BlockOps.Game;
 
 /// <summary>
 /// The player's trooper. Each physics frame it reads the controls, lets <see cref="PlayerMovement"/> decide the
-/// movement, then moves the body and shows the stance. Last, it aims with <see cref="Aiming"/> and attacks when the
-/// <see cref="Trigger"/> allows: it slashes the enemies its <see cref="Knife"/> reaches, if any, or else fires its
-/// pistol from the gun of the pose it now shows. Apart from that, it throws a <see cref="Grenade"/> from the hand of the
-/// pose when <see cref="GrenadeThrow"/> allows, whatever the aim. The enemies' attacks hit its <see cref="Hurtbox"/>,
-/// and one kills: the body lies dead, taking no orders, until <see cref="PlayerLife"/> respawns it.
+/// movement, then moves the body and shows its legs, as <see cref="TrooperPose"/> rules, with the torso riding them.
+/// Next, it aims with <see cref="Aiming"/> and attacks when the <see cref="Trigger"/> allows: it slashes the enemies
+/// its <see cref="Knife"/> reaches, if any, or else fires its pistol from the gun of the stance and aim. Apart from
+/// that, it throws a <see cref="Grenade"/> from the hand of the stance when <see cref="GrenadeThrow"/> allows, whatever
+/// the aim. Last, the torso shows the attack or the throw for a moment, or else the gun held along the aim. The
+/// enemies' attacks hit its <see cref="Hurtbox"/>, and one kills: the body falls dead, taking no orders, until
+/// <see cref="PlayerLife"/> respawns it.
 /// </summary>
 public partial class Player : CharacterBody2D
 {
@@ -21,9 +24,6 @@ public partial class Player : CharacterBody2D
 
     /// <summary>Group of the player, where the enemies find him.</summary>
     public const string Group = "player";
-
-    /// <summary>How long a slash shows instead of the gun, in seconds.</summary>
-    private const float SlashShowTime = 0.15f;
 
     /// <summary>How far above and below the feet the ground is looked for under them, in pixels.</summary>
     private const float FootingProbeReach = 2f;
@@ -40,15 +40,14 @@ public partial class Player : CharacterBody2D
     private CollisionShape2D _standingHurtShape = null!;
     private CollisionShape2D _crouchingHurtShape = null!;
     private Node2D _look = null!;
-    private Node2D _standingLook = null!;
-    private Node2D _crouchingLook = null!;
-    private Node2D _deadLook = null!;
-    private Node2D _aimForward = null!;
-    private Node2D _aimUp = null!;
-    private Node2D _aimDown = null!;
-    private Node2D _aimCrouching = null!;
-    private Node2D _slash = null!;
-    private Node2D _crouchingSlash = null!;
+    private AnimatedSprite2D _legs = null!;
+    private AnimatedSprite2D _torso = null!;
+    private AnimatedSprite2D _deadLook = null!;
+    private Marker2D _forwardMuzzle = null!;
+    private Marker2D _upMuzzle = null!;
+    private Marker2D _downMuzzle = null!;
+    private Marker2D _crouchingMuzzle = null!;
+    private MuzzleFlash _muzzleFlash = null!;
     private Marker2D _hand = null!;
     private Marker2D _crouchingHand = null!;
     private BulletPool _bullets = null!;
@@ -61,7 +60,8 @@ public partial class Player : CharacterBody2D
     private float _headroom;
     private TriggerState _trigger;
     private GrenadeThrowState _grenadeThrow;
-    private float _slashTimeLeft;
+    private ArmsState _arms;
+    private LegsPose _legsPose;
     private Vector2 _lastFloor;
     private bool _lastFloorCrouching;
 
@@ -98,15 +98,14 @@ public partial class Player : CharacterBody2D
         _standingHurtShape = GetNode<CollisionShape2D>("%StandingHurtShape");
         _crouchingHurtShape = GetNode<CollisionShape2D>("%CrouchingHurtShape");
         _look = GetNode<Node2D>("%Look");
-        _standingLook = GetNode<Node2D>("%StandingLook");
-        _crouchingLook = GetNode<Node2D>("%CrouchingLook");
-        _deadLook = GetNode<Node2D>("%DeadLook");
-        _aimForward = GetNode<Node2D>("%AimForward");
-        _aimUp = GetNode<Node2D>("%AimUp");
-        _aimDown = GetNode<Node2D>("%AimDown");
-        _aimCrouching = GetNode<Node2D>("%AimCrouching");
-        _slash = GetNode<Node2D>("%Slash");
-        _crouchingSlash = GetNode<Node2D>("%CrouchingSlash");
+        _legs = GetNode<AnimatedSprite2D>("%Legs");
+        _torso = GetNode<AnimatedSprite2D>("%Torso");
+        _deadLook = GetNode<AnimatedSprite2D>("%DeadLook");
+        _forwardMuzzle = GetNode<Marker2D>("%AimForward/Muzzle");
+        _upMuzzle = GetNode<Marker2D>("%AimUp/Muzzle");
+        _downMuzzle = GetNode<Marker2D>("%AimDown/Muzzle");
+        _crouchingMuzzle = GetNode<Marker2D>("%AimCrouching/Muzzle");
+        _muzzleFlash = GetNode<MuzzleFlash>("%MuzzleFlash");
         _hand = GetNode<Marker2D>("%Hand");
         _crouchingHand = GetNode<Marker2D>("%CrouchingHand");
         _bullets = GetNode<BulletPool>("%Bullets");
@@ -128,6 +127,7 @@ public partial class Player : CharacterBody2D
             CollideWithBodies = false,
         };
         _footingQuery = new PhysicsRayQueryParameters2D();
+        _legs.FrameChanged += RideTorso;
 
         var standingSize = _standingShape.Shape.GetRect().Size;
         _halfWidth = standingSize.X / 2;
@@ -183,8 +183,10 @@ public partial class Player : CharacterBody2D
                 _lastFloorCrouching = Movement.IsCrouching;
             }
 
-            AimAndAttack((float)delta);
-            ThrowGrenade((float)delta);
+            ShowLegs(step.Velocity);
+            var attack = AimAndAttack((float)delta);
+            var throws = ThrowGrenade((float)delta);
+            ShowTorso(attack, throws, (float)delta);
         }
 
         ShowLife();
@@ -197,10 +199,10 @@ public partial class Player : CharacterBody2D
     public void FallIntoPit() => Life.Fall();
 
     /// <summary>
-    /// Aims, attacks, then shows the aim or the slash. It runs once the body has moved and turned, so the knife reaches
-    /// from where the body now is and shots leave the gun.
+    /// Aims and attacks, and returns the attack made, if any. It runs once the body has moved and turned, and the legs
+    /// show where they carry the torso, so the knife reaches from where the body now is and shots leave the gun.
     /// </summary>
-    private void AimAndAttack(float delta)
+    private Attack? AimAndAttack(float delta)
     {
         Aim = Aiming.Resolve(
             Input.GetAxis(InputActions.MoveUp, InputActions.MoveDown), IsOnFloor(), Movement.IsCrouching);
@@ -213,7 +215,6 @@ public partial class Player : CharacterBody2D
         };
         var trigger = Trigger.Step(_trigger, Weapon, input, delta);
         _trigger = trigger.State;
-        _slashTimeLeft = Mathf.Max(_slashTimeLeft - delta, 0);
         switch (trigger.Attack)
         {
             case Attack.Knife:
@@ -224,13 +225,7 @@ public partial class Player : CharacterBody2D
                 break;
         }
 
-        var slashing = _slashTimeLeft > 0;
-        _slash.Visible = slashing;
-        _crouchingSlash.Visible = slashing;
-        _aimForward.Visible = !slashing && Aim == Aim.Forward;
-        _aimUp.Visible = !slashing && Aim == Aim.Up;
-        _aimDown.Visible = !slashing && Aim == Aim.Down;
-        _aimCrouching.Visible = !slashing;
+        return trigger.Attack;
     }
 
     /// <summary>
@@ -261,40 +256,39 @@ public partial class Player : CharacterBody2D
         }
     }
 
-    /// <summary>Hits every target in reach, and shows the slash for a moment.</summary>
+    /// <summary>Hits every target in reach.</summary>
     private void Slash()
     {
         foreach (var target in _targets)
         {
             target.TakeHit(new Hit(Attack.Knife, WeaponTuning.KnifeDamage));
         }
-
-        _slashTimeLeft = SlashShowTime;
     }
 
-    /// <summary>Fires a bullet from the gun of the stance and aim, along the aim.</summary>
+    /// <summary>Fires a bullet from the gun of the stance and aim, along the aim, with a flash at the muzzle.</summary>
     private void Shoot()
     {
-        var pose = Movement.IsCrouching ? _aimCrouching
-            : Aim == Aim.Up ? _aimUp
-            : Aim == Aim.Down ? _aimDown
-            : _aimForward;
-        var muzzle = pose.GetNode<Marker2D>("Muzzle").GlobalPosition;
-        _bullets.Fire(muzzle, Aiming.Direction(Aim, Movement.Facing).ToGodot(), Weapon);
+        var muzzle = Movement.IsCrouching ? _crouchingMuzzle
+            : Aim == Aim.Up ? _upMuzzle
+            : Aim == Aim.Down ? _downMuzzle
+            : _forwardMuzzle;
+        _bullets.Fire(muzzle.GlobalPosition, Aiming.Direction(Aim, Movement.Facing).ToGodot(), Weapon);
+        // The flash turns with the look, which faces the body's way: it points along the aim facing right.
+        _muzzleFlash.Flash(muzzle, Aiming.Direction(Aim, Facing.Right).ToGodot().Angle());
     }
 
     /// <summary>
     /// Throws a grenade forward from the hand of the stance, if <see cref="GrenadeThrow"/> allows, along the same arc
-    /// whatever the aim.
+    /// whatever the aim, and returns whether it throws one.
     /// </summary>
-    private void ThrowGrenade(float delta)
+    private bool ThrowGrenade(float delta)
     {
         var pressed = Input.IsActionJustPressed(InputActions.Grenade);
         var step = GrenadeThrow.Step(_grenadeThrow, pressed, Grenades.Count, delta);
         _grenadeThrow = step.State;
         if (!step.Throws)
         {
-            return;
+            return false;
         }
 
         Grenades.Take();
@@ -302,6 +296,35 @@ public partial class Player : CharacterBody2D
         _thrownGrenades.AddChild(grenade);
         var hand = Movement.IsCrouching ? _crouchingHand : _hand;
         grenade.Throw(hand.GlobalPosition, GrenadeFlight.ThrowVelocity(Movement.Facing).ToGodot(), Events);
+        return true;
+    }
+
+    /// <summary>
+    /// Shows the legs from the movement, whose <paramref name="velocity"/> is the one it asks for, and puts the torso
+    /// where they carry it.
+    /// </summary>
+    private void ShowLegs(System.Numerics.Vector2 velocity)
+    {
+        _legsPose = TrooperPose.Legs(Movement.IsCrouching, IsOnFloor(), velocity);
+        _legs.ShowAnimation(TrooperAnimations.Legs(_legsPose));
+        RideTorso();
+    }
+
+    /// <summary>
+    /// Puts the torso where the legs carry it at the frame they show. The legs call it as their frame changes, so the
+    /// torso bobs with them between physics frames.
+    /// </summary>
+    private void RideTorso() => _torso.Position = new Vector2(0, TrooperPose.TorsoOffset(_legsPose, _legs.Frame));
+
+    /// <summary>
+    /// Shows over the legs what the arms do after the <paramref name="attack"/> and the throw of the frame, if any: an
+    /// action shows from its start, even over the same one, for its time; the gun is held along the aim otherwise.
+    /// </summary>
+    private void ShowTorso(Attack? attack, bool throws, float delta)
+    {
+        var arms = TrooperPose.Arms(_arms, attack, throws, delta);
+        _arms = arms.State;
+        _torso.ShowAnimation(TrooperAnimations.Torso(_arms.Action, Aim, Movement.IsCrouching), arms.Starts);
     }
 
     /// <summary>Whether the floor under the body is a one-way platform, from the collisions of its last move.</summary>
@@ -343,8 +366,6 @@ public partial class Player : CharacterBody2D
         _crouchingShape.Disabled = !crouching;
         _standingHurtShape.Disabled = crouching;
         _crouchingHurtShape.Disabled = !crouching;
-        _standingLook.Visible = !crouching;
-        _crouchingLook.Visible = crouching;
     }
 
     /// <summary>
@@ -359,16 +380,21 @@ public partial class Player : CharacterBody2D
         SetStance(crouching);
         _trigger = default;
         _grenadeThrow = default;
-        _slashTimeLeft = 0;
+        _arms = default;
     }
 
     /// <summary>
-    /// Shows the body alive, blinking while invulnerable, or lying dead. The enemies' attacks go through it while they
-    /// can't hurt it.
+    /// Shows the body alive, blinking while invulnerable, or falling dead from the moment it dies. The enemies' attacks
+    /// go through it while they can't hurt it.
     /// </summary>
     private void ShowLife()
     {
         _look.Visible = !Life.IsDead && !Life.BlinksOff;
+        if (Life.IsDead && !_deadLook.Visible)
+        {
+            _deadLook.ShowAnimation(TrooperAnimations.Die, restart: true);
+        }
+
         _deadLook.Visible = Life.IsDead;
         _deadLook.Scale = _look.Scale;
         if (_hurtbox.GetCollisionLayerValue(PhysicsLayers.PlayerHurtbox) != Life.CanBeHit)

@@ -18,11 +18,11 @@ public partial class BulletPool : Node2D
     public uint TargetLayers { get; set; } = 1u << (PhysicsLayers.EnemyHurtboxes - 1);
 
     /// <summary>
-    /// Tint of the bullets, which tells whose they are: none for the player's, a red one for the enemies'. Set it before
-    /// <see cref="Fill"/>.
+    /// What the bullets look like, which tells whose they are: see <see cref="Bullet.ShotLook"/>. By default, the
+    /// player's pistol shots; an enemy's pool sets its own. Set it before <see cref="Fill"/>.
     /// </summary>
     [Export]
-    public Color ShotTint { get; set; } = Colors.White;
+    public StringName ShotLook { get; set; } = "pistol";
 
     /// <summary>Number of bullets in flight.</summary>
     public int Flying => _bullets.Count(bullet => bullet.IsFlying);
@@ -35,8 +35,7 @@ public partial class BulletPool : Node2D
         {
             var bullet = scene.Instantiate<Bullet>();
             bullet.TargetLayers = TargetLayers;
-            // The bullets are top level: they don't take the pool's modulate.
-            bullet.Modulate = ShotTint;
+            bullet.ShotLook = ShotLook;
             _bullets.Add(bullet);
             AddChild(bullet);
         }

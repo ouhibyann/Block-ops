@@ -1,11 +1,13 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://weapons/Bullet.cs" id="1_bullet"]
+[ext_resource type="SpriteFrames" path="res://art/weapons/bullets.tres" id="2_frames"]
 
 [node name="Bullet" type="Node2D"]
 top_level = true
 script = ExtResource("1_bullet")
 
-[node name="Shot" type="Polygon2D" parent="."]
-color = Color(1, 0.86, 0.35, 1)
-polygon = PackedVector2Array(-2, -1, 2, -1, 2, 1, -2, 1)
+[node name="Shot" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+sprite_frames = ExtResource("2_frames")
+animation = &"pistol"

@@ -1,7 +1,11 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://training/TargetDummy.cs" id="1_dummy"]
 [ext_resource type="Script" path="res://shared/Hurtbox.cs" id="2_hurtbox"]
+[ext_resource type="Texture2D" path="res://art/props/dummy_post.png" id="3_post"]
+[ext_resource type="Texture2D" path="res://art/props/dummy_board.png" id="4_board"]
+[ext_resource type="PackedScene" path="res://shared/BrickBurst.tscn" id="5_brick_burst"]
+[ext_resource type="Texture2D" path="res://art/effects/debris_dummy.png" id="6_debris"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
 size = Vector2(16, 34)
@@ -12,32 +16,22 @@ script = ExtResource("1_dummy")
 [node name="Look" type="Node2D" parent="."]
 unique_name_in_owner = true
 
-[node name="Post" type="Polygon2D" parent="Look"]
-color = Color(0.36, 0.25, 0.13, 1)
-polygon = PackedVector2Array(-2, -16, 2, -16, 2, 0, -2, 0)
+[node name="Post" type="Sprite2D" parent="Look"]
+texture = ExtResource("3_post")
+centered = false
+offset = Vector2(-7, -18)
 
-[node name="Base" type="Polygon2D" parent="Look"]
-color = Color(0.36, 0.25, 0.13, 1)
-polygon = PackedVector2Array(-6, -3, 6, -3, 6, 0, -6, 0)
-
-[node name="Target" type="Node2D" parent="Look"]
+[node name="Target" type="Sprite2D" parent="Look"]
 unique_name_in_owner = true
+texture = ExtResource("4_board")
+centered = false
+offset = Vector2(-9, -36)
 
-[node name="Board" type="Polygon2D" parent="Look/Target"]
-color = Color(0.9, 0.85, 0.72, 1)
-polygon = PackedVector2Array(-8, -34, 8, -34, 8, -16, -8, -16)
-
-[node name="OuterRing" type="Polygon2D" parent="Look/Target"]
-color = Color(0.75, 0.2, 0.15, 1)
-polygon = PackedVector2Array(-6, -32, 6, -32, 6, -18, -6, -18)
-
-[node name="InnerRing" type="Polygon2D" parent="Look/Target"]
-color = Color(0.9, 0.85, 0.72, 1)
-polygon = PackedVector2Array(-4, -30, 4, -30, 4, -20, -4, -20)
-
-[node name="Bullseye" type="Polygon2D" parent="Look/Target"]
-color = Color(0.75, 0.2, 0.15, 1)
-polygon = PackedVector2Array(-2, -27, 2, -27, 2, -23, -2, -23)
+[node name="Bricks" parent="." instance=ExtResource("5_brick_burst")]
+unique_name_in_owner = true
+position = Vector2(0, -26)
+texture = ExtResource("6_debris")
+emission_rect_extents = Vector2(8, 9)
 
 [node name="Hurtbox" type="Area2D" parent="."]
 unique_name_in_owner = true

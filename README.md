@@ -62,17 +62,18 @@ On Linux, in `~/.bashrc` for instance:
 export GODOT_BIN="$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64"
 ```
 
-Then clone, build, test and run the game:
+Then clone, build, test, import the art and run the game:
 
 ```sh
 git clone https://github.com/ouhibyann/Block-ops.git
 cd Block-ops
 dotnet build BlockOps.sln
 dotnet test BlockOps.sln
+"$GODOT_BIN" --headless --path game --import
 "$GODOT_BIN" --path game
 ```
 
-In PowerShell, run the game with `& $env:GODOT_BIN --path game`. To work in the editor, open `game/project.godot` in Godot, then press F5 to play.
+In PowerShell, start the Godot commands with `& $env:GODOT_BIN`, as in `& $env:GODOT_BIN --path game`. The import converts the sprites of `game/art/` for Godot, into `game/.godot/`, which Git ignores: without it, the game can't load them. Run it again whenever the art changes, such as after a pull. To work in the editor, open `game/project.godot` in Godot, which imports the art as it opens, then press F5 to play.
 
 Before opening a pull request, check the formatting, and build with warnings as errors as CI does:
 

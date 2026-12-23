@@ -15,7 +15,7 @@ public class TargetDummyTests
     private const float ShotHeight = 16;
 
     [TestCase]
-    public async Task Hit_OnItsLastHitPoint_BreaksAndLetsShotsPass()
+    public async Task Hit_OnItsLastHitPoint_BreaksIntoBricksAndLetsShotsPass()
     {
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
         var arena = runner.Scene();
@@ -23,9 +23,11 @@ public class TargetDummyTests
         var behind = arena.AddTargetDummy(new Vector2(DummyX + 24, arena.FloorY));
 
         await FireAtDummy(arena);
+        var bursting = dummy.GetNode<CpuParticles2D>("%Bricks").Emitting;
         await FireAtDummy(arena);
 
         AssertBool(dummy.IsBroken).IsTrue();
+        AssertBool(bursting).IsTrue();
         AssertInt(dummy.Hits).IsEqual(1);
         AssertInt(behind.Hits).IsEqual(1);
     }

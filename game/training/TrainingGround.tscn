@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="PackedScene" path="res://player/Player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://training/TargetDummy.tscn" id="2_dummy"]
@@ -8,6 +8,12 @@
 [ext_resource type="Script" path="res://level/Pit.cs" id="6_pit"]
 [ext_resource type="Script" path="res://level/Level.cs" id="7_level"]
 [ext_resource type="PackedScene" path="res://enemies/Rifleman.tscn" id="8_rifleman"]
+[ext_resource type="Texture2D" path="res://art/props/ground.png" id="9_ground"]
+[ext_resource type="Texture2D" path="res://art/props/crate.png" id="10_crate"]
+[ext_resource type="Texture2D" path="res://art/props/plank.png" id="11_plank"]
+[ext_resource type="Texture2D" path="res://art/props/slab.png" id="12_slab"]
+[ext_resource type="Texture2D" path="res://art/props/cable.png" id="13_cable"]
+[ext_resource type="SpriteFrames" path="res://art/props/flag.tres" id="14_flag"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(896, 32)
@@ -37,6 +43,7 @@ size = Vector2(48, 20)
 script = ExtResource("7_level")
 
 [node name="Sky" type="ColorRect" parent="."]
+z_index = -10
 offset_right = 1152.0
 offset_bottom = 216.0
 color = Color(0.4, 0.56, 0.68, 1)
@@ -47,13 +54,11 @@ position = Vector2(448, 200)
 [node name="Shape" type="CollisionShape2D" parent="Ground"]
 shape = SubResource("RectangleShape2D_ground")
 
-[node name="Fill" type="Polygon2D" parent="Ground"]
-color = Color(0.36, 0.33, 0.29, 1)
-polygon = PackedVector2Array(-448, -16, 448, -16, 448, 16, -448, 16)
-
-[node name="Top" type="Polygon2D" parent="Ground"]
-color = Color(0.47, 0.43, 0.35, 1)
-polygon = PackedVector2Array(-448, -16, 448, -16, 448, -13, -448, -13)
+[node name="Look" type="Sprite2D" parent="Ground"]
+texture_repeat = 2
+texture = ExtResource("9_ground")
+region_enabled = true
+region_rect = Rect2(0, 0, 896, 32)
 
 [node name="GroundPastPit" type="StaticBody2D" parent="."]
 position = Vector2(1048, 200)
@@ -61,13 +66,11 @@ position = Vector2(1048, 200)
 [node name="Shape" type="CollisionShape2D" parent="GroundPastPit"]
 shape = SubResource("RectangleShape2D_ground_past_pit")
 
-[node name="Fill" type="Polygon2D" parent="GroundPastPit"]
-color = Color(0.36, 0.33, 0.29, 1)
-polygon = PackedVector2Array(-104, -16, 104, -16, 104, 16, -104, 16)
-
-[node name="Top" type="Polygon2D" parent="GroundPastPit"]
-color = Color(0.47, 0.43, 0.35, 1)
-polygon = PackedVector2Array(-104, -16, 104, -16, 104, -13, -104, -13)
+[node name="Look" type="Sprite2D" parent="GroundPastPit"]
+texture_repeat = 2
+texture = ExtResource("9_ground")
+region_enabled = true
+region_rect = Rect2(0, 0, 208, 32)
 
 [node name="Crates" type="StaticBody2D" parent="."]
 position = Vector2(96, 168)
@@ -75,25 +78,8 @@ position = Vector2(96, 168)
 [node name="Shape" type="CollisionShape2D" parent="Crates"]
 shape = SubResource("RectangleShape2D_crates")
 
-[node name="Frame" type="Polygon2D" parent="Crates"]
-color = Color(0.36, 0.25, 0.13, 1)
-polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
-
-[node name="TopLeft" type="Polygon2D" parent="Crates"]
-color = Color(0.56, 0.41, 0.23, 1)
-polygon = PackedVector2Array(-14, -14, -2, -14, -2, -2, -14, -2)
-
-[node name="TopRight" type="Polygon2D" parent="Crates"]
-color = Color(0.56, 0.41, 0.23, 1)
-polygon = PackedVector2Array(2, -14, 14, -14, 14, -2, 2, -2)
-
-[node name="BottomLeft" type="Polygon2D" parent="Crates"]
-color = Color(0.56, 0.41, 0.23, 1)
-polygon = PackedVector2Array(-14, 2, -2, 2, -2, 14, -14, 14)
-
-[node name="BottomRight" type="Polygon2D" parent="Crates"]
-color = Color(0.56, 0.41, 0.23, 1)
-polygon = PackedVector2Array(2, 2, 14, 2, 14, 14, 2, 14)
+[node name="Look" type="Sprite2D" parent="Crates"]
+texture = ExtResource("10_crate")
 
 [node name="LowPlatform" type="StaticBody2D" parent="."]
 position = Vector2(192, 140)
@@ -103,13 +89,11 @@ collision_layer = 2
 shape = SubResource("RectangleShape2D_low_platform")
 one_way_collision = true
 
-[node name="Plank" type="Polygon2D" parent="LowPlatform"]
-color = Color(0.5, 0.36, 0.22, 1)
-polygon = PackedVector2Array(-48, -4, 48, -4, 48, 4, -48, 4)
-
-[node name="Top" type="Polygon2D" parent="LowPlatform"]
-color = Color(0.64, 0.48, 0.3, 1)
-polygon = PackedVector2Array(-48, -4, 48, -4, 48, -2, -48, -2)
+[node name="Look" type="Sprite2D" parent="LowPlatform"]
+texture_repeat = 2
+texture = ExtResource("11_plank")
+region_enabled = true
+region_rect = Rect2(0, 0, 96, 8)
 
 [node name="HighPlatform" type="StaticBody2D" parent="."]
 position = Vector2(248, 92)
@@ -119,13 +103,11 @@ collision_layer = 2
 shape = SubResource("RectangleShape2D_high_platform")
 one_way_collision = true
 
-[node name="Plank" type="Polygon2D" parent="HighPlatform"]
-color = Color(0.5, 0.36, 0.22, 1)
-polygon = PackedVector2Array(-40, -4, 40, -4, 40, 4, -40, 4)
-
-[node name="Top" type="Polygon2D" parent="HighPlatform"]
-color = Color(0.64, 0.48, 0.3, 1)
-polygon = PackedVector2Array(-40, -4, 40, -4, 40, -2, -40, -2)
+[node name="Look" type="Sprite2D" parent="HighPlatform"]
+texture_repeat = 2
+texture = ExtResource("11_plank")
+region_enabled = true
+region_rect = Rect2(0, 0, 80, 8)
 
 [node name="LowCeiling" type="StaticBody2D" parent="."]
 position = Vector2(336, 156)
@@ -133,21 +115,24 @@ position = Vector2(336, 156)
 [node name="Shape" type="CollisionShape2D" parent="LowCeiling"]
 shape = SubResource("RectangleShape2D_low_ceiling")
 
-[node name="LeftCable" type="Polygon2D" parent="LowCeiling"]
-color = Color(0.2, 0.2, 0.22, 1)
-polygon = PackedVector2Array(-29, -156, -27, -156, -27, -8, -29, -8)
+[node name="LeftCable" type="Sprite2D" parent="LowCeiling"]
+texture_repeat = 2
+position = Vector2(-29, -156)
+texture = ExtResource("13_cable")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 2, 148)
 
-[node name="RightCable" type="Polygon2D" parent="LowCeiling"]
-color = Color(0.2, 0.2, 0.22, 1)
-polygon = PackedVector2Array(27, -156, 29, -156, 29, -8, 27, -8)
+[node name="RightCable" type="Sprite2D" parent="LowCeiling"]
+texture_repeat = 2
+position = Vector2(27, -156)
+texture = ExtResource("13_cable")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 2, 148)
 
-[node name="Slab" type="Polygon2D" parent="LowCeiling"]
-color = Color(0.45, 0.45, 0.47, 1)
-polygon = PackedVector2Array(-32, -8, 32, -8, 32, 8, -32, 8)
-
-[node name="Underside" type="Polygon2D" parent="LowCeiling"]
-color = Color(0.32, 0.32, 0.34, 1)
-polygon = PackedVector2Array(-32, 5, 32, 5, 32, 8, -32, 8)
+[node name="Slab" type="Sprite2D" parent="LowCeiling"]
+texture = ExtResource("12_slab")
 
 [node name="CoverCrates" type="StaticBody2D" parent="."]
 position = Vector2(560, 168)
@@ -155,25 +140,8 @@ position = Vector2(560, 168)
 [node name="Shape" type="CollisionShape2D" parent="CoverCrates"]
 shape = SubResource("RectangleShape2D_crates")
 
-[node name="Frame" type="Polygon2D" parent="CoverCrates"]
-color = Color(0.36, 0.25, 0.13, 1)
-polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
-
-[node name="TopLeft" type="Polygon2D" parent="CoverCrates"]
-color = Color(0.56, 0.41, 0.23, 1)
-polygon = PackedVector2Array(-14, -14, -2, -14, -2, -2, -14, -2)
-
-[node name="TopRight" type="Polygon2D" parent="CoverCrates"]
-color = Color(0.56, 0.41, 0.23, 1)
-polygon = PackedVector2Array(2, -14, 14, -14, 14, -2, 2, -2)
-
-[node name="BottomLeft" type="Polygon2D" parent="CoverCrates"]
-color = Color(0.56, 0.41, 0.23, 1)
-polygon = PackedVector2Array(-14, 2, -2, 2, -2, 14, -14, 14)
-
-[node name="BottomRight" type="Polygon2D" parent="CoverCrates"]
-color = Color(0.56, 0.41, 0.23, 1)
-polygon = PackedVector2Array(2, 2, 14, 2, 14, 14, 2, 14)
+[node name="Look" type="Sprite2D" parent="CoverCrates"]
+texture = ExtResource("10_crate")
 
 [node name="LockZone" type="Node2D" parent="."]
 position = Vector2(384, 0)
@@ -198,13 +166,12 @@ script = ExtResource("5_checkpoint")
 position = Vector2(0, -92)
 shape = SubResource("RectangleShape2D_checkpoint")
 
-[node name="Pole" type="Polygon2D" parent="Checkpoint"]
-color = Color(0.55, 0.55, 0.58, 1)
-polygon = PackedVector2Array(-1, -40, 1, -40, 1, 0, -1, 0)
-
-[node name="Flag" type="Polygon2D" parent="Checkpoint"]
-color = Color(0.85, 0.25, 0.2, 1)
-polygon = PackedVector2Array(1, -40, 15, -35, 1, -30)
+[node name="Flag" type="AnimatedSprite2D" parent="Checkpoint"]
+sprite_frames = ExtResource("14_flag")
+animation = &"wave"
+autoplay = "wave"
+centered = false
+offset = Vector2(-3, -44)
 
 [node name="Pit" type="Area2D" parent="."]
 position = Vector2(920, 206)
