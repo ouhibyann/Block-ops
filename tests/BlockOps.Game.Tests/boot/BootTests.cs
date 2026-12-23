@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
@@ -22,13 +23,24 @@ public class BootTests
     [TestCase(Timeout = 2000)]
     public async Task PressJump_OpensTheStartScene()
     {
+        await AssertPressOpensTheStartScene(runner => runner.SimulateActionPress(InputActions.Jump));
+    }
+
+    [TestCase(Timeout = 2000)]
+    public async Task PressSpace_OpensTheStartScene()
+    {
+        await AssertPressOpensTheStartScene(runner => runner.SimulateKeyPress(Key.Space));
+    }
+
+    private static async Task AssertPressOpensTheStartScene(Action<ISceneRunner> press)
+    {
         using var runner = ISceneRunner.Load<Boot>(Boot.ScenePath, autoFree: true);
         var tree = runner.Scene().GetTree();
         // The runner shows the scene in its own viewport, so the change has no current scene to replace.
         AssertObject(tree.CurrentScene).IsNull();
         var sceneChanged = tree.ToSignal(tree, SceneTree.SignalName.SceneChanged);
 
-        runner.SimulateActionPress(InputActions.Jump);
+        press(runner);
         await sceneChanged;
 
         try

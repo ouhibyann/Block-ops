@@ -25,13 +25,14 @@ Design goals:
 | Move | ← → or A D | Left stick or D-pad |
 | Aim up | ↑ or W | Up |
 | Crouch, or aim down while airborne | ↓ or S | Down |
-| Jump | Z or K | Bottom face button (A, Cross) |
+| Jump | Space, Z or K | Bottom face button (A, Cross) |
 | Shoot, or knife at close range | X or J | Left face button (X, Square) |
 | Grenade | C or L | Right face button (B, Circle) |
 | Special: leave the tank | V or I | Top face button (Y, Triangle) |
 | Pause | Esc or P | Start |
 
-- The keyboard has two layouts: the arrows with Z X C V, or W A S D with K J L I.
+- The keyboard has two layouts: the arrows with Z X C V, or W A S D with K J L I. Space jumps in both.
+- Keys go by their place on the keyboard, whatever its layout: on an AZERTY keyboard, W A S D are Z Q S D, and Z is W.
 - Down + jump drops through a one-way platform.
 - The bindings can be changed in the options.
 

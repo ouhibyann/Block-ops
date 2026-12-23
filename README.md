@@ -7,7 +7,7 @@ A brick-built 2D run-and-gun. Fight through a harbor held by brick troopers, run
 
 Single player, for Windows and Linux. Made with Godot 4.7 and C#.
 
-**Status:** early development. The current build opens a start screen: press jump to run, jump, crouch, and shoot, knife or throw grenades along a short scrolling training course, at targets, then at Riflemen who shoot back. A HUD shows your lives, ammo, grenades, time and score. It has sound effects, but no music yet. The game grows milestone by milestone: see the [milestones](https://github.com/ouhibyann/Block-ops/milestones).
+**Status:** early development. The current build opens a start screen: press Space, then run, jump, crouch, and shoot, knife or throw grenades along a short scrolling training course, at targets, then at Riflemen who shoot back. A HUD shows your lives, ammo, grenades, time and score. It has sound effects, but no music yet. The game grows milestone by milestone: see the [milestones](https://github.com/ouhibyann/Block-ops/milestones).
 
 ## How to play
 
@@ -18,12 +18,13 @@ The controls and rules of the game as designed. The [game design document](docs/
 | Move | ← → or A D | Left stick or D-pad |
 | Aim up | ↑ or W | Up |
 | Crouch, or aim down while airborne | ↓ or S | Down |
-| Jump | Z or K | A / Cross |
+| Jump | Space, Z or K | A / Cross |
 | Shoot, or knife at close range | X or J | X / Square |
 | Grenade | C or L | B / Circle |
 | Leave the tank | V or I | Y / Triangle |
 | Pause | Esc or P | Start |
 
+- Keys go by their place on the keyboard, whatever its layout: on an AZERTY keyboard, W A S D are Z Q S D, and Z is W.
 - One hit kills you, except inside the tank. You start with 3 lives.
 - Heavy weapons have limited ammo: the heavy machine gun (H), the shotgun (S), the flamethrower (F) and the rocket launcher (R). When one runs dry, you're back to the pistol.
 - Break the cages: each freed animal drops a weapon, ammo, points or food.
