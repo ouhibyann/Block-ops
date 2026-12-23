@@ -5,9 +5,9 @@ using Godot;
 namespace BlockOps.Game;
 
 /// <summary>
-/// Training target. It counts the hits it takes and flashes on each. With <see cref="MaxHealth"/> set, the hits wear
-/// it down: once broken, its target bursts into bricks and is gone, and attacks pass it by, until it stands back up,
-/// whole again, <see cref="StandUpDelay"/> seconds later. Without, nothing breaks it.
+/// Training target. It counts the hits it takes, and flashes and knocks on each. With <see cref="MaxHealth"/> set, the
+/// hits wear it down: once broken, its target bursts into bricks and is gone, and attacks pass it by, until it stands
+/// back up, whole again, <see cref="StandUpDelay"/> seconds later. Without, nothing breaks it.
 /// </summary>
 public partial class TargetDummy : Node2D
 {
@@ -20,7 +20,8 @@ public partial class TargetDummy : Node2D
 
     private Node2D _look = null!;
     private Node2D _target = null!;
-    private CpuParticles2D _bricks = null!;
+    private BrickBurst _bricks = null!;
+    private AudioStreamPlayer2D _hitSound = null!;
     private CollisionShape2D _hurtboxShape = null!;
     private Health? _health;
     private Tween? _flash;
@@ -42,7 +43,8 @@ public partial class TargetDummy : Node2D
     {
         _look = GetNode<Node2D>("%Look");
         _target = GetNode<Node2D>("%Target");
-        _bricks = GetNode<CpuParticles2D>("%Bricks");
+        _bricks = GetNode<BrickBurst>("%Bricks");
+        _hitSound = GetNode<AudioStreamPlayer2D>("%HitSound");
         var hurtbox = GetNode<Hurtbox>("%Hurtbox");
         _hurtboxShape = hurtbox.GetNode<CollisionShape2D>("Shape");
         hurtbox.HitTaken += OnHit;
@@ -66,6 +68,7 @@ public partial class TargetDummy : Node2D
         _look.Modulate = new Color(10, 10, 10);
         _flash = CreateTween();
         _flash.TweenProperty(_look, "modulate", Colors.White, FlashTime);
+        _hitSound.Play();
         if (_health?.TakeHit(hit.Damage) == HitOutcome.Killed)
         {
             Break();
@@ -76,7 +79,7 @@ public partial class TargetDummy : Node2D
     {
         // Attacks find hurtboxes with physics queries, which a disabled shape leaves at once.
         _target.Visible = false;
-        _bricks.Restart();
+        _bricks.Burst();
         _hurtboxShape.Disabled = true;
         var standUp = CreateTween().SetProcessMode(Tween.TweenProcessMode.Physics);
         standUp.TweenInterval(StandUpDelay);

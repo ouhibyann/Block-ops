@@ -55,6 +55,12 @@ public static class WeaponTuning
     /// <summary>A grenade that would bounce back slower than this rests against the surface instead.</summary>
     public const float GrenadeRestSpeed = 30f;
 
+    /// <summary>
+    /// Slowest speed into a surface at which a grenade knocks against it, with a sound. A grenade resting on the floor,
+    /// which its gravity pulls into the floor at every frame, stays quiet.
+    /// </summary>
+    public const float GrenadeKnockSpeed = 40f;
+
     /// <summary>Time from the throw to the explosion, unless the grenade touches an enemy before.</summary>
     public const float GrenadeFuseTime = 1f;
 

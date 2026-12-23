@@ -31,6 +31,12 @@ window/stretch/scale_mode="integer"
 project/assembly_name="BlockOps.Game"
 project/solution_directory=".."
 
+[importer_defaults]
+
+wav={
+"compress/mode": 0
+}
+
 [input]
 
 move_left={

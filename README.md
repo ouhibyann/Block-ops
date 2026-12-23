@@ -7,7 +7,7 @@ A brick-built 2D run-and-gun. Fight through a harbor held by brick troopers, run
 
 Single player, for Windows and Linux. Made with Godot 4.7 and C#.
 
-**Status:** early development. The current build opens a start screen: press jump to run, jump, crouch, and shoot, knife or throw grenades along a short scrolling training course, at targets, then at Riflemen who shoot back. The game grows milestone by milestone: see the [milestones](https://github.com/ouhibyann/Block-ops/milestones).
+**Status:** early development. The current build opens a start screen: press jump to run, jump, crouch, and shoot, knife or throw grenades along a short scrolling training course, at targets, then at Riflemen who shoot back. It has sound effects, but no music yet. The game grows milestone by milestone: see the [milestones](https://github.com/ouhibyann/Block-ops/milestones).
 
 ## How to play
 
@@ -62,7 +62,7 @@ On Linux, in `~/.bashrc` for instance:
 export GODOT_BIN="$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64"
 ```
 
-Then clone, build, test, import the art and run the game:
+Then clone, build, test, import the art and the sounds, and run the game:
 
 ```sh
 git clone https://github.com/ouhibyann/Block-ops.git
@@ -73,7 +73,7 @@ dotnet test BlockOps.sln
 "$GODOT_BIN" --path game
 ```
 
-In PowerShell, start the Godot commands with `& $env:GODOT_BIN`, as in `& $env:GODOT_BIN --path game`. The import converts the sprites of `game/art/` for Godot, into `game/.godot/`, which Git ignores: without it, the game can't load them. Run it again whenever the art changes, such as after a pull. To work in the editor, open `game/project.godot` in Godot, which imports the art as it opens, then press F5 to play.
+In PowerShell, start the Godot commands with `& $env:GODOT_BIN`, as in `& $env:GODOT_BIN --path game`. The import converts the sprites of `game/art/` and the sounds of `game/sounds/` for Godot, into `game/.godot/`, which Git ignores: without it, the game can't load them. Run it again whenever the art or the sounds change, such as after a pull. To work in the editor, open `game/project.godot` in Godot, which imports them as it opens, then press F5 to play.
 
 Before opening a pull request, check the formatting, and build with warnings as errors as CI does:
 

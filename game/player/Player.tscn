@@ -1,10 +1,17 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://player/Player.cs" id="1_player"]
 [ext_resource type="Script" path="res://weapons/BulletPool.cs" id="2_bullet_pool"]
 [ext_resource type="Script" path="res://shared/Hurtbox.cs" id="3_hurtbox"]
 [ext_resource type="SpriteFrames" path="res://art/trooper/trooper.tres" id="4_trooper"]
 [ext_resource type="PackedScene" path="res://weapons/MuzzleFlash.tscn" id="5_muzzle_flash"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/pistol_shot.wav" id="6_pistol_shot"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/knife_slash.wav" id="7_knife_slash"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/grenade_throw.wav" id="8_grenade_throw"]
+[ext_resource type="AudioStream" path="res://sounds/trooper/jump.wav" id="9_jump"]
+[ext_resource type="AudioStream" path="res://sounds/trooper/land.wav" id="10_land"]
+[ext_resource type="AudioStream" path="res://sounds/trooper/death.wav" id="11_death"]
+[ext_resource type="AudioStream" path="res://sounds/trooper/respawn.wav" id="12_respawn"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_standing"]
 size = Vector2(12, 30)
@@ -112,3 +119,41 @@ script = ExtResource("2_bullet_pool")
 
 [node name="ThrownGrenades" type="Node2D" parent="."]
 unique_name_in_owner = true
+
+[node name="Sounds" type="Node2D" parent="."]
+
+[node name="ShotSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("6_pistol_shot")
+max_polyphony = 2
+bus = &"SFX"
+
+[node name="SlashSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("7_knife_slash")
+bus = &"SFX"
+
+[node name="ThrowSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("8_grenade_throw")
+bus = &"SFX"
+
+[node name="JumpSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("9_jump")
+bus = &"SFX"
+
+[node name="LandSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("10_land")
+bus = &"SFX"
+
+[node name="DeathSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("11_death")
+bus = &"SFX"
+
+[node name="RespawnSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("12_respawn")
+bus = &"SFX"

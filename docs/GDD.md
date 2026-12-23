@@ -256,9 +256,10 @@ The game saves the best medals and scores, career points, challenge progress, un
 - Brick-built pixel art: studded bricks and plates for the ground, props and vehicles, and everything breaks into bricks.
 - Our own chunky, square-headed brick troopers.
 - 384×216 base resolution, scaled by whole numbers (×5 for 1080p), 16×16 tiles, characters of about 24×32 pixels, and a 32-colour palette with glossy stud highlights.
-- Each feature ships with its art. A generator draws every sprite from code, with one palette, so the style stays consistent, and a change of style redraws everything at once.
+- Each feature ships with its art and its sounds. A generator draws every sprite from code, with one palette, and synthesises every sound effect, so the style stays consistent, and a change of style remakes everything at once.
 - Game feel: a short hit-stop on kills, screen shake on explosions (it can be turned off), brick debris, muzzle and damage flashes.
 - Sound effects for each weapon, explosions, pickups, cages, animals and menus, and music for the title, the mission, the boss and the tally. Master, music and effects volumes are set separately.
+- The sound effects are those of the old arcade and console sound chips: square, saw and triangle waves and noise, sliding in pitch, short and punchy. Each one tells what happened, from where it happened on the screen: a crack for each shot, a whoosh for the knife, a boom for each explosion, a double blip when an enemy spots you, a cry as an enemy falls, a clatter as a body breaks into bricks, a chime as you reach a checkpoint, two beeps as GO comes up. The explosions are the loudest, then the prompts and the deaths, and the sounds heard all the time, the shots, the steps and the hits, are the quietest.
 
 Rules for every asset, detailed in the art guide:
 

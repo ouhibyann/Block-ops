@@ -10,4 +10,7 @@ public readonly record struct RiflemanOrders
 
     /// <summary>It fires a shot straight ahead, from its rifle.</summary>
     public bool Fires { get; init; }
+
+    /// <summary>It spots the player during this frame, on patrol, and shows the alert.</summary>
+    public bool Spots { get; init; }
 }

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://training/TargetDummy.cs" id="1_dummy"]
 [ext_resource type="Script" path="res://shared/Hurtbox.cs" id="2_hurtbox"]
@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://art/props/dummy_board.png" id="4_board"]
 [ext_resource type="PackedScene" path="res://shared/BrickBurst.tscn" id="5_brick_burst"]
 [ext_resource type="Texture2D" path="res://art/effects/debris_dummy.png" id="6_debris"]
+[ext_resource type="AudioStream" path="res://sounds/level/dummy_hit.wav" id="7_hit"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
 size = Vector2(16, 34)
@@ -43,3 +44,8 @@ script = ExtResource("2_hurtbox")
 
 [node name="Shape" type="CollisionShape2D" parent="Hurtbox"]
 shape = SubResource("RectangleShape2D_hurtbox")
+
+[node name="HitSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("7_hit")
+bus = &"SFX"

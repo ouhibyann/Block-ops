@@ -96,6 +96,21 @@ public class PlayerMovementTests
         Assert.That(step.Velocity.Y, Is.GreaterThan(-MovementTuning.JumpSpeed));
     }
 
+    [Test]
+    public void Step_TakeOff_ReportsTheJumpOnThatFrameOnly()
+    {
+        var takeOff = PlayerMovement.Step(default, PressJump, OnTheFloor, Frame);
+
+        var rising = InTheAir with { Velocity = takeOff.Velocity };
+        var step = PlayerMovement.Step(takeOff.State, PressJump with { JumpPressed = false }, rising, Frame);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(takeOff.Jumps, Is.True);
+            Assert.That(step.Jumps, Is.False);
+        }
+    }
+
     [TestCase(5, true)]
     [TestCase(8, false)]
     public void Step_PressJumpAfterWalkingOffALedge_JumpsOnlyWithinTheCoyoteTime(int framesInTheAir, bool jumps)
@@ -228,6 +243,7 @@ public class PlayerMovementTests
         {
             Assert.That(step.State.IsDroppingThrough, Is.True);
             Assert.That(GoesUp(step), Is.False);
+            Assert.That(step.Jumps, Is.False);
         }
     }
 

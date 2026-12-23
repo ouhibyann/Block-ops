@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://enemies/Rifleman.cs" id="1_rifleman"]
 [ext_resource type="Script" path="res://weapons/BulletPool.cs" id="2_bullet_pool"]
@@ -8,6 +8,9 @@
 [ext_resource type="PackedScene" path="res://weapons/MuzzleFlash.tscn" id="6_muzzle_flash"]
 [ext_resource type="PackedScene" path="res://shared/BrickBurst.tscn" id="7_brick_burst"]
 [ext_resource type="Texture2D" path="res://art/effects/debris_rifleman.png" id="8_debris"]
+[ext_resource type="AudioStream" path="res://sounds/enemies/rifleman_alert.wav" id="9_alert_sound"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/rifle_shot.wav" id="10_rifle_shot"]
+[ext_resource type="AudioStream" path="res://sounds/enemies/rifleman_death.wav" id="11_death"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(12, 30)
@@ -76,3 +79,20 @@ unique_name_in_owner = true
 script = ExtResource("2_bullet_pool")
 TargetLayers = 16
 ShotLook = &"rifle"
+
+[node name="Sounds" type="Node2D" parent="."]
+
+[node name="AlertSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("9_alert_sound")
+bus = &"SFX"
+
+[node name="ShotSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("10_rifle_shot")
+bus = &"SFX"
+
+[node name="DeathSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("11_death")
+bus = &"SFX"

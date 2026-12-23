@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://level/LevelCamera.cs" id="1_camera"]
+[ext_resource type="AudioStream" path="res://sounds/level/go.wav" id="2_go"]
 
 [node name="LevelCamera" type="Camera2D"]
 process_physics_priority = 1
@@ -32,3 +33,8 @@ polygon = PackedVector2Array(-1, -4, 7, -4, 7, -11, 18, 0, 7, 11, 7, 4, -1, 4)
 position = Vector2(30, 12)
 color = Color(1, 0.84, 0.2, 1)
 polygon = PackedVector2Array(0, -3, 8, -3, 8, -8, 16, 0, 8, 8, 8, 3, 0, 3)
+
+[node name="GoSound" type="AudioStreamPlayer" parent="Prompt"]
+unique_name_in_owner = true
+stream = ExtResource("2_go")
+bus = &"SFX"

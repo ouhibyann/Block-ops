@@ -87,8 +87,19 @@ public class RiflemanBrainTests
         {
             Assert.That(brain.Phase, Is.EqualTo(RiflemanPhase.Alert));
             Assert.That(brain.Facing, Is.EqualTo(expected));
-            Assert.That(orders, Is.EqualTo(default(RiflemanOrders)));
+            Assert.That(orders, Is.EqualTo(new RiflemanOrders { Spots = true }));
         }
+    }
+
+    [Test]
+    public void Step_PlayerStaysInSight_SpotsHimOnlyOnce()
+    {
+        var brain = new RiflemanBrain(Post, Range, Facing.Right);
+        var frames = AlertFrames + (2 * AimFrames) + (2 * CooldownFrames);
+
+        var spots = FramesWhen(brain, At(Post, playerX: Post - 50), frames, orders => orders.Spots);
+
+        Assert.That(spots, Is.EqualTo(new[] { 1 }));
     }
 
     [TestCase(Facing.Right)]
@@ -295,18 +306,26 @@ public class RiflemanBrainTests
     /// Steps <paramref name="brain"/> for <paramref name="frames"/> frames with <paramref name="senses"/>, and returns
     /// the frames on which it fires, counted from 1.
     /// </summary>
-    private static List<int> FiringFrames(RiflemanBrain brain, RiflemanSenses senses, int frames)
+    private static List<int> FiringFrames(RiflemanBrain brain, RiflemanSenses senses, int frames) =>
+        FramesWhen(brain, senses, frames, orders => orders.Fires);
+
+    /// <summary>
+    /// Steps <paramref name="brain"/> for <paramref name="frames"/> frames with <paramref name="senses"/>, and returns
+    /// the frames on which its orders match <paramref name="match"/>, counted from 1.
+    /// </summary>
+    private static List<int> FramesWhen(
+        RiflemanBrain brain, RiflemanSenses senses, int frames, Func<RiflemanOrders, bool> match)
     {
-        var shots = new List<int>();
+        var matches = new List<int>();
         for (var frame = 1; frame <= frames; frame++)
         {
-            if (brain.Step(senses, Frame).Fires)
+            if (match(brain.Step(senses, Frame)))
             {
-                shots.Add(frame);
+                matches.Add(frame);
             }
         }
 
-        return shots;
+        return matches;
     }
 
     private static int Frames(float seconds) => (int)MathF.Round(seconds / Frame);

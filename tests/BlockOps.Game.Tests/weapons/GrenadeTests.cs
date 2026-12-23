@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using BlockOps.Core.Events;
@@ -116,6 +117,51 @@ public class GrenadeTests
 
         AssertInt(within.Hits).IsEqual(1);
         AssertInt(beyond.Hits).IsEqual(0);
+    }
+
+    [TestCase]
+    public async Task Drop_OntoTheFloor_KnocksOnlyWhenItHitsItHard()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+
+        // From 20 pixels up, it hits the floor at about 160 pixels a second and bounces, then at about 60 and stops:
+        // both hard enough to knock. At rest, it falls onto the floor again each step, far too softly.
+        var grenade = Throw(arena, new Vector2(200, arena.FloorY - GrenadeRadius - 20), Vector2.Zero);
+        var knocks = SoundLog.Add(arena, grenade.GetNode("%BounceSound"), () => grenade.Velocity.Y switch
+        {
+            > 0 => "falling",
+            < 0 => "rising",
+            _ => "at rest",
+        });
+        await PhysicsFrames.Wait(FuseFrames - 5);
+
+        AssertArray(knocks.Plays).ContainsExactly("falling -> rising", "falling -> at rest");
+    }
+
+    [TestCase]
+    public async Task Explode_OnOpenGround_BoomsAndFreesItselfOnceTheBoomHasDiedAway()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var grenade = Throw(arena, new Vector2(200, arena.FloorY - GrenadeRadius), Vector2.Zero);
+        var explosion = grenade.GetNode<AnimatedSprite2D>("%Blast");
+        var boom = grenade.GetNode<AudioStreamPlayer2D>("%BlastSound");
+        var booms = SoundLog.Add(arena, boom, () => grenade.HasExploded ? "exploded" : "lit");
+        var boomFrames = (int)Math.Ceiling(boom.Stream.GetLength() * Engine.PhysicsTicksPerSecond);
+
+        var exploded = await PhysicsFrames.WaitUntil(() => grenade.HasExploded, FuseFrames + 5);
+        // The explosion shows for less time than the boom lasts.
+        var shown = await PhysicsFrames.WaitUntil(
+            () => !GodotObject.IsInstanceValid(grenade) || !explosion.IsPlaying(), boomFrames);
+        var keptForTheBoom = GodotObject.IsInstanceValid(grenade) && !grenade.IsQueuedForDeletion() && boom.Playing;
+        var freed = await PhysicsFrames.WaitUntil(() => !GodotObject.IsInstanceValid(grenade), boomFrames);
+
+        AssertBool(exploded).IsTrue();
+        AssertArray(booms.Plays).ContainsExactly("lit -> exploded");
+        AssertBool(shown).IsTrue();
+        AssertBool(keptForTheBoom).IsTrue();
+        AssertBool(freed).IsTrue();
     }
 
     /// <summary>Throws a grenade from <paramref name="origin"/> at <paramref name="velocity"/>.</summary>

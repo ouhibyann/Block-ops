@@ -10,10 +10,11 @@ namespace BlockOps.Game;
 /// <summary>
 /// The basic foot soldier, and the base for every standard enemy. Each physics frame it tells its
 /// <see cref="RiflemanBrain"/> what it perceives, then walks and fires as ordered: one shot straight ahead, at chest
-/// height, from the muzzle of its raised rifle, which flashes. Its look shows what it does: walking or standing on
-/// patrol, flinching with a "!" over its head once it spots the player, then raising its rifle to aim, and firing.
-/// The player's attacks hit its <see cref="Hurtbox"/>, and any hit kills it, which scores its points: the body falls
-/// dead and lies for <see cref="CorpseTime"/>, then breaks up into bricks, and vanishes once its shots have landed.
+/// height, from the muzzle of its raised rifle, which flashes and cracks. Its look shows what it does: walking or
+/// standing on patrol, flinching with a "!" and two blips once it spots the player, then raising its rifle to aim, and
+/// firing. The player's attacks hit its <see cref="Hurtbox"/>, and any hit kills it, which scores its points: the body
+/// falls dead with a cry and lies for <see cref="CorpseTime"/>, then breaks up into bricks, and vanishes once its shots
+/// have landed.
 /// </summary>
 public partial class Rifleman : CharacterBody2D, IEnemy
 {
@@ -30,9 +31,12 @@ public partial class Rifleman : CharacterBody2D, IEnemy
     private MuzzleFlash _muzzleFlash = null!;
     private Node2D _alertMark = null!;
     private AnimatedSprite2D _deadLook = null!;
-    private CpuParticles2D _bricks = null!;
+    private BrickBurst _bricks = null!;
     private CollisionShape2D _hurtShape = null!;
     private BulletPool _bullets = null!;
+    private AudioStreamPlayer2D _alertSound = null!;
+    private AudioStreamPlayer2D _shotSound = null!;
+    private AudioStreamPlayer2D _deathSound = null!;
     private EnemyLife _life = null!;
     private RiflemanBrain _brain = null!;
     private RiflemanOrders _orders;
@@ -72,10 +76,13 @@ public partial class Rifleman : CharacterBody2D, IEnemy
         _muzzleFlash = GetNode<MuzzleFlash>("%MuzzleFlash");
         _alertMark = GetNode<Node2D>("%AlertMark");
         _deadLook = GetNode<AnimatedSprite2D>("%DeadLook");
-        _bricks = GetNode<CpuParticles2D>("%Bricks");
+        _bricks = GetNode<BrickBurst>("%Bricks");
         _hurtShape = GetNode<CollisionShape2D>("%HurtShape");
         _bullets = GetNode<BulletPool>("%Bullets");
         _bullets.Fill(Rifle.MaxShotsOnScreen);
+        _alertSound = GetNode<AudioStreamPlayer2D>("%AlertSound");
+        _shotSound = GetNode<AudioStreamPlayer2D>("%ShotSound");
+        _deathSound = GetNode<AudioStreamPlayer2D>("%DeathSound");
         _life = new EnemyLife(RiflemanTuning.MaxHealth, RiflemanTuning.Points, Level.EventsOf(this));
         _brain = new RiflemanBrain(GlobalPosition.X, PatrolRange, FacesRight ? Facing.Right : Facing.Left);
         GetNode<Hurtbox>("%Hurtbox").HitTaken += OnHit;
@@ -94,11 +101,17 @@ public partial class Rifleman : CharacterBody2D, IEnemy
         }
 
         ShowPhase();
+        if (_orders.Spots)
+        {
+            _alertSound.Play();
+        }
+
         if (_orders.Fires)
         {
             _bullets.Fire(_muzzle.GlobalPosition, new Vector2(FacingSign, 0), Rifle);
             // The flash turns with the look, which faces the Rifleman's way.
             _muzzleFlash.Flash(_muzzle, 0);
+            _shotSound.Play();
         }
     }
 
@@ -128,6 +141,7 @@ public partial class Rifleman : CharacterBody2D, IEnemy
         _hurtShape.Disabled = true;
         _corpseTimeLeft = CorpseTime;
         _deadLook.ShowAnimation(RiflemanAnimations.Die, restart: true);
+        _deathSound.Play();
         ShowPhase();
         Defeated?.Invoke();
     }
@@ -155,13 +169,13 @@ public partial class Rifleman : CharacterBody2D, IEnemy
 
     /// <summary>
     /// Scatters the bricks of the corpse, which the body hides at once. They burst in the level, where they outlive
-    /// the body, and free themselves once they have all faded out.
+    /// the body with their clatter, and free themselves once they have all faded out.
     /// </summary>
     private void BreakUp()
     {
         _bricks.Reparent(GetParent());
         _bricks.Finished += _bricks.QueueFree;
-        _bricks.Restart();
+        _bricks.Burst();
     }
 
     /// <summary>

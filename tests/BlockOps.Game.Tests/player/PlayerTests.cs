@@ -263,6 +263,77 @@ public class PlayerTests
         AssertInt(player.GetNode("%ThrownGrenades").GetChildCount()).IsEqual(0);
     }
 
+    [TestCase]
+    public async Task PressShoot_Standing_CracksAsItFires()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var player = await SpawnPlayer(arena, StartX);
+        var bullets = player.GetNode<BulletPool>("%Bullets");
+        var cracks = SoundLog.Add(arena, player.GetNode("%ShotSound"), () => bullets.Flying > 0 ? "fired" : "unfired");
+        var swishes = SoundLog.Add(arena, player.GetNode("%SlashSound"));
+
+        runner.SimulateActionPress(InputActions.Shoot);
+        await PhysicsFrames.Wait(10);
+
+        AssertArray(cracks.Plays).ContainsExactly("unfired -> fired");
+        AssertArray(swishes.Plays).IsEmpty();
+    }
+
+    [TestCase]
+    public async Task PressShoot_NextToATarget_SwishesWithoutACrack()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var dummy = AddTargetDummyAhead(arena, gap: 4);
+        var player = await SpawnPlayer(arena, StartX);
+        var swishes = SoundLog.Add(arena, player.GetNode("%SlashSound"), () => dummy.Hits > 0 ? "slashed" : "whole");
+        var cracks = SoundLog.Add(arena, player.GetNode("%ShotSound"));
+
+        runner.SimulateActionPress(InputActions.Shoot);
+        await PhysicsFrames.Wait(10);
+
+        AssertArray(swishes.Plays).ContainsExactly("whole -> slashed");
+        AssertArray(cracks.Plays).IsEmpty();
+    }
+
+    [TestCase]
+    public async Task PressGrenade_Standing_ThrowsItWithAWhoosh()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var player = await SpawnPlayer(arena, StartX);
+        var thrown = player.GetNode("%ThrownGrenades");
+        var whooshes = SoundLog.Add(
+            arena, player.GetNode("%ThrowSound"), () => thrown.GetChildCount() > 0 ? "thrown" : "in hand");
+
+        runner.SimulateActionPress(InputActions.Grenade);
+        await PhysicsFrames.Wait(10);
+
+        AssertArray(whooshes.Plays).ContainsExactly("in hand -> thrown");
+    }
+
+    [TestCase]
+    public async Task PressJump_OnTheFloor_BlipsAsHeLeavesItAndThudsAsHeLands()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        // Logged from his first step: coming to stand where he starts is no landing.
+        var player = arena.AddPlayer(new Vector2(StartX, arena.FloorY));
+        var footing = () => player.IsOnFloor() ? "on the floor" : "in the air";
+        var blips = SoundLog.Add(arena, player.GetNode("%JumpSound"), footing);
+        var thuds = SoundLog.Add(arena, player.GetNode("%LandSound"), footing);
+        await PhysicsFrames.Wait(2);
+
+        runner.SimulateActionPress(InputActions.Jump);
+        await PhysicsFrames.Wait(10);
+        runner.SimulateActionRelease(InputActions.Jump);
+        await PhysicsFrames.Wait(60);
+
+        AssertArray(blips.Plays).ContainsExactly("on the floor -> in the air");
+        AssertArray(thuds.Plays).ContainsExactly("in the air -> on the floor");
+    }
+
     private static Task<Player> SpawnPlayer(TestArena arena, float x) => SpawnPlayer(arena, new Vector2(x, arena.FloorY));
 
     /// <summary>

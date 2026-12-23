@@ -71,11 +71,8 @@ public class AnimationTests
     [TestCase]
     public void Scenes_EveryAnimationTheyStartOnOrAutoplay_IsInItsSpritesFrames()
     {
-        var scenes = WithTheScenesTheyInstance(
-            Boot.StartScenePath, Player.ScenePath, Rifleman.ScenePath, Bullet.ScenePath, Grenade.ScenePath);
-
         var wrong =
-            from scene in scenes
+            from scene in GameScenes.All()
             let root = Instantiate(scene)
             from named in AnimationsNamedIn(scene)
             let sprite = root.GetNode(named.Sprite) as AnimatedSprite2D
@@ -105,32 +102,6 @@ public class AnimationTests
             .Distinct()
             .Where(animation => !frames.HasAnimation(animation))
             .Select(animation => $"{sprite} {animation}");
-    }
-
-    /// <summary>The scenes at <paramref name="paths"/>, and every scene they instance, nested or not, each once.</summary>
-    private static List<PackedScene> WithTheScenesTheyInstance(params string[] paths)
-    {
-        var scenes = new List<PackedScene>();
-        var toVisit = new Queue<PackedScene>(paths.Select(GD.Load<PackedScene>));
-        while (toVisit.TryDequeue(out var scene))
-        {
-            if (scenes.Any(visited => visited.ResourcePath == scene.ResourcePath))
-            {
-                continue;
-            }
-
-            scenes.Add(scene);
-            var state = scene.GetState();
-            for (var node = 0; node < state.GetNodeCount(); node++)
-            {
-                if (state.GetNodeInstance(node) is { } instanced)
-                {
-                    toVisit.Enqueue(instanced);
-                }
-            }
-        }
-
-        return scenes;
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using BlockOps.AssetGen.Audio;
 using BlockOps.AssetGen.Godot;
 using BlockOps.AssetGen.Imaging;
 
@@ -19,6 +20,13 @@ internal sealed class AssetSet
 
     public void Add(GeneratedFile file)
     {
+        if (!AssetFolders.Owns(file.Path))
+        {
+            throw new ArgumentException(
+                $"{file.Path} is outside the folders the generator owns: {string.Join(", ", AssetFolders.Folders)}.",
+                nameof(file));
+        }
+
         if (_files.Any(other => other.Path == file.Path))
         {
             throw new InvalidOperationException($"{file.Path} is generated twice.");
@@ -57,6 +65,9 @@ internal sealed class AssetSet
             AddPreview($"{Name(path)}-{animation.Name}", [.. animation.Frames.Select(frame => frame.Image)]);
         }
     }
+
+    /// <summary>Adds the sound at <paramref name="path"/>, a WAV file.</summary>
+    public void AddSound(string path, Sound sound) => Add(new GeneratedSound(path, Synth.Render(sound)));
 
     public void AddPreview(string name, params IReadOnlyList<Canvas> frames) => _previews.Add((name, frames));
 

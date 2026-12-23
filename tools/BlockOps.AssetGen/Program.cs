@@ -1,13 +1,12 @@
-using BlockOps.AssetGen.Art;
 using BlockOps.AssetGen.Imaging;
 using BlockOps.AssetGen.Output;
 
 namespace BlockOps.AssetGen;
 
 /// <summary>
-/// Draws the art of the game into its art folder. Without arguments, brings the folder up to date. With
-/// <c>--check</c>, only lists the files that differ, and fails if any does. With <c>--preview FOLDER</c>, writes
-/// enlarged pictures of every animation into FOLDER, to look at the art.
+/// Makes the art and the sounds of the game, into their folders of the Godot project. Without arguments, brings the
+/// folders up to date. With <c>--check</c>, only lists the files that differ, and fails if any does. With
+/// <c>--preview FOLDER</c>, writes enlarged pictures of every animation into FOLDER, to look at the art.
 /// </summary>
 internal static class Program
 {
@@ -40,28 +39,28 @@ internal static class Program
 
     private static int Update()
     {
-        var assets = GameArt.Build();
+        var assets = GameAssets.Build();
         var gameFolder = Repository.GameFolder(AppContext.BaseDirectory);
-        var drifts = ArtFolder.Compare(assets, gameFolder);
+        var drifts = AssetFolders.Compare(assets, gameFolder);
         if (drifts.Count == 0)
         {
-            Console.WriteLine("The art is up to date.");
+            Console.WriteLine("The art and the sounds are up to date.");
             return 0;
         }
 
-        ArtFolder.Apply(assets, gameFolder, drifts);
+        AssetFolders.Apply(assets, gameFolder, drifts);
         foreach (var drift in drifts)
         {
             Console.WriteLine($"{(drift.Kind == DriftKind.Stale ? "deleted" : "wrote")} {drift.Path}");
         }
 
-        Console.WriteLine("Now import the art into Godot: godot --headless --path game --import");
+        Console.WriteLine("Now import the new files into Godot: godot --headless --path game --import");
         return 0;
     }
 
     private static int Check()
     {
-        var drifts = ArtFolder.Compare(GameArt.Build(), Repository.GameFolder(AppContext.BaseDirectory));
+        var drifts = AssetFolders.Compare(GameAssets.Build(), Repository.GameFolder(AppContext.BaseDirectory));
         foreach (var drift in drifts)
         {
             Console.WriteLine($"{drift.Kind.ToString().ToLowerInvariant()}: {drift.Path}");
@@ -69,18 +68,18 @@ internal static class Program
 
         if (drifts.Count > 0)
         {
-            Console.WriteLine("The art folder is out of date: run dotnet run --project tools/BlockOps.AssetGen");
+            Console.WriteLine("The art or the sounds are out of date: run dotnet run --project tools/BlockOps.AssetGen");
             return 1;
         }
 
-        Console.WriteLine("The art is up to date.");
+        Console.WriteLine("The art and the sounds are up to date.");
         return 0;
     }
 
     private static int Preview(string folder)
     {
         Directory.CreateDirectory(folder);
-        foreach (var (name, frames) in GameArt.Build().Previews)
+        foreach (var (name, frames) in GameAssets.Build().Previews)
         {
             var width = frames.Sum(frame => frame.Width + PreviewGap) + PreviewGap;
             var height = frames.Max(frame => frame.Height) + (2 * PreviewGap);

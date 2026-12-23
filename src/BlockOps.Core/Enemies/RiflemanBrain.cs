@@ -61,7 +61,7 @@ public sealed class RiflemanBrain
         {
             Face(x - senses.X);
             Enter(RiflemanPhase.Alert, RiflemanTuning.AlertTime);
-            return default;
+            return new RiflemanOrders { Spots = true };
         }
 
         if (_patrolRange == 0)

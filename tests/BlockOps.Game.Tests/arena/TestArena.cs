@@ -67,7 +67,7 @@ public partial class TestArena : Level
     /// from there, which the player passes standing or jumping.
     /// </summary>
     public Checkpoint AddCheckpoint(Vector2 feet) =>
-        AddArea(new Checkpoint(), new Rect2(feet.X - 4, feet.Y - 64, 8, 64), feet);
+        Spawn(GD.Load<PackedScene>(Checkpoint.ScenePath).Instantiate<Checkpoint>(), feet);
 
     /// <summary>
     /// Adds the level camera, which follows <paramref name="player"/> and stops with the right edge of the screen at
@@ -112,18 +112,13 @@ public partial class TestArena : Level
     }
 
     /// <summary>
-    /// Adds <paramref name="zone"/> with its origin at <paramref name="origin"/>, or else the centre of
-    /// <paramref name="area"/>, and a shape covering <paramref name="area"/>.
+    /// Adds <paramref name="zone"/> with its origin at the centre of <paramref name="area"/>, which its shape covers.
     /// </summary>
-    private TArea AddArea<TArea>(TArea zone, Rect2 area, Vector2? origin = null)
+    private TArea AddArea<TArea>(TArea zone, Rect2 area)
         where TArea : Area2D
     {
-        zone.Position = origin ?? area.GetCenter();
-        zone.AddChild(new CollisionShape2D
-        {
-            Position = area.GetCenter() - zone.Position,
-            Shape = new RectangleShape2D { Size = area.Size },
-        });
+        zone.Position = area.GetCenter();
+        zone.AddChild(new CollisionShape2D { Shape = new RectangleShape2D { Size = area.Size } });
         AddChild(zone);
         return zone;
     }

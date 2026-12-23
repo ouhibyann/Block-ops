@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://level/Checkpoint.cs" id="1_checkpoint"]
+[ext_resource type="SpriteFrames" path="res://art/props/flag.tres" id="2_flag"]
+[ext_resource type="AudioStream" path="res://sounds/level/checkpoint.wav" id="3_chime"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_band"]
+size = Vector2(8, 184)
+
+[node name="Checkpoint" type="Area2D"]
+script = ExtResource("1_checkpoint")
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -92)
+shape = SubResource("RectangleShape2D_band")
+
+[node name="Flag" type="AnimatedSprite2D" parent="."]
+sprite_frames = ExtResource("2_flag")
+animation = &"wave"
+autoplay = "wave"
+centered = false
+offset = Vector2(-3, -44)
+
+[node name="ChimeSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("3_chime")
+bus = &"SFX"

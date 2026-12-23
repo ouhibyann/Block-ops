@@ -41,6 +41,31 @@ public class PitTests
     }
 
     [TestCase]
+    public async Task RunIntoAPit_PastACheckpoint_ChimesOnlyAsHePassesIt()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var ledgeTop = AddLedgeAndPit(arena);
+        var checkpoint = new Vector2(128, ledgeTop);
+        var chime = arena.AddCheckpoint(checkpoint).GetNode("%ChimeSound");
+        var player = arena.AddPlayer(new Vector2(112, ledgeTop));
+        var chimes = SoundLog.Add(
+            arena, chime, () => player.LastCheckpoint.IsEqualApprox(checkpoint) ? "passed" : "not passed");
+        await PhysicsFrames.Wait(2);
+
+        runner.SimulateActionPress(InputActions.MoveRight);
+        var fell = await PhysicsFrames.WaitUntil(() => player.Life.IsDead, 120);
+        runner.SimulateActionRelease(InputActions.MoveRight);
+        // He respawns on the checkpoint, so he passes it again.
+        var respawned = await PhysicsFrames.WaitUntil(() => !player.Life.IsDead, DeathFrames + 5);
+        await PhysicsFrames.Wait(10);
+
+        AssertBool(fell).IsTrue();
+        AssertBool(respawned).IsTrue();
+        AssertArray(chimes.Plays).ContainsExactly("not passed -> passed");
+    }
+
+    [TestCase]
     public async Task ShotOffALedge_FallingIntoThePit_RespawnsWhereHeLastStood()
     {
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);

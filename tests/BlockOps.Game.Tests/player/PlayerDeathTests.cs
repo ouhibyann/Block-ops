@@ -114,6 +114,28 @@ public class PlayerDeathTests
         AssertFloat(player.GlobalPosition.X).IsEqualApprox(StartX, 0.01);
     }
 
+    [TestCase]
+    public async Task EnemyShot_Killing_WailsAsHeFallsThenRisesToAnArpeggio()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var player = await SpawnPlayer(arena);
+        var deadLook = player.GetNode<Node2D>("%DeadLook");
+        var wails = SoundLog.Add(arena, player.GetNode("%DeathSound"), () => deadLook.Visible ? "fallen" : "standing");
+        var arpeggios = SoundLog.Add(arena, player.GetNode("%RespawnSound"), () => player.Life.IsDead ? "dead" : "alive");
+        var thuds = SoundLog.Add(arena, player.GetNode("%LandSound"));
+
+        await KillWithAShot(arena, player);
+        var respawned = await PhysicsFrames.WaitUntil(() => !player.Life.IsDead, DeathFrames + 5);
+        await PhysicsFrames.Wait(10);
+
+        AssertBool(respawned).IsTrue();
+        AssertArray(wails.Plays).ContainsExactly("standing -> fallen");
+        AssertArray(arpeggios.Plays).ContainsExactly("dead -> alive");
+        // Neither falling dead nor coming back on the spot is a landing.
+        AssertArray(thuds.Plays).IsEmpty();
+    }
+
     private static async Task<Player> SpawnPlayer(TestArena arena)
     {
         var player = arena.AddPlayer(new Vector2(StartX, arena.FloorY));

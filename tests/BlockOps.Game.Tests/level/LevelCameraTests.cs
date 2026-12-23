@@ -122,6 +122,27 @@ public class LevelCameraTests
     }
 
     [TestCase]
+    public async Task DefeatTheLastEnemy_OfALockedZone_BeepsOnceAsGoComesUp()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var enemy = new TestEnemy();
+        arena.AddLockZone(Stop, enemy);
+        var (_, camera) = await RunToTheStop(runner, FarLevelEnd);
+        var beeps = SoundLog.Add(arena, camera.GetNode("%GoSound"), () => camera.ShowsGo ? "GO up" : "no GO");
+        await PhysicsFrames.Wait(10);
+
+        enemy.Defeat();
+        var shown = await PhysicsFrames.WaitUntil(() => camera.ShowsGo, 10);
+        var gone = await PhysicsFrames.WaitUntil(() => !camera.ShowsGo, 120);
+
+        AssertBool(shown).IsTrue();
+        AssertBool(gone).IsTrue();
+        // Neither while the camera is locked, nor each time GO blinks on.
+        AssertArray(beeps.Plays).ContainsExactly("no GO -> GO up");
+    }
+
+    [TestCase]
     public async Task HoldRight_IntoALockZoneClearedBeforehand_TheCameraScrollsOnWithoutGo()
     {
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
@@ -131,6 +152,7 @@ public class LevelCameraTests
         enemy.Defeat();
         var player = arena.AddPlayer(new Vector2(ShortOfTheStopX, arena.FloorY));
         var camera = arena.AddCamera(player, FarLevelEnd);
+        var beeps = SoundLog.Add(arena, camera.GetNode("%GoSound"));
         await PhysicsFrames.Wait(2);
 
         runner.SimulateActionPress(InputActions.MoveRight);
@@ -140,6 +162,7 @@ public class LevelCameraTests
         AssertObject(zone.Phase).IsEqual(LockPhase.Cleared);
         // The camera is past the stop by less than the distance that GO would show for.
         AssertBool(camera.ShowsGo).IsFalse();
+        AssertArray(beeps.Plays).IsEmpty();
     }
 
     [TestCase]

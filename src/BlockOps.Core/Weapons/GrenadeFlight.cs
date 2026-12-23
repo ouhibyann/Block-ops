@@ -43,4 +43,11 @@ public static class GrenadeFlight
 
         return (along * WeaponTuning.GrenadeFriction) + (normal * speedOut);
     }
+
+    /// <summary>
+    /// Whether a grenade hitting a surface, whose <paramref name="normal"/> is the unit vector pointing out of it, knocks
+    /// against it: its speed into the surface is at least <see cref="WeaponTuning.GrenadeKnockSpeed"/>.
+    /// </summary>
+    public static bool Knocks(Vector2 velocity, Vector2 normal) =>
+        -Vector2.Dot(velocity, normal) >= WeaponTuning.GrenadeKnockSpeed;
 }

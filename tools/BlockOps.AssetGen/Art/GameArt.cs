@@ -19,15 +19,13 @@ internal static class GameArt
 
         """;
 
-    public static AssetSet Build()
+    public static void AddTo(AssetSet assets)
     {
-        var assets = new AssetSet();
-        assets.Add(new GeneratedText($"{ArtFolder.Folder}/README.md", Readme.ReplaceLineEndings("\n")));
+        assets.Add(new GeneratedText($"{AssetFolders.Art}/README.md", Readme.ReplaceLineEndings("\n")));
         Trooper.AddTo(assets);
         Rifleman.AddTo(assets);
         Weapons.AddTo(assets);
         Effects.AddTo(assets);
         Props.AddTo(assets);
-        return assets;
     }
 }

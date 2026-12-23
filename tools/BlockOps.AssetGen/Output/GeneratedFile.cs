@@ -14,3 +14,6 @@ internal sealed record GeneratedImage(string Path, Canvas Image) : GeneratedFile
 
 /// <summary>A text file, written in UTF-8 with LF line ends.</summary>
 internal sealed record GeneratedText(string Path, string Text) : GeneratedFile(Path);
+
+/// <summary>A sound, written as a WAV file.</summary>
+internal sealed record GeneratedSound(string Path, short[] Samples) : GeneratedFile(Path);

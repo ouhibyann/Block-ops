@@ -14,9 +14,10 @@ namespace BlockOps.Game;
 /// Next, it aims with <see cref="Aiming"/> and attacks when the <see cref="Trigger"/> allows: it slashes the enemies
 /// its <see cref="Knife"/> reaches, if any, or else fires its pistol from the gun of the stance and aim. Apart from
 /// that, it throws a <see cref="Grenade"/> from the hand of the stance when <see cref="GrenadeThrow"/> allows, whatever
-/// the aim. Last, the torso shows the attack or the throw for a moment, or else the gun held along the aim. The
-/// enemies' attacks hit its <see cref="Hurtbox"/>, and one kills: the body falls dead, taking no orders, until
-/// <see cref="PlayerLife"/> respawns it.
+/// the aim. Last, the torso shows the attack or the throw for a moment, or else the gun held along the aim. Each shot,
+/// slash, throw, jump and landing is heard as it happens. The enemies' attacks hit its <see cref="Hurtbox"/>, and one
+/// kills: the body falls dead with a wail, taking no orders, until <see cref="PlayerLife"/> respawns it, to a rising
+/// arpeggio.
 /// </summary>
 public partial class Player : CharacterBody2D
 {
@@ -53,6 +54,13 @@ public partial class Player : CharacterBody2D
     private BulletPool _bullets = null!;
     private Node2D _thrownGrenades = null!;
     private PackedScene _grenadeScene = null!;
+    private AudioStreamPlayer2D _shotSound = null!;
+    private AudioStreamPlayer2D _slashSound = null!;
+    private AudioStreamPlayer2D _throwSound = null!;
+    private AudioStreamPlayer2D _jumpSound = null!;
+    private AudioStreamPlayer2D _landSound = null!;
+    private AudioStreamPlayer2D _deathSound = null!;
+    private AudioStreamPlayer2D _respawnSound = null!;
     private RectangleShape2D _reachShape = null!;
     private PhysicsShapeQueryParameters2D _reachQuery = null!;
     private PhysicsRayQueryParameters2D _footingQuery = null!;
@@ -64,6 +72,12 @@ public partial class Player : CharacterBody2D
     private LegsPose _legsPose;
     private Vector2 _lastFloor;
     private bool _lastFloorCrouching;
+
+    /// <summary>
+    /// Whether the body was in the air after its last move: it lands as its next move meets the floor. It starts and
+    /// comes back to life on the ground.
+    /// </summary>
+    private bool _airborne;
 
     /// <summary>
     /// Events that the player and its grenades raise, such as <see cref="GameEvents.GrenadesChanged"/> and
@@ -112,6 +126,13 @@ public partial class Player : CharacterBody2D
         _bullets.Fill(Weapon.MaxShotsOnScreen);
         _thrownGrenades = GetNode<Node2D>("%ThrownGrenades");
         _grenadeScene = GD.Load<PackedScene>(Grenade.ScenePath);
+        _shotSound = GetNode<AudioStreamPlayer2D>("%ShotSound");
+        _slashSound = GetNode<AudioStreamPlayer2D>("%SlashSound");
+        _throwSound = GetNode<AudioStreamPlayer2D>("%ThrowSound");
+        _jumpSound = GetNode<AudioStreamPlayer2D>("%JumpSound");
+        _landSound = GetNode<AudioStreamPlayer2D>("%LandSound");
+        _deathSound = GetNode<AudioStreamPlayer2D>("%DeathSound");
+        _respawnSound = GetNode<AudioStreamPlayer2D>("%RespawnSound");
         Events = Level.EventsOf(this);
         Grenades = new GrenadeSupply(Events);
         Life = new PlayerLife(Events, Grenades);
@@ -173,6 +194,8 @@ public partial class Player : CharacterBody2D
         SetCollisionMaskValue(PhysicsLayers.Platforms, !Movement.IsDroppingThrough);
         Velocity = step.Velocity.ToGodot();
         MoveAndSlide();
+        var lands = _airborne && IsOnFloor();
+        _airborne = !IsOnFloor();
         KeepOnScreen();
         _look.Scale = new Vector2(Movement.Facing == Facing.Left ? -1 : 1, 1);
         if (!Life.IsDead)
@@ -181,6 +204,16 @@ public partial class Player : CharacterBody2D
             {
                 _lastFloor = GlobalPosition;
                 _lastFloorCrouching = Movement.IsCrouching;
+            }
+
+            if (step.Jumps)
+            {
+                _jumpSound.Play();
+            }
+
+            if (lands)
+            {
+                _landSound.Play();
             }
 
             ShowLegs(step.Velocity);
@@ -256,16 +289,20 @@ public partial class Player : CharacterBody2D
         }
     }
 
-    /// <summary>Hits every target in reach.</summary>
+    /// <summary>Hits every target in reach, with the swish of the blade.</summary>
     private void Slash()
     {
         foreach (var target in _targets)
         {
             target.TakeHit(new Hit(Attack.Knife, WeaponTuning.KnifeDamage));
         }
+
+        _slashSound.Play();
     }
 
-    /// <summary>Fires a bullet from the gun of the stance and aim, along the aim, with a flash at the muzzle.</summary>
+    /// <summary>
+    /// Fires a bullet from the gun of the stance and aim, along the aim, with a crack and a flash at the muzzle.
+    /// </summary>
     private void Shoot()
     {
         var muzzle = Movement.IsCrouching ? _crouchingMuzzle
@@ -275,6 +312,7 @@ public partial class Player : CharacterBody2D
         _bullets.Fire(muzzle.GlobalPosition, Aiming.Direction(Aim, Movement.Facing).ToGodot(), Weapon);
         // The flash turns with the look, which faces the body's way: it points along the aim facing right.
         _muzzleFlash.Flash(muzzle, Aiming.Direction(Aim, Facing.Right).ToGodot().Angle());
+        _shotSound.Play();
     }
 
     /// <summary>
@@ -296,6 +334,7 @@ public partial class Player : CharacterBody2D
         _thrownGrenades.AddChild(grenade);
         var hand = Movement.IsCrouching ? _crouchingHand : _hand;
         grenade.Throw(hand.GlobalPosition, GrenadeFlight.ThrowVelocity(Movement.Facing).ToGodot(), Events);
+        _throwSound.Play();
         return true;
     }
 
@@ -370,7 +409,7 @@ public partial class Player : CharacterBody2D
 
     /// <summary>
     /// Brings the body back to life with its feet at <paramref name="feet"/>, still, in the stance given, and with no
-    /// attack under way.
+    /// attack under way, to the arpeggio of the respawn.
     /// </summary>
     private void RespawnAt(Vector2 feet, bool crouching)
     {
@@ -381,11 +420,13 @@ public partial class Player : CharacterBody2D
         _trigger = default;
         _grenadeThrow = default;
         _arms = default;
+        _airborne = false;
+        _respawnSound.Play();
     }
 
     /// <summary>
-    /// Shows the body alive, blinking while invulnerable, or falling dead from the moment it dies. The enemies' attacks
-    /// go through it while they can't hurt it.
+    /// Shows the body alive, blinking while invulnerable, or falling dead with a wail from the moment it dies. The
+    /// enemies' attacks go through it while they can't hurt it.
     /// </summary>
     private void ShowLife()
     {
@@ -393,6 +434,7 @@ public partial class Player : CharacterBody2D
         if (Life.IsDead && !_deadLook.Visible)
         {
             _deadLook.ShowAnimation(TrooperAnimations.Die, restart: true);
+            _deathSound.Play();
         }
 
         _deadLook.Visible = Life.IsDead;

@@ -8,7 +8,8 @@ namespace BlockOps.Game;
 /// Camera that scrolls the level forward as the <see cref="Target"/> pushes it, never back, as <see cref="ScrollRule"/>
 /// says, so that the screen shows the way ahead. It stops at the level end, which <see cref="Camera2D.LimitRight"/>
 /// sets, and at each <see cref="LockZone"/> until the zone is cleared. A blinking GO prompt then shows the way on, as
-/// <see cref="GoPrompt"/> says. Each physics frame, it moves after the player, whom the edges of the screen stop.
+/// <see cref="GoPrompt"/> says, and beeps as it comes up. Each physics frame, it moves after the player, whom the edges
+/// of the screen stop.
 /// </summary>
 public partial class LevelCamera : Camera2D
 {
@@ -16,6 +17,7 @@ public partial class LevelCamera : Camera2D
 
     private readonly GoPrompt _goPrompt = new();
     private Node2D _go = null!;
+    private AudioStreamPlayer _goSound = null!;
     private LockZone? _lockedZone;
 
     /// <summary>The player, whom the camera follows. The level scene sets it.</summary>
@@ -25,7 +27,11 @@ public partial class LevelCamera : Camera2D
     /// <summary>Whether the GO prompt is up. It blinks, so it may be hidden for the moment.</summary>
     public bool ShowsGo => _goPrompt.IsUp;
 
-    public override void _Ready() => _go = GetNode<Node2D>("%Go");
+    public override void _Ready()
+    {
+        _go = GetNode<Node2D>("%Go");
+        _goSound = GetNode<AudioStreamPlayer>("%GoSound");
+    }
 
     public override void _PhysicsProcess(double delta)
     {
@@ -68,12 +74,15 @@ public partial class LevelCamera : Camera2D
         return next;
     }
 
-    /// <summary>Puts the GO prompt up once the lock zone that held the camera is cleared, and blinks it.</summary>
+    /// <summary>
+    /// Puts the GO prompt up, with two beeps, once the lock zone that held the camera is cleared, and blinks it.
+    /// </summary>
     private void ShowGo(float left, float width, float delta)
     {
         if (_lockedZone?.Phase == LockPhase.Cleared)
         {
             _goPrompt.Show(_lockedZone.Stop, width);
+            _goSound.Play();
             _lockedZone = null;
         }
 

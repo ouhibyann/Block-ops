@@ -74,6 +74,25 @@ public class GrenadeFlightTests
         AssertVector(velocity, new Vector2(50, -70));
     }
 
+    [TestCase(0f, WeaponTuning.GrenadeKnockSpeed, 0f, -1f, true)]
+    [TestCase(0f, WeaponTuning.GrenadeKnockSpeed - 1, 0f, -1f, false)]
+    [TestCase(-WeaponTuning.GrenadeKnockSpeed, 0f, 1f, 0f, true)]
+    [TestCase(300f, -50f, 0f, -1f, false)]
+    public void Knocks_AnySurface_KnocksFromTheKnockSpeedIntoIt(float x, float y, float normalX, float normalY, bool knocks)
+    {
+        var knocked = GrenadeFlight.Knocks(new Vector2(x, y), new Vector2(normalX, normalY));
+
+        Assert.That(knocked, Is.EqualTo(knocks));
+    }
+
+    [Test]
+    public void Knocks_RestingOnTheFloor_StaysQuiet()
+    {
+        var resting = GrenadeFlight.Fall(Vector2.Zero, Frame);
+
+        Assert.That(GrenadeFlight.Knocks(resting, -Vector2.UnitY), Is.False);
+    }
+
     private static void AssertVector(Vector2 actual, Vector2 expected)
     {
         using (Assert.EnterMultipleScope())

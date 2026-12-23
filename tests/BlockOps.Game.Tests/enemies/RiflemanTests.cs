@@ -87,6 +87,26 @@ public class RiflemanTests
     }
 
     [TestCase]
+    public async Task Killed_CriesAsItFallsThenClattersAsItBreaksUp()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var rifleman = arena.AddRifleman(new Vector2(GuardX, arena.FloorY));
+        var bricks = rifleman.GetNode<CpuParticles2D>("%Bricks");
+        var cries = SoundLog.Add(arena, rifleman.GetNode("%DeathSound"), () => rifleman.IsDead ? "dead" : "alive");
+        var clatters = SoundLog.Add(
+            arena, bricks.GetNode("%ClatterSound"), () => bricks.Emitting ? "bursting" : "still");
+        await PhysicsFrames.Wait(2);
+
+        Kill(rifleman);
+        var vanished = await PhysicsFrames.WaitUntil(() => !GodotObject.IsInstanceValid(rifleman), CorpseFrames + 5);
+
+        AssertBool(vanished).IsTrue();
+        AssertArray(cries.Plays).ContainsExactly("alive -> dead");
+        AssertArray(clatters.Plays).ContainsExactly("still -> bursting");
+    }
+
+    [TestCase]
     public async Task Killed_WithItsShotInFlight_VanishesOnceTheShotLands()
     {
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
@@ -139,6 +159,23 @@ public class RiflemanTests
         AssertArray(watched.Select(moment => moment.ShotFlying).ToArray())
             .ContainsExactly(watched.Select(moment => moment.Phase == RiflemanPhase.Cooldown).ToArray());
         AssertBool(killed).IsTrue();
+    }
+
+    [TestCase]
+    public async Task PlayerInSight_BlipsAsItSpotsHimAndCracksAsItFires()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        arena.AddPlayer(new Vector2(PlayerX, arena.FloorY));
+        var rifleman = arena.AddRifleman(new Vector2(GuardX, arena.FloorY));
+        var shot = Shots(rifleman)[0];
+        var blips = SoundLog.Add(arena, rifleman.GetNode("%AlertSound"), () => rifleman.Phase);
+        var cracks = SoundLog.Add(arena, rifleman.GetNode("%ShotSound"), () => shot.IsFlying ? "fired" : "unfired");
+
+        await PhysicsFrames.Wait(AlertFrames + AimFrames + 10);
+
+        AssertArray(blips.Plays).ContainsExactly("Patrol -> Alert");
+        AssertArray(cracks.Plays).ContainsExactly("unfired -> fired");
     }
 
     [TestCase]

@@ -72,7 +72,7 @@ public static class PlayerMovement
             JumpBufferLeft = jumpBufferLeft,
             DropThroughTimeLeft = dropThroughTimeLeft,
         };
-        return new MovementStep(next, new Vector2(velocityX, velocityY));
+        return new MovementStep(next, new Vector2(velocityX, velocityY)) { Jumps = jumps };
     }
 
     /// <summary>
