@@ -47,8 +47,9 @@ public partial class BulletPool : Node2D
     }
 
     /// <summary>
-    /// Fires the first bullet not in flight, if any, at the speed and damage of <paramref name="weapon"/>.
+    /// Fires the first bullet not in flight, if any, at the speed and damage of <paramref name="weapon"/>: see
+    /// <see cref="Bullet.Fire"/>.
     /// </summary>
-    public void Fire(Vector2 origin, Vector2 direction, WeaponStats weapon) =>
-        _bullets.FirstOrDefault(bullet => !bullet.IsFlying)?.Fire(origin, direction, weapon.ShotSpeed, weapon.Damage);
+    public void Fire(Vector2 origin, Vector2 direction, WeaponStats weapon, float barrel = 0) => _bullets
+        .FirstOrDefault(bullet => !bullet.IsFlying)?.Fire(origin, direction, weapon.ShotSpeed, weapon.Damage, barrel);
 }

@@ -34,6 +34,35 @@ public static class WeaponTuning
         MaxRounds = 400,
     };
 
+    /// <summary>
+    /// The Riflemen's rifle. It fires a shot every 1.6 s at most, aim included, and its slow bullets, 2 pixels a frame,
+    /// take 3.2 s to cross the screen: there's time to crouch under them or jump over them.
+    /// </summary>
+    public static readonly WeaponStats Rifle = new()
+    {
+        FireInterval = 1.6f,
+        MaxShotsOnScreen = 2,
+        ShotSpeed = 120f,
+        Damage = 1,
+    };
+
+    /// <summary>
+    /// Speed of a bazooka's rocket as it leaves the tube: slow enough to see it come. It speeds up by
+    /// <see cref="RocketAcceleration"/>, up to <see cref="RocketTopSpeed"/>.
+    /// </summary>
+    public const float RocketLaunchSpeed = 60f;
+
+    /// <summary>How much faster a rocket gets each second: from its launch, it crosses half the screen in about 1.4 s.</summary>
+    public const float RocketAcceleration = 130f;
+
+    public const float RocketTopSpeed = 200f;
+
+    /// <summary>
+    /// A rocket that explodes kills the player within this distance: less than its explosion shows, so that a near miss
+    /// is one.
+    /// </summary>
+    public const float RocketKillRadius = 22f;
+
     /// <summary>How long a press made before the trigger is ready still attacks, as soon as it is.</summary>
     public const float ShotBufferTime = 0.1f;
 

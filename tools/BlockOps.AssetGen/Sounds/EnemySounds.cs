@@ -3,7 +3,9 @@ using BlockOps.AssetGen.Output;
 
 namespace BlockOps.AssetGen.Sounds;
 
-/// <summary>The enemies' sounds: the Rifleman's alert when he spots the player, and his death.</summary>
+/// <summary>
+/// The enemies' sounds: the alert when one spots the player, his death, and the ring of the Knife-rusher's machete.
+/// </summary>
 internal static class EnemySounds
 {
     private const string Folder = AssetFolders.Sounds + "/enemies";
@@ -12,6 +14,7 @@ internal static class EnemySounds
     {
         assets.AddSound($"{Folder}/rifleman_alert.wav", RiflemanAlert());
         assets.AddSound($"{Folder}/rifleman_death.wav", RiflemanDeath());
+        assets.AddSound($"{Folder}/machete_draw.wav", MacheteDraw());
     }
 
     /// <summary>
@@ -25,7 +28,7 @@ internal static class EnemySounds
 
     /// <summary>
     /// The hit, then a buzzing cry that falls away. It ends before his body bursts into bricks, at the game's
-    /// <c>Rifleman.CorpseTime</c>.
+    /// <c>FootSoldier.CorpseTime</c>.
     /// </summary>
     private static Sound RiflemanDeath() => new(
         0.5,
@@ -42,4 +45,11 @@ internal static class EnemySounds
             LowPass = 3000,
             Volume = 0.6,
         });
+
+    /// <summary>A scrape of steel, then its high ring: the slash is coming.</summary>
+    private static Sound MacheteDraw() => new(
+        0.3,
+        new Voice(Wave.Noise, 5000) { Hold = 0.02, Release = 0.05, ReleaseCurve = 2, HighPass = 2500, Volume = 0.6 },
+        new Voice(Wave.Triangle, 2960) { Slide = 0.4, Delay = 0.02, Hold = 0.02, Release = 0.3, ReleaseCurve = 3 },
+        new Voice(Wave.Triangle, 4430) { Delay = 0.02, Hold = 0.01, Release = 0.2, ReleaseCurve = 3, Volume = 0.5 });
 }

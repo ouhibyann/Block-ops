@@ -9,8 +9,8 @@ namespace BlockOps.Game;
 /// </summary>
 public partial class GroundShadow : Sprite2D
 {
-    /// <summary>How far below the feet the ground is looked for, in pixels.</summary>
-    private const float Reach = 160;
+    /// <summary>How far below the feet the ground is looked for, in pixels: from the top of the screen down.</summary>
+    private const float Reach = 240;
 
     /// <summary>How far above the feet the ground is looked for, in pixels: a body may rest a hair into it.</summary>
     private const float Slack = 1;

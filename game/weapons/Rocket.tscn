@@ -1,0 +1,57 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://weapons/Rocket.cs" id="1_rocket"]
+[ext_resource type="SpriteFrames" path="res://art/weapons/rocket.tres" id="2_frames"]
+[ext_resource type="Texture2D" path="res://art/effects/smoke.png" id="3_smoke"]
+[ext_resource type="Script" path="res://shared/Hurtbox.cs" id="4_hurtbox"]
+[ext_resource type="PackedScene" path="res://weapons/Explosion.tscn" id="5_explosion"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/rocket_launch.wav" id="6_launch"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rocket"]
+size = Vector2(16, 10)
+
+[sub_resource type="Gradient" id="Gradient_smoke"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.8, 1, 1, 1, 0)
+
+[node name="Rocket" type="Node2D"]
+script = ExtResource("1_rocket")
+
+[node name="Smoke" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+z_index = -1
+emitting = false
+amount = 20
+texture = ExtResource("3_smoke")
+lifetime = 0.6
+spread = 20.0
+gravity = Vector2(0, -20)
+initial_velocity_min = 5.0
+initial_velocity_max = 20.0
+scale_amount_min = 0.5
+color_ramp = SubResource("Gradient_smoke")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+unique_name_in_owner = true
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("4_hurtbox")
+
+[node name="HurtShape" type="CollisionShape2D" parent="Hurtbox"]
+unique_name_in_owner = true
+shape = SubResource("RectangleShape2D_rocket")
+
+[node name="Look" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+sprite_frames = ExtResource("2_frames")
+animation = &"fly"
+autoplay = "fly"
+
+[node name="Explosion" parent="." instance=ExtResource("5_explosion")]
+unique_name_in_owner = true
+
+[node name="LaunchSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("6_launch")
+bus = &"SFX"

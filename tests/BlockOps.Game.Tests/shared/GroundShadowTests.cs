@@ -52,7 +52,7 @@ public class GroundShadowTests
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
         var arena = runner.Scene();
 
-        var player = arena.AddPlayer(new Vector2(StartX, arena.FloorY - 180));
+        var player = arena.AddPlayer(new Vector2(StartX, arena.FloorY - 260));
         var shadow = player.GetNode<Sprite2D>("%Shadow");
         await PhysicsFrames.Wait(3);
         var castFarAbove = shadow.Visible;

@@ -51,7 +51,7 @@ public class SoundTests
         // The body frees its cry with it once the corpse time is over.
         var cry = rifleman.GetNode<AudioStreamPlayer2D>("%DeathSound").Stream.GetLength();
 
-        AssertFloat(cry).IsLessEqual(Rifleman.CorpseTime);
+        AssertFloat(cry).IsLessEqual(FootSoldier.CorpseTime);
     }
 
     [TestCase]

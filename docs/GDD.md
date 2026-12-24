@@ -81,10 +81,10 @@ Pickups pop out and fall, are picked up on contact, then blink and disappear aft
 
 | Enemy | Behaviour |
 | --- | --- |
-| Rifleman | The basic foot soldier. It patrols or stands guard, and spots the player within half a screen, ahead or behind. A "!" pops over its head, then it raises its rifle and fires a slow shot straight ahead, which the player can crouch under or jump over. Then it charges: it runs at him, hops over crates, and fires every 1.6 s, nearer each time. Reinforcements charge as soon as they arrive. |
-| Knife-rusher | Charges, then slashes at close range. |
-| Bazooka trooper | Fires slow rockets, dangerous for the tank. |
-| Paratrooper | Drops in by parachute, vulnerable while falling. |
+| Rifleman | The basic foot soldier. It patrols or stands guard, and spots the player within half a screen, ahead or behind. A "!" pops over its head, then it raises its rifle and fires a slow shot straight ahead, which the player can crouch under or jump over. Then it charges: it runs at him, comes over his cover, and fires every 1.6 s, nearer each time. Reinforcements charge as soon as they arrive. |
+| Knife-rusher | Runs faster than the player, and leaps over pits and up to platforms. Next to him, it raises its machete with a ring of steel, then lunges with a slash. |
+| Bazooka trooper | Slow, and keeps its distance. Fires rockets that start slowly, which the player can crouch under, jump over or shoot down. Dangerous for the tank. |
+| Paratrooper | Drops in by parachute, vulnerable while falling, then fights as a Rifleman. |
 
 **Special enemies** have a distinct sprite and accent colour, and 3 to 10 HP. They flash white when hit and lose bricks as their HP drops. Each one always drops an item and gives more points, and the tank can't run them over.
 

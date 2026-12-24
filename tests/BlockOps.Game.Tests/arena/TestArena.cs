@@ -63,6 +63,18 @@ public partial class TestArena : Level
     }
 
     /// <summary>
+    /// Adds an enemy of the kind whose scene is at <paramref name="scenePath"/>, with its feet at
+    /// <paramref name="feet"/>. It runs at the player at once.
+    /// </summary>
+    public TEnemy AddAttacker<TEnemy>(string scenePath, Vector2 feet)
+        where TEnemy : FootSoldier
+    {
+        var enemy = GD.Load<PackedScene>(scenePath).Instantiate<TEnemy>();
+        enemy.Assaults = true;
+        return Spawn(enemy, feet);
+    }
+
+    /// <summary>
     /// Makes a spawner that brings in <paramref name="count"/> Riflemen over the floor, from
     /// <paramref name="edges"/>, once the left edge of the screen is at x 0, where the arena starts. Add it to the
     /// arena, or to a lock zone.
@@ -70,7 +82,7 @@ public partial class TestArena : Level
     public Spawner MakeSpawner(int count, SpawnEdges edges = SpawnEdges.Right) => new()
     {
         Position = new Vector2(0, FloorY),
-        Enemy = GD.Load<PackedScene>(Rifleman.ScenePath),
+        Enemies = [GD.Load<PackedScene>(Rifleman.ScenePath)],
         Count = count,
         Interval = 0.1f,
         Edges = edges,

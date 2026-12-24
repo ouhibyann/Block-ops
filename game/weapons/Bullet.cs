@@ -21,6 +21,7 @@ public partial class Bullet : Node2D
     private AnimatedSprite2D _shot = null!;
     private OneShotEffect _sparks = null!;
     private PhysicsRayQueryParameters2D _ray = null!;
+    private Vector2 _rayStart;
     private Vector2 _velocity;
     private int _damage;
 
@@ -60,12 +61,14 @@ public partial class Bullet : Node2D
     }
 
     /// <summary>
-    /// Fires the bullet from <paramref name="origin"/> along <paramref name="direction"/>, a unit vector.
+    /// Fires the bullet from <paramref name="origin"/> along <paramref name="direction"/>, a unit vector. It hits what is
+    /// along the <paramref name="barrel"/> pixels behind its origin too: someone too near the shooter for the muzzle.
     /// </summary>
-    public void Fire(Vector2 origin, Vector2 direction, float speed, int damage)
+    public void Fire(Vector2 origin, Vector2 direction, float speed, int damage, float barrel = 0)
     {
         Origin = origin;
         GlobalPosition = origin;
+        _rayStart = origin - (direction * barrel);
         Rotation = direction.Angle();
         _velocity = direction * speed;
         _damage = damage;
@@ -78,7 +81,7 @@ public partial class Bullet : Node2D
     public override void _PhysicsProcess(double delta)
     {
         var target = GlobalPosition + (_velocity * (float)delta);
-        _ray.From = GlobalPosition;
+        _ray.From = _rayStart;
         _ray.To = target;
         using var hit = GetWorld2D().DirectSpaceState.IntersectRay(_ray);
         if (hit.Count > 0)
@@ -90,6 +93,7 @@ public partial class Bullet : Node2D
         }
 
         GlobalPosition = target;
+        _rayStart = target;
         if (!this.GetScreenRect().HasPoint(target))
         {
             Stop();

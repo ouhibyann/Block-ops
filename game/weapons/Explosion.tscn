@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://weapons/Explosion.cs" id="1_explosion"]
+[ext_resource type="SpriteFrames" path="res://art/weapons/grenade.tres" id="2_frames"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/explosion.wav" id="3_boom"]
+
+[node name="Explosion" type="Node2D"]
+script = ExtResource("1_explosion")
+
+[node name="Blast" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+visible = false
+z_index = 1
+sprite_frames = ExtResource("2_frames")
+animation = &"explode"
+
+[node name="BlastSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("3_boom")
+bus = &"SFX"

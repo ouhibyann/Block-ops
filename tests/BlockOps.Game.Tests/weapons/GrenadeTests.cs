@@ -145,8 +145,8 @@ public class GrenadeTests
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
         var arena = runner.Scene();
         var grenade = Throw(arena, new Vector2(200, arena.FloorY - GrenadeRadius), Vector2.Zero);
-        var explosion = grenade.GetNode<AnimatedSprite2D>("%Blast");
-        var boom = grenade.GetNode<AudioStreamPlayer2D>("%BlastSound");
+        var explosion = grenade.GetNode<AnimatedSprite2D>("%Explosion/Blast");
+        var boom = grenade.GetNode<AudioStreamPlayer2D>("%Explosion/BlastSound");
         var booms = SoundLog.Add(arena, boom, () => grenade.HasExploded ? "exploded" : "lit");
         var boomFrames = (int)Math.Ceiling(boom.Stream.GetLength() * Engine.PhysicsTicksPerSecond);
 

@@ -49,6 +49,43 @@ public class SpawnerTests
     }
 
     [TestCase]
+    public async Task SeveralKinds_ComeInTurn()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var spawner = arena.MakeSpawner(count: 3);
+        spawner.Enemies = [GD.Load<PackedScene>(Rifleman.ScenePath), GD.Load<PackedScene>(KnifeRusher.ScenePath)];
+        arena.AddChild(spawner);
+
+        var allCame = await PhysicsFrames.WaitUntil(() => Soldiers(arena).Count == 3, 30);
+
+        AssertBool(allCame).IsTrue();
+        AssertArray(Soldiers(arena).Select(soldier => soldier.GetType().Name).ToArray())
+            .ContainsExactly(nameof(Rifleman), nameof(KnifeRusher), nameof(Rifleman));
+    }
+
+    [TestCase]
+    public async Task TopEdge_ParatroopersDropInOnTheScreenClearOfThePlayer()
+    {
+        const int count = 8;
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        arena.AddPlayer(new Vector2(ScreenWidth / 2, arena.FloorY));
+        var spawner = arena.MakeSpawner(count, SpawnEdges.Top);
+        spawner.Enemies = [GD.Load<PackedScene>(Paratrooper.ScenePath)];
+        spawner.MaxAlive = count;
+        arena.AddChild(spawner);
+
+        // They hang in the air for longer than it takes them all to come.
+        var allCame = await PhysicsFrames.WaitUntil(() => Soldiers(arena).Count == count, 90);
+        var xs = Soldiers(arena).Select(soldier => soldier.GlobalPosition.X).ToList();
+
+        AssertBool(allCame).IsTrue();
+        AssertBool(Soldiers(arena).All(soldier => soldier.GlobalPosition.Y < arena.FloorY / 2)).IsTrue();
+        AssertBool(xs.All(x => x is > 0 and < ScreenWidth && Mathf.Abs(x - (ScreenWidth / 2)) >= 48)).IsTrue();
+    }
+
+    [TestCase]
     public async Task ScreenMovesFarPastAnEnemy_ItVanishes()
     {
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
@@ -97,6 +134,9 @@ public class SpawnerTests
     }
 
     /// <summary>The living Riflemen, in the order they came in.</summary>
-    private static List<Rifleman> Riflemen(TestArena arena) =>
-        arena.GetTree().GetNodesInGroup(Rifleman.Group).OfType<Rifleman>().ToList();
+    private static List<Rifleman> Riflemen(TestArena arena) => Soldiers(arena).OfType<Rifleman>().ToList();
+
+    /// <summary>The living enemies on foot, in the order they came in.</summary>
+    private static List<FootSoldier> Soldiers(TestArena arena) =>
+        arena.GetTree().GetNodesInGroup(FootSoldier.Group).OfType<FootSoldier>().ToList();
 }

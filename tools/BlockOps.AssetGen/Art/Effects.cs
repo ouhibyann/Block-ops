@@ -13,6 +13,18 @@ internal static class Effects
     /// <summary>Pieces of a Rifleman: his helmet, his uniform, his face, his rifle.</summary>
     public const string RiflemanDebrisPath = "art/effects/debris_rifleman.png";
 
+    /// <summary>Pieces of a Knife-rusher: his headband, his vest, his arms, his face, his machete.</summary>
+    public const string KnifeRusherDebrisPath = "art/effects/debris_knife_rusher.png";
+
+    /// <summary>Pieces of a Bazooka trooper: his helmet, his uniform, his face, his bazooka.</summary>
+    public const string BazookaTrooperDebrisPath = "art/effects/debris_bazooka_trooper.png";
+
+    /// <summary>Pieces of a Paratrooper: his helmet, his jacket, his trousers, his face, his rifle.</summary>
+    public const string ParatrooperDebrisPath = "art/effects/debris_paratrooper.png";
+
+    /// <summary>A puff of the smoke behind a rocket.</summary>
+    public const string SmokePath = "art/effects/smoke.png";
+
     /// <summary>Pieces of a target dummy: its wooden post, its board and the rings on it.</summary>
     public const string DummyDebrisPath = "art/effects/debris_dummy.png";
 
@@ -64,6 +76,7 @@ internal static class Effects
     // Seeds of the mottled chunks, one for each material.
     private const int TanSeed = 41;
     private const int BrownSeed = 42;
+    private const int GreySeed = 43;
 
     public static void AddTo(AssetSet assets)
     {
@@ -82,6 +95,40 @@ internal static class Effects
                     Scenery.Block(-3, 0, 3, 1, Paints.Solid(Palette.SteelRamp), depth: 1),
                     Scenery.Block(0, 0, 2, 2, brown, depth: 1),
                 ]));
+        var grey = Paints.Mottled(Palette.GreyRamp, GreySeed);
+        var skin = Paints.Solid(Palette.SkinRamp);
+        Box[] helmet = [Scenery.Block(-2, 0, 4, 1, red, depth: 2), Scenery.Block(-2, -2, 3, 2, red, depth: 2)];
+        Box[] face = [Scenery.Block(-1, -1, 3, 3, Goggles, depth: 2)];
+        Box[] rifle =
+        [
+            Scenery.Block(-3, 0, 3, 1, Paints.Solid(Palette.SteelRamp), depth: 1),
+            Scenery.Block(0, 0, 2, 2, brown, depth: 1),
+        ];
+        assets.AddImage(
+            ParatrooperDebrisPath,
+            Debris(
+                helmet,
+                [Scenery.Block(-2, -1, 4, 3, brown, depth: 2)],
+                [Scenery.Block(-1, -1, 3, 2, tan, depth: 2)],
+                face,
+                rifle));
+        assets.AddImage(
+            BazookaTrooperDebrisPath,
+            Debris(
+                helmet,
+                [Scenery.Block(-2, -1, 4, 3, grey, depth: 2)],
+                [Scenery.Block(-1, -1, 3, 2, grey, depth: 2)],
+                face,
+                [Scenery.Block(-3, -1, 5, 3, Paints.Solid(Palette.OliveRamp), depth: 1)]));
+        assets.AddImage(
+            KnifeRusherDebrisPath,
+            Debris(
+                [Scenery.Block(-2, 0, 5, 1, red, depth: 1)],
+                [Scenery.Block(-2, -1, 4, 3, grey, depth: 2)],
+                [Scenery.Block(-1, -1, 3, 2, skin, depth: 2)],
+                [Scenery.Block(-1, -1, 3, 3, skin, depth: 2)],
+                [Scenery.Block(-3, -1, 5, 2, Paints.Solid(Palette.SteelRamp, Ramp.LightTone), depth: 1)]));
+        assets.AddImage(SmokePath, Smoke());
         assets.AddImage(
             DummyDebrisPath,
             Debris(
@@ -104,6 +151,18 @@ internal static class Effects
             DustPath, [Animation.Of("jump", DustSpeed, false, JumpDust()), Animation.Of("land", DustSpeed, false, LandDust())]);
         assets.AddSpriteFrames(SparksPath, [Animation.Of("hit", SparksSpeed, false, Sparks())]);
         assets.AddImage(ShadowPath, Shadow());
+    }
+
+    /// <summary>A puff of smoke: a pale block, not outlined, which the game scatters and fades.</summary>
+    private static Canvas Smoke()
+    {
+        var smoke = new Canvas(6, 6, 2, 3);
+        Scenery.Draw(
+            smoke,
+            new Model().Add(
+                Place.Origin, Scenery.Block(-2, -2, 5, 5, Paints.Solid(Palette.StoneRamp, Ramp.ShineTone), depth: 1)),
+            glows: true);
+        return smoke;
     }
 
     /// <summary>The dust he kicks up as he jumps: it springs up between his feet, then drifts up and out.</summary>

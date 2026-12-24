@@ -4,8 +4,8 @@ using BlockOps.AssetGen.Output;
 namespace BlockOps.AssetGen.Sounds;
 
 /// <summary>
-/// The weapons: the pistol, the heavy machine gun and the clatter of picking one up, the Rifleman's rifle, the knife
-/// and the grenade.
+/// The weapons: the pistol, the heavy machine gun and the clatter of picking one up, the Rifleman's rifle, the rocket,
+/// the knife and the grenade.
 /// </summary>
 internal static class WeaponSounds
 {
@@ -17,6 +17,7 @@ internal static class WeaponSounds
         assets.AddSound($"{Folder}/heavy_shot.wav", HeavyShot());
         assets.AddSound($"{Folder}/pick_up.wav", PickUp());
         assets.AddSound($"{Folder}/rifle_shot.wav", RifleShot());
+        assets.AddSound($"{Folder}/rocket_launch.wav", RocketLaunch());
         assets.AddSound($"{Folder}/knife_slash.wav", KnifeSlash());
         assets.AddSound($"{Folder}/grenade_throw.wav", GrenadeThrow());
         assets.AddSound($"{Folder}/grenade_bounce.wav", GrenadeBounce());
@@ -113,6 +114,32 @@ internal static class WeaponSounds
             Release = 0.15,
             ReleaseCurve = 2,
             Volume = 0.5,
+        });
+
+    /// <summary>A hollow thump out of the tube, then the roar of the rocket, which rises as it speeds up and flies away.</summary>
+    private static Sound RocketLaunch() => new(
+        0.55,
+        new Voice(Wave.Sine, 190)
+        {
+            Slide = -5,
+            MinPitch = 50,
+            Hold = 0.03,
+            Punch = 0.8,
+            Release = 0.16,
+            ReleaseCurve = 2,
+            Volume = 0.9,
+        },
+        new Voice(Wave.Noise, 700)
+        {
+            Slide = 1.2,
+            Attack = 0.05,
+            Hold = 0.25,
+            Release = 0.6,
+            ReleaseCurve = 2,
+            LowPass = 1800,
+            LowPassSlide = 1.5,
+            HighPass = 200,
+            Volume = 0.7,
         });
 
     /// <summary>A whoosh that brightens as the blade sweeps, then the thin ring of steel.</summary>

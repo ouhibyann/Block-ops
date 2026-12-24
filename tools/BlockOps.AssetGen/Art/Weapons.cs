@@ -6,7 +6,7 @@ namespace BlockOps.AssetGen.Art;
 
 /// <summary>
 /// What the weapons fire and throw, built of blocks seen as the soldiers are: the shots, the flash at a muzzle, the
-/// grenade and its explosion. Shots and flashes point right, the way they fly; the game turns them. Fire glows: its faces
+/// rocket, the grenade and the explosion. Shots and flashes point right, the way they fly; the game turns them. Fire glows: its faces
 /// take the light, but it casts no shadow and wears no outline.
 /// </summary>
 internal static class Weapons
@@ -20,6 +20,9 @@ internal static class Weapons
     /// <summary>The grenade's SpriteFrames resource, without its extension.</summary>
     public const string GrenadePath = "art/weapons/grenade";
 
+    /// <summary>The Bazooka trooper's rocket: its SpriteFrames resource, without its extension.</summary>
+    public const string RocketPath = "art/weapons/rocket";
+
     /// <summary>Height of a muzzle flash frame: its origin, the muzzle, is on its left edge, halfway down.</summary>
     public const int FlashHeight = 14;
 
@@ -28,11 +31,15 @@ internal static class Weapons
 
     private const int FlashWidth = 16;
 
+    private const int RocketWidth = 36;
+    private const int RocketHeight = 14;
+
     // Side of a frame of the grenade, centred on it: room for its cap however it turns.
     private const int GrenadeSize = 10;
 
     // Speeds, in frames a second.
     private const double RifleShotSpeed = 12;
+    private const double RocketSpeed = 16;
     private const double FlashSpeed = 30;
     private const double SpinSpeed = 16;
     private const double ExplodeSpeed = 20;
@@ -58,12 +65,41 @@ internal static class Weapons
                 Animation.Of("flash", FlashSpeed, false, BigFlash(), SmallFlash(), FlashFrame()),
                 Animation.Of("heavy", FlashSpeed, false, HeavyFlash(), BigFlash(), FlashFrame()),
             ]);
+        assets.AddSpriteFrames(RocketPath, [Animation.Of("fly", RocketSpeed, true, Rocket(4), Rocket(8))]);
         assets.AddSpriteFrames(
             GrenadePath,
             [
                 Animation.Of("spin", SpinSpeed, true, new[] { 0, 90, 180, 270 }.Select(degrees => Grenade(degrees))),
                 Animation.Of("explode", ExplodeSpeed, false, Explosion()),
             ]);
+    }
+
+    /// <summary>
+    /// The rocket, flying right, centred on its origin: an olive body with steel fins, a red warhead, outlined, and
+    /// behind it a jet of fire, <paramref name="jet"/> pixels long, which flickers.
+    /// </summary>
+    public static Canvas Rocket(int jet)
+    {
+        var rocket = new Canvas(RocketWidth, RocketHeight, RocketWidth / 2, RocketHeight / 2);
+        var olive = Paints.Solid(Palette.OliveRamp);
+        var red = Paints.Solid(Palette.RedRamp);
+        Scenery.Draw(
+            rocket,
+            new Model()
+                .Add(Place.Origin, Scenery.Block(-7, -3, 2, 7, Paints.Solid(Palette.SteelRamp, Ramp.DarkTone), depth: 1))
+                .Add(Place.Origin, Scenery.Block(-7, -1, 9, 3, olive, depth: 2))
+                .Add(Place.Origin, Scenery.Block(2, -1, 3, 3, red, depth: 2), Scenery.Block(5, 0, 1, 1, red, depth: 1)));
+        rocket.Outline(Palette.Ink);
+        var tail = jet / 2;
+        Scenery.Draw(
+            rocket,
+            new Model().Add(
+                Place.Origin,
+                Scenery.Block(-9, -1, 2, 3, Fire(Ramp.ShineTone), depth: 1),
+                Scenery.Block(-9 - tail, -1, tail, 3, Fire(Ramp.LightTone), depth: 1),
+                Scenery.Block(-9 - jet, 0, jet - tail, 1, Fire(Ramp.MidTone), depth: 1)),
+            glows: true);
+        return rocket;
     }
 
     /// <summary>

@@ -149,7 +149,7 @@ public class DebugConsoleTests
         Press(console, Key.Enter);
 
         // The weapons and enemies of the game, which give and spawn take.
-        var help = string.Join(", ", new CommandParser(["pistol", "hmg"], ["rifleman"]).Help);
+        var help = string.Join(", ", new CommandParser(["pistol", "hmg"], ["rifleman", "rusher", "bazooka", "para"]).Help);
         AssertArray(console.Log.TakeLast(2).ToArray()).ContainsExactly("> help", help);
         AssertString(Line(console).Text).IsEmpty();
         AssertBool(Line(console).IsEditing()).IsTrue();
@@ -358,7 +358,7 @@ public class DebugConsoleTests
 
         AssertString(first).IsEqual("enemies killed: 3");
         AssertBool(riflemen.All(rifleman => rifleman.IsDead) && guard.IsDead).IsTrue();
-        AssertInt(arena.Score.Total).IsEqual(2 * RiflemanTuning.Points);
+        AssertInt(arena.Score.Total).IsEqual(2 * FootSoldierTuning.Rifleman.Points);
         AssertString(second).IsEqual("enemies killed: 0");
     }
 

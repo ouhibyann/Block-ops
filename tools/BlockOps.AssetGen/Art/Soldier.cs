@@ -11,18 +11,30 @@ internal readonly record struct LegPose(double Hip, double Knee = 0);
 
 /// <summary>
 /// What a soldier wears: the materials of his helmet, his shirt, his trousers, his boots, his belt and straps, and his
-/// hair, and whether he has goggles on. Every soldier's parts carry the same pictures, in letters that
-/// <see cref="Key"/> turns into this kit's shades.
+/// hair, whether he has goggles on, a headband in place of the helmet, and bare arms. Every soldier's parts carry the
+/// same pictures, in letters that <see cref="Key"/> turns into this kit's shades.
 /// </summary>
 internal sealed record Kit(
-    Ramp Helmet, Ramp Shirt, Ramp Trousers, Ramp Boots, Ramp Webbing, Ramp Hair, bool Goggles = false)
+    Ramp Helmet,
+    Ramp Shirt,
+    Ramp Trousers,
+    Ramp Boots,
+    Ramp Webbing,
+    Ramp Hair,
+    bool Goggles = false,
+    bool Headband = false,
+    bool BareArms = false)
 {
+    /// <summary>What covers his arms, down to the fist.</summary>
+    public Ramp Sleeves => BareArms ? Palette.SkinRamp : Shirt;
+
     /// <summary>
     /// The letters of the pictures, a letter to each material in its mid shade, the capital a tone lighter, another
-    /// letter a tone darker: h H j the helmet, c C x the shirt, t T y the trousers, b B n the boots, w W v the webbing,
-    /// r R the hair, dark and darker, s S z the skin; e is the black of an eye, g G the glass and the frame of goggles.
+    /// letter a tone darker: h H j the helmet, c C x the shirt, a A d the sleeves, t T y the trousers, b B n the boots,
+    /// w W v the webbing, r R the hair, dark and darker, s S z the skin; e is the black of an eye, g G the glass and the
+    /// frame of goggles.
     /// </summary>
-    public IReadOnlyDictionary<char, Texel> Key { get; } = new Dictionary<char, Texel>
+    public IReadOnlyDictionary<char, Texel> Key => new Dictionary<char, Texel>
     {
         ['h'] = new(Helmet),
         ['H'] = new(Helmet, Ramp.LightTone),
@@ -30,6 +42,9 @@ internal sealed record Kit(
         ['c'] = new(Shirt),
         ['C'] = new(Shirt, Ramp.LightTone),
         ['x'] = new(Shirt, Ramp.DarkTone),
+        ['a'] = new(Sleeves),
+        ['A'] = new(Sleeves, Ramp.LightTone),
+        ['d'] = new(Sleeves, Ramp.DarkTone),
         ['t'] = new(Trousers),
         ['T'] = new(Trousers, Ramp.LightTone),
         ['y'] = new(Trousers, Ramp.DarkTone),
@@ -112,6 +127,28 @@ internal static class Soldier
         Palette.BrownRamp,
         Goggles: true);
 
+    /// <summary>The Paratrooper's kit: the Rifleman's, under a brown jacket.</summary>
+    public static readonly Kit Paratrooper = Rifleman with { Shirt = Palette.BrownRamp, Webbing = Palette.GreyRamp };
+
+    /// <summary>The Knife-rusher's kit: a red headband, a dark vest over bare arms, tan trousers.</summary>
+    public static readonly Kit KnifeRusher = new(
+        Palette.RedRamp,
+        Palette.GreyRamp,
+        Palette.TanRamp,
+        Palette.BrownRamp,
+        Palette.BrownRamp,
+        Palette.BrownRamp,
+        Headband: true,
+        BareArms: true);
+
+    /// <summary>The Bazooka trooper's kit: a red helmet over goggles, a grey uniform.</summary>
+    public static readonly Kit BazookaTrooper = Rifleman with
+    {
+        Shirt = Palette.GreyRamp,
+        Trousers = Palette.GreyRamp,
+        Boots = Palette.BrownRamp,
+    };
+
     /// <summary>The legs in the air, going up: the near knee tucked up.</summary>
     public static readonly (LegPose Near, LegPose Far) Jumping = (new(70, 100), new(10, 60));
 
@@ -134,6 +171,15 @@ internal static class Soldier
     private static readonly Paint Wood = Toned(Palette.BrownRamp, Ramp.MidTone, (Face.Near, ["33333", "22222", "11111"]));
 
     private static readonly Paint Blade = Paints.Solid(Palette.SteelRamp, Ramp.LightTone);
+
+    private static readonly Paint Edge =
+        Toned(Palette.SteelRamp, Ramp.LightTone, (Face.Near, ["22222222", "44444444"]));
+
+    // The tube, with the bands that hold it together.
+    private static readonly Paint Tube = Toned(
+        Palette.OliveRamp,
+        Ramp.MidTone,
+        (Face.Near, ["333133333333331333", "222022222222220222", "111011111111110111"]));
 
     private static readonly Paint Receiver =
         Toned(Palette.GreyRamp, Ramp.MidTone, (Face.Near, ["3333333333", "2222222222", "2222222222", "1111111111"]));
@@ -174,13 +220,37 @@ internal static class Soldier
         return new Model().Add(chest, Box.Of(-3, 0, -1, 6, 8, 3, Torso(kit))).Add(neck, Head(kit));
     }
 
-    /// <summary>The blocks of the head, from the neck: the helmet, its brim jutting out each way, over the face.</summary>
-    public static Box[] Head(Kit kit) =>
-    [
-        Box.Of(-5, 4, -1, 9, 2, 3, Brim(kit)),
-        Box.Of(-4, 6, -1, 7, 2, 3, Crown(kit)),
-        Box.Of(-4, 0, -1, 7, 5, 3, Features(kit)),
-    ];
+    /// <summary>
+    /// The blocks of the head, from the neck: the helmet, its brim jutting out each way, or the headband under a shock of
+    /// hair, over the face.
+    /// </summary>
+    public static Box[] Head(Kit kit) => kit.Headband
+        ?
+        [
+            Box.Of(-4, 4, -1, 7, 2, 3, kit.Paint(kit.Helmet)),
+            Box.Of(-4, 6, -1, 6, 1, 3, Paints.Solid(kit.Hair, Ramp.DarkTone)),
+            Box.Of(-3, 7, -1, 3, 1, 3, Paints.Solid(kit.Hair, Ramp.DarkTone)),
+            Box.Of(-4, 0, -1, 7, 5, 3, Features(kit)),
+        ]
+        :
+        [
+            Box.Of(-5, 4, -1, 9, 2, 3, Brim(kit)),
+            Box.Of(-4, 6, -1, 7, 2, 3, Crown(kit)),
+            Box.Of(-4, 0, -1, 7, 5, 3, Features(kit)),
+        ];
+
+    /// <summary>
+    /// The two tails of the headband of a soldier, his chest at <paramref name="chest"/>, streaming behind his head,
+    /// <paramref name="lift"/> degrees up from level.
+    /// </summary>
+    public static Model Tails(Kit kit, Place chest, double lift)
+    {
+        var knot = chest.Apply(NeckJoint) + new Vector(-4, 5, 1);
+        var cloth = kit.Paint(kit.Helmet);
+        return new Model()
+            .Add(new Place(Turn.Swing(-lift), knot), Box.Of(-7, -0.5, 0, 7, 1, 1, cloth))
+            .Add(new Place(Turn.Swing(25 - lift), knot), Box.Of(-5, -0.5, 0, 5, 1, 1, cloth));
+    }
 
     /// <summary>The shoulder of the near arm, or of the far one, of the chest at <paramref name="chest"/>.</summary>
     public static Vector Shoulder(Place chest, bool near) =>
@@ -194,7 +264,7 @@ internal static class Soldier
         new Model().Add(
             new Place(Turn.Swing(swing), shoulder),
             shade,
-            Box.Of(-1.5, -4.5, 0, 3, 6, 1, kit.Paint(kit.Shirt, (Face.Near, ["CCC", "ccc", "ccc", "ccc", "ccc", "xxx"]))),
+            Box.Of(-1.5, -4.5, 0, 3, 6, 1, kit.Paint(kit.Sleeves, (Face.Near, ["AAA", "aaa", "aaa", "aaa", "aaa", "ddd"]))),
             Box.Of(-1.5, -6.5, 0, 3, 2, 1, kit.Paint(Palette.SkinRamp, (Face.Near, ["sSs", "zsz"]))));
 
     /// <summary>Where the fist of an arm from <paramref name="shoulder"/>, swung <paramref name="swing"/> degrees, holds things.</summary>
@@ -242,6 +312,59 @@ internal static class Soldier
     /// <summary>A knife in the fist at <paramref name="grip"/>, its blade pointing <paramref name="aim"/> degrees up from forward.</summary>
     public static Model Knife(Vector grip, double aim) =>
         new Model().Add(Held(grip, aim), Box.Of(1, -0.5, 0, 5, 1, 1, Blade));
+
+    /// <summary>
+    /// A machete in the fist at <paramref name="grip"/>, its blade pointing <paramref name="aim"/> degrees up from
+    /// forward: as long as an arm, two blocks broad, its back dark.
+    /// </summary>
+    public static Model Machete(Vector grip, double aim) =>
+        new Model().Add(
+            Held(grip, aim),
+            Box.Of(-2, -0.5, 0, 3, 1, 1, Wood),
+            Box.Of(1, -1, 0, 1, 2, 1, Metal),
+            Box.Of(2, -1, 0, 8, 2, 1, Edge),
+            Box.Of(10, 0, 0, 1, 1, 1, Blade));
+
+    /// <summary>
+    /// A bazooka turning about <paramref name="pivot"/>, on its bore, and pointing <paramref name="aim"/> degrees up from
+    /// forward: a long tube, flared at both ends, a sight on it and a grip under it. Loaded, the red
+    /// <paramref name="warhead"/> of its rocket juts out of it.
+    /// </summary>
+    public static Model Bazooka(Vector pivot, double aim, Paint? warhead)
+    {
+        var place = new Place(Turn.Swing(aim), pivot);
+        var bazooka = new Model();
+        if (warhead is not null)
+        {
+            bazooka.Add(place, Box.Of(10, -1.5, 0, 3, 3, 2, warhead), Box.Of(13, -0.5, 0, 1, 1, 1, warhead));
+        }
+
+        return bazooka
+            .Add(place, Box.Of(2, -4, 0, 2, 3, 1, Wood))
+            .Add(place, Box.Of(-12, -2, 0, 2, 4, 2, Metal), Box.Of(-10, -1.5, 0, 18, 3, 2, Tube), Box.Of(8, -2, 0, 2, 4, 2, Metal))
+            .Add(place, Box.Of(3, 1.5, 0, 2, 2, 1, Metal));
+    }
+
+
+    /// <summary>
+    /// The streak of a slash on <paramref name="frame"/>, <paramref name="radius"/> pixels from the
+    /// <paramref name="shoulder"/> and <paramref name="width"/> wide, sweeping down in front of the face. It is light:
+    /// draw it once the frame is outlined.
+    /// </summary>
+    public static void Trail(Canvas frame, Vector shoulder, int radius, int width = 2)
+    {
+        var (x, y) = OnScreen(shoulder);
+        for (var degrees = -40; degrees <= 10; degrees++)
+        {
+            var (sin, cos) = Turn.SinCos(degrees);
+            for (var ring = 0; ring < width; ring++)
+            {
+                var reach = radius + ring;
+                frame[(int)Math.Floor(x + (reach * cos)), (int)Math.Floor(y + (reach * sin))] =
+                    ring == width - 1 ? Palette.White : Palette.Cream;
+            }
+        }
+    }
 
     /// <summary>
     /// A soldier jolted by the hit that kills him, standing, his arms flung up, his head thrown back, his weapon gone.
