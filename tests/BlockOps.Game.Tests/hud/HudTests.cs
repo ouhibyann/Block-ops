@@ -21,13 +21,16 @@ public class HudTests
         var player = AddPlayer(arena);
         player.Life.TakeHit();
         player.Grenades.Take();
+        player.Weapon.PickUp(WeaponKind.HeavyMachineGun);
         arena.RunTimer.Step(61);
         arena.Events.RaiseEnemyKilled(100);
 
         var hud = arena.AddHud(player);
 
         AssertString(Text(hud, "%Lives")).IsEqual("2");
-        AssertString(Text(hud, "%Ammo")).IsEqual(Hud.Unlimited);
+        AssertBool(hud.GetNode<CanvasItem>("%HeavyMachineGun").Visible).IsTrue();
+        AssertBool(hud.GetNode<CanvasItem>("%Pistol").Visible).IsFalse();
+        AssertString(Text(hud, "%Ammo")).IsEqual("200");
         AssertString(Text(hud, "%Grenades")).IsEqual("9");
         AssertString(Text(hud, "%RunTime")).IsEqual("1:01");
         AssertString(Text(hud, "%Score")).IsEqual("0000100");

@@ -16,6 +16,9 @@ internal static class Hud
     /// <summary>The weapon in hand when it is the pistol, pointing right.</summary>
     public const string PistolPath = "art/hud/pistol.png";
 
+    /// <summary>The weapon in hand when it is the heavy machine gun, pointing right.</summary>
+    public const string HeavyMachineGunPath = "art/hud/heavy_machine_gun.png";
+
     /// <summary>The grenades left: the grenade the trooper throws.</summary>
     public const string GrenadePath = "art/hud/grenade.png";
 
@@ -42,6 +45,7 @@ internal static class Hud
     {
         assets.AddImage(LifePath, Life());
         assets.AddImage(PistolPath, Pistol());
+        assets.AddImage(HeavyMachineGunPath, HeavyMachineGun());
         assets.AddImage(GrenadePath, Weapons.Grenade().Cropped());
         assets.AddImage(GoPath, Go());
     }
@@ -69,6 +73,22 @@ internal static class Hud
                 .Add(Place.Origin, Scenery.Block(1, 3, 3, 2, grip, depth: 1), Scenery.Block(0, 5, 3, 2, grip, depth: 1)));
         pistol.Outline(Palette.Ink);
         return pistol.Cropped();
+    }
+
+    /// <summary>The heavy machine gun: a dark receiver over its box of rounds, brass on top, and a long steel barrel.</summary>
+    private static Canvas HeavyMachineGun()
+    {
+        var gun = new Canvas(Soldier.Size, Soldier.Size, Soldier.Size / 2, Soldier.Size / 2);
+        Scenery.Draw(
+            gun,
+            new Model()
+                .Add(Place.Origin, Scenery.Block(0, 0, 7, 3, Paints.Solid(Palette.GreyRamp), depth: 1))
+                .Add(Place.Origin, Scenery.Block(7, 0, 6, 2, Paints.Solid(Palette.SteelRamp), depth: 1))
+                .Add(Place.Origin, Scenery.Block(3, 3, 4, 1, Paints.Solid(Palette.FireRamp, Ramp.LightTone), depth: 1))
+                .Add(Place.Origin, Scenery.Block(3, 4, 4, 3, Paints.Solid(Palette.OliveRamp), depth: 1))
+                .Add(Place.Origin, Scenery.Block(0, 3, 2, 3, Paints.Solid(Palette.BrownRamp), depth: 1)));
+        gun.Outline(Palette.Ink);
+        return gun.Cropped();
     }
 
     /// <summary>

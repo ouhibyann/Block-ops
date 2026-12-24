@@ -61,9 +61,9 @@ Design goals:
 | Grenades | 10 at the start, up to 20 | Each press throws one forward, at most 2 a second, with any number in the air. They all follow the same arc, whatever the aim or the player's speed, even in the air: from a standing player, a grenade lands about 96 px ahead. It bounces off the scenery and explodes 1 s after the throw, or at once when it touches an enemy. The blast deals 3 damage to every enemy with any part within 32 px of its centre, even behind cover, and never hurts the player. With no grenade left, a press does nothing. |
 
 - The player aims forward, up, or down while airborne, and also shoots forward while crouched.
-- Holding shoot doesn't attack again. Each attack delays the next, slash or shot: by 0.25 s after a slash, by the weapon's fire interval after a shot. A press that comes too soon, or with too many bullets on screen, isn't lost: it attacks as soon as it can, if that's within 0.1 s.
+- Holding shoot doesn't attack again, except with an automatic weapon, such as the heavy machine gun, which fires for as long as it is held. Each attack delays the next, slash or shot: by 0.25 s after a slash, by the weapon's fire interval after a shot. A press that comes too soon, or with too many bullets on screen, isn't lost: it attacks as soon as it can, if that's within 0.1 s.
 - Bullets fly straight until they hit an enemy or solid scenery, or leave the screen. One-way platforms let them through.
-- Picking up the weapon already held adds ammo, up to its maximum. Another weapon replaces it.
+- Picking up the weapon already held adds ammo, up to its maximum: 400 rounds for the heavy machine gun. Another weapon replaces it, and a death costs it.
 - An empty heavy weapon switches back to the pistol.
 
 ## Pickups

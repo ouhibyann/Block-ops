@@ -36,7 +36,7 @@ public class SoundTests
     [TestCase]
     public void Sounds_EveryOneInTheFolder_IsPlayedInAScene()
     {
-        var played = SoundPlayers().Select(player => player.Stream?.ResourcePath).ToHashSet();
+        var played = SoundPlayers().SelectMany(player => Files(player.Stream)).ToHashSet();
         var sounds = SoundFiles(SoundsFolder).ToList();
 
         AssertInt(sounds.Count).IsGreater(0);
@@ -94,6 +94,15 @@ public class SoundTests
             }
         }
     }
+
+    /// <summary>The sound files that <paramref name="stream"/> plays: its own, or those it picks from.</summary>
+    private static IEnumerable<string> Files(AudioStream? stream) => stream switch
+    {
+        null => [],
+        AudioStreamRandomizer picks => Enumerable.Range(0, picks.StreamsCount)
+            .Select(index => picks.GetStream(index).ResourcePath),
+        _ => [stream.ResourcePath],
+    };
 
     /// <summary>The sound files in <paramref name="folder"/> and in its subfolders, nested or not.</summary>
     private static IEnumerable<string> SoundFiles(string folder)

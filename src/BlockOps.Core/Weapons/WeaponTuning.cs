@@ -17,6 +17,23 @@ public static class WeaponTuning
         Damage = 1,
     };
 
+    /// <summary>
+    /// The heavy machine gun: 15 shots a second for as long as shoot is held, about 13 s of fire to a crate. A quarter
+    /// turn spreads over 4 shots.
+    /// </summary>
+    public static readonly WeaponStats HeavyMachineGun = new()
+    {
+        FireInterval = 4f / 60f,
+        MaxShotsOnScreen = 16,
+        ShotSpeed = 520f,
+        Damage = 1,
+        Automatic = true,
+        Spread = 2.5f,
+        SweepTime = 0.25f,
+        CrateRounds = 200,
+        MaxRounds = 400,
+    };
+
     /// <summary>How long a press made before the trigger is ready still attacks, as soon as it is.</summary>
     public const float ShotBufferTime = 0.1f;
 
@@ -72,4 +89,11 @@ public static class WeaponTuning
 
     /// <summary>Fewest kills of one grenade that make a multi-kill.</summary>
     public const int GrenadeMultiKillMinimum = 3;
+
+    /// <summary>How the weapon of <paramref name="kind"/> fires.</summary>
+    public static WeaponStats StatsOf(WeaponKind kind) => kind switch
+    {
+        WeaponKind.HeavyMachineGun => HeavyMachineGun,
+        _ => Pistol,
+    };
 }

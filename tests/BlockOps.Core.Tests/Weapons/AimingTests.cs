@@ -54,8 +54,19 @@ public class AimingTests
     [TestCase(Aim.Down, Facing.Left, 0, 1)]
     public void Direction_EachAim_PointsThatWay(Aim aim, Facing facing, float x, float y)
     {
-        var direction = Aiming.Direction(aim, facing);
+        var direction = Aiming.Direction(Aiming.Angle(aim), facing);
 
-        Assert.That(direction, Is.EqualTo(new Vector2(x, y)));
+        Assert.That(Vector2.Distance(direction, new Vector2(x, y)), Is.LessThan(1e-6f));
+    }
+
+    [TestCase(0, Aim.Up, 45)]
+    [TestCase(90, Aim.Forward, 45)]
+    [TestCase(90, Aim.Down, 45)]
+    [TestCase(-80, Aim.Down, -90)]
+    public void Sweep_HalfItsTime_TurnsHalfAQuarterAtMost(float angle, Aim aim, float expected)
+    {
+        var swept = Aiming.Sweep(angle, aim, sweepTime: 0.25f, delta: 0.125f);
+
+        Assert.That(swept, Is.EqualTo(expected).Within(0.01f));
     }
 }

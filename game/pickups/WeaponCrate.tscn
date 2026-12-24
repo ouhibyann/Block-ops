@@ -1,0 +1,51 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://pickups/WeaponCrate.cs" id="1_weapon_crate"]
+[ext_resource type="SpriteFrames" path="res://art/pickups/crate_h.tres" id="2_crate"]
+[ext_resource type="PackedScene" path="res://shared/BrickBurst.tscn" id="3_brick_burst"]
+[ext_resource type="Texture2D" path="res://art/effects/debris_crate.png" id="4_debris"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/pick_up.wav" id="5_pick_up"]
+[ext_resource type="Theme" path="res://ui/Theme.tres" id="6_theme"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
+size = Vector2(20, 18)
+
+[node name="WeaponCrate" type="Area2D"]
+script = ExtResource("1_weapon_crate")
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -9)
+shape = SubResource("RectangleShape2D_crate")
+
+[node name="Look" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+sprite_frames = ExtResource("2_crate")
+animation = &"wait"
+autoplay = "wait"
+centered = false
+offset = Vector2(-11, -25)
+
+[node name="Pieces" parent="." instance=ExtResource("3_brick_burst")]
+unique_name_in_owner = true
+z_index = 1
+position = Vector2(0, -10)
+texture = ExtResource("4_debris")
+emission_rect_extents = Vector2(9, 7)
+
+[node name="Name" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+z_index = 10
+offset_left = -50.0
+offset_top = -44.0
+offset_right = 50.0
+offset_bottom = -34.0
+theme = ExtResource("6_theme")
+theme_override_colors/font_color = Color(1, 0.9255, 0.4706, 1)
+text = "HEAVY MACHINE GUN!"
+horizontal_alignment = 1
+
+[node name="PickUpSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("5_pick_up")
+bus = &"SFX"

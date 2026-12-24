@@ -3,7 +3,10 @@ using BlockOps.AssetGen.Output;
 
 namespace BlockOps.AssetGen.Sounds;
 
-/// <summary>The weapons: the pistol, the Rifleman's rifle, the knife and the grenade.</summary>
+/// <summary>
+/// The weapons: the pistol, the heavy machine gun and the clatter of picking one up, the Rifleman's rifle, the knife
+/// and the grenade.
+/// </summary>
 internal static class WeaponSounds
 {
     private const string Folder = AssetFolders.Sounds + "/weapons";
@@ -11,6 +14,8 @@ internal static class WeaponSounds
     public static void AddTo(AssetSet assets)
     {
         assets.AddSound($"{Folder}/pistol_shot.wav", PistolShot());
+        assets.AddSound($"{Folder}/heavy_shot.wav", HeavyShot());
+        assets.AddSound($"{Folder}/pick_up.wav", PickUp());
         assets.AddSound($"{Folder}/rifle_shot.wav", RifleShot());
         assets.AddSound($"{Folder}/knife_slash.wav", KnifeSlash());
         assets.AddSound($"{Folder}/grenade_throw.wav", GrenadeThrow());
@@ -40,6 +45,52 @@ internal static class WeaponSounds
             ReleaseCurve = 2,
             Volume = 0.5,
         });
+
+    /// <summary>A dry crack over a thump, both short: fifteen a second make a hammering, not a roar.</summary>
+    private static Sound HeavyShot() => new(
+        0.5,
+        new Voice(Wave.Noise, 1300)
+        {
+            Hold = 0.008,
+            Punch = 1,
+            Release = 0.1,
+            ReleaseCurve = 3,
+            LowPass = 7000,
+            LowPassSlide = -14,
+        },
+        new Voice(Wave.Square, 300)
+        {
+            Slide = -14,
+            MinPitch = 55,
+            Hold = 0.012,
+            Punch = 0.8,
+            Release = 0.08,
+            ReleaseCurve = 2,
+            Volume = 0.8,
+        });
+
+    /// <summary>The bolt pulled back and let go, then a call to arms: three notes up, the last one held.</summary>
+    private static Sound PickUp() => new(
+        0.5,
+        new Voice(Wave.Noise, 3000) { Hold = 0.006, Release = 0.04, ReleaseCurve = 2, HighPass = 700 },
+        new Voice(Wave.Square, 260) { Slide = -8, Hold = 0.006, Release = 0.04, ReleaseCurve = 2, Volume = 0.6 },
+        new Voice(Wave.Noise, 2000) { Delay = 0.1, Hold = 0.01, Punch = 1, Release = 0.07, ReleaseCurve = 2 },
+        new Voice(Wave.Square, 180) { Slide = -8, Delay = 0.1, Hold = 0.01, Release = 0.06, ReleaseCurve = 2, Volume = 0.7 },
+        Call(Notes.C5, 0.2, 0.05),
+        Call(Notes.G5, 0.28, 0.05),
+        Call(Notes.C6, 0.36, 0.3));
+
+    private static Voice Call(double pitch, double delay, double release) => new(Wave.Square, pitch)
+    {
+        Duty = 0.25,
+        Delay = delay,
+        Hold = 0.05,
+        Release = release,
+        ReleaseCurve = 2,
+        VibratoRate = 14,
+        VibratoDepth = 0.008,
+        Volume = 0.45,
+    };
 
     /// <summary>Lower and longer than the pistol, so that the player tells the enemy's shots from his own.</summary>
     private static Sound RifleShot() => new(

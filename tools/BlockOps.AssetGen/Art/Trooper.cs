@@ -43,6 +43,11 @@ internal static class Trooper
     private static readonly Upper AimingDown = new(30, 20, 5, -15);
     private static readonly Upper CrouchAiming = new(62, 62, CrouchLean, 0, true);
 
+    // How far the heavy gun jumps back as it fires, in pixels, and where it turns, standing and crouched.
+    private const double HeavyKick = 2;
+    private static readonly Vector HeavyPivot = new(4, 16, 2);
+    private static readonly Vector CrouchHeavyPivot = new(5, 7, 2);
+
     public static void AddTo(AssetSet assets)
     {
         var run = Soldier.Run.Select(legs => Legs(legs.Near, legs.Far)).ToList();
@@ -64,6 +69,18 @@ internal static class Trooper
                 $"torso_shoot_{name}", TrooperPose.ShootShowTime, Aiming(aim, true), Aiming(aim, false)));
         }
 
+        // Back in place before the next shot, so that the gun shakes as it fires.
+        var heavyShotTime = WeaponTuning.HeavyMachineGun.FireInterval;
+        for (var angle = -90; angle <= 90; angle += TrooperPose.GunAngleStep)
+        {
+            animations.Add(Animation.Of($"torso_heavy_aim_{angle}", 1, false, HeavyAiming(angle, false)));
+            animations.Add(TorsoAction(
+                $"torso_heavy_shoot_{angle}", heavyShotTime, HeavyAiming(angle, true), HeavyAiming(angle, false)));
+        }
+
+        animations.Add(Animation.Of("torso_heavy_crouch_aim", 1, false, CrouchHeavyAim(false)));
+        animations.Add(TorsoAction(
+            "torso_heavy_crouch_shoot", heavyShotTime, CrouchHeavyAim(true), CrouchHeavyAim(false)));
         animations.Add(TorsoAction("torso_slash", TrooperPose.SlashShowTime, Slashing(false)));
         animations.Add(TorsoAction("torso_throw", TrooperPose.ThrowShowTime, Throwing(false)));
         animations.Add(Animation.Of("torso_crouch_aim", 1, false, CrouchAim(false)));
@@ -86,6 +103,14 @@ internal static class Trooper
             Together(FoldedLegs(0), Throwing(true)[0]),
             Together(standing, Slashing(false)[1]),
             Together(standing, Throwing(false)[1]));
+        assets.AddPreview(
+            "trooper-heavy",
+            [
+                .. new[] { 90, 60, 30, 0, -30, -60, -90 }.Select(angle => Together(
+                    angle < 0 ? Legs(Soldier.Jumping.Near, Soldier.Jumping.Far) : standing, HeavyAiming(angle, false))),
+                Together(standing, HeavyAiming(0, true)),
+                Together(FoldedLegs(0), CrouchHeavyAim(false)),
+            ]);
         assets.AddPreview(
             "trooper-run",
             [.. run.Select((legs, frame) => Together(legs, aiming, TrooperPose.TorsoOffset(LegsPose.Run, frame)))]);
@@ -123,6 +148,28 @@ internal static class Trooper
 
     private static Canvas CrouchAim(bool firing) =>
         Torso(CrouchAiming, grip => Soldier.Pistol(grip, 0), firing ? Kick(0) : default);
+
+    /// <summary>
+    /// The torso holding the heavy gun at the chest, <paramref name="angle"/> degrees up from forward, the near hand on
+    /// its grip and the far arm along its barrel; jolted back as it fires.
+    /// </summary>
+    private static Canvas HeavyAiming(double angle, bool firing)
+    {
+        var up = Math.Max(0, angle) / 90;
+        var down = Math.Max(0, -angle) / 90;
+        var upper = new Upper(
+            15 + (45 * up) + (10 * down), 75 + (60 * up) - (40 * down), (5 * down) - (5 * up), (15 * up) - (15 * down));
+        return Heavy(upper, HeavyPivot, angle, firing);
+    }
+
+    private static Canvas CrouchHeavyAim(bool firing) =>
+        Heavy(new(35, 70, CrouchLean, 0, true), CrouchHeavyPivot, 0, firing);
+
+    private static Canvas Heavy(Upper upper, Vector pivot, double angle, bool firing)
+    {
+        var kick = firing ? Kick(angle) * HeavyKick : default;
+        return Torso(upper, _ => Soldier.HeavyMachineGun(pivot + kick, angle), kick * 0.5);
+    }
 
     /// <summary>A pixel back from the way the gun points.</summary>
     private static Vector Kick(double aim)

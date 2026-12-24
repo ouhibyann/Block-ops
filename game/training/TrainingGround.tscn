@@ -1,4 +1,4 @@
-[gd_scene load_steps=29 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="PackedScene" path="res://player/Player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://training/TargetDummy.tscn" id="2_dummy"]
@@ -21,6 +21,7 @@
 [ext_resource type="PackedScene" path="res://menus/PauseMenu.tscn" id="19_pause_menu"]
 [ext_resource type="PackedScene" path="res://menus/GameOverScreen.tscn" id="20_game_over"]
 [ext_resource type="Script" path="res://level/Spawner.cs" id="21_spawner"]
+[ext_resource type="PackedScene" path="res://pickups/WeaponCrate.tscn" id="22_weapon_crate"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(896, 32)
@@ -249,6 +250,12 @@ shape = SubResource("RectangleShape2D_pit")
 z_index = -1
 color = Color(0.12, 0.11, 0.1, 1)
 polygon = PackedVector2Array(-24, -30, 32, -30, 32, 18, -24, 18)
+
+[node name="FirstCrate" parent="." instance=ExtResource("22_weapon_crate")]
+position = Vector2(176, 136)
+
+[node name="LastCrate" parent="." instance=ExtResource("22_weapon_crate")]
+position = Vector2(700, 184)
 
 [node name="GroundDummy" parent="." instance=ExtResource("2_dummy")]
 position = Vector2(280, 184)

@@ -44,7 +44,11 @@ public partial class DebugConsole : CanvasLayer
     private static readonly StringName Cancel = "ui_cancel";
 
     /// <summary>The weapons that <c>give</c> puts in the player's hands, by name.</summary>
-    private static readonly string[] Weapons = ["pistol"];
+    private static readonly Dictionary<string, WeaponKind> Weapons = new()
+    {
+        ["pistol"] = WeaponKind.Pistol,
+        ["hmg"] = WeaponKind.HeavyMachineGun,
+    };
 
     /// <summary>The enemies that <c>spawn</c> brings in, by name: each makes one, facing right or not.</summary>
     private static readonly Dictionary<string, Func<bool, Node2D>> Enemies = new()
@@ -57,7 +61,7 @@ public partial class DebugConsole : CanvasLayer
         },
     };
 
-    private readonly CommandParser _parser = new(Weapons, Enemies.Keys);
+    private readonly CommandParser _parser = new(Weapons.Keys, Enemies.Keys);
     private readonly Queue<string> _log = new();
     private bool _available = OS.IsDebugBuild();
     private bool _pausedTheGame;
@@ -248,9 +252,8 @@ public partial class DebugConsole : CanvasLayer
         return command switch
         {
             ConsoleCommand.God => ToggleGodMode(player.Life),
-            // The pistol is the only weapon, with endless rounds, until the heavy weapons come.
-            ConsoleCommand.Give give => $"holding the {give.Weapon}",
-            ConsoleCommand.Ammo => "the pistol never runs out",
+            ConsoleCommand.Give give => Give(player.Weapon, give.Weapon),
+            ConsoleCommand.Ammo => FillAmmo(player.Weapon),
             ConsoleCommand.Grenades grenades => SetGrenades(player.Grenades, grenades.Count),
             ConsoleCommand.Lives lives => SetLives(player.Life, lives.Count),
             ConsoleCommand.Warp warp => Warp(player, level, warp.Screen),
@@ -265,6 +268,21 @@ public partial class DebugConsole : CanvasLayer
     {
         life.GodMode = !life.GodMode;
         return life.GodMode ? "god mode on" : "god mode off";
+    }
+
+    /// <summary>Puts a crate's worth of the weapon named in the player's hands.</summary>
+    private static string Give(HeldWeapon weapon, string name)
+    {
+        weapon.PickUp(Weapons[name]);
+        return $"holding the {name}";
+    }
+
+    private static string FillAmmo(HeldWeapon weapon)
+    {
+        weapon.Fill();
+        return weapon.Rounds is { } rounds
+            ? string.Create(CultureInfo.InvariantCulture, $"rounds: {rounds}")
+            : "the pistol never runs out";
     }
 
     private static string SetGrenades(GrenadeSupply grenades, int count)

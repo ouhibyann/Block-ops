@@ -26,6 +26,25 @@ public class TriggerTests
     }
 
     [Test]
+    public void Step_HoldAnAutomaticWeapon_FiresOncePerFireInterval()
+    {
+        var weapon = WeaponTuning.HeavyMachineGun;
+        var interval = (int)MathF.Round(weapon.FireInterval / Frame);
+
+        var attacks = Attacks(frames: 60, pressed: frame => frame == 0, held: _ => true, weapon: weapon);
+
+        Assert.That(attacks, Is.EqualTo(EveryNthFrame(60, interval, Attack.Shot)));
+    }
+
+    [Test]
+    public void Step_HoldThePistol_FiresOnce()
+    {
+        var attacks = Attacks(frames: 60, pressed: frame => frame == 0, held: _ => true);
+
+        Assert.That(attacks, Is.EqualTo(new[] { (0, Attack.Shot) }));
+    }
+
+    [Test]
     public void Step_TapFasterThanTheFireRate_FiresOncePerFireInterval()
     {
         var attacks = Attacks(frames: 60, pressed: frame => frame % 2 == 0);
@@ -97,9 +116,17 @@ public class TriggerTests
         Assert.That(attacks, Is.EqualTo(new[] { (0, Attack.Knife) }));
     }
 
-    /// <summary>Runs the pistol's trigger frame by frame, and returns the frames where it attacks, with the attack.</summary>
+    /// <summary>
+    /// Runs the trigger of <paramref name="weapon"/>, or else of the pistol, frame by frame, and returns the frames where
+    /// it attacks, with the attack.
+    /// </summary>
     private static List<(int Frame, Attack Attack)> Attacks(
-        int frames, Func<int, bool> pressed, Func<int, bool>? enemyInReach = null, Func<int, int>? shotsOnScreen = null)
+        int frames,
+        Func<int, bool> pressed,
+        Func<int, bool>? enemyInReach = null,
+        Func<int, int>? shotsOnScreen = null,
+        Func<int, bool>? held = null,
+        WeaponStats? weapon = null)
     {
         var state = default(TriggerState);
         var attacks = new List<(int Frame, Attack Attack)>();
@@ -108,10 +135,11 @@ public class TriggerTests
             var input = new TriggerInput
             {
                 Pressed = pressed(frame),
+                Held = held?.Invoke(frame) ?? false,
                 EnemyInReach = enemyInReach?.Invoke(frame) ?? false,
                 ShotsOnScreen = shotsOnScreen?.Invoke(frame) ?? 0,
             };
-            var step = Trigger.Step(state, Pistol, input, Frame);
+            var step = Trigger.Step(state, weapon ?? Pistol, input, Frame);
             state = step.State;
             if (step.Attack is { } attack)
             {

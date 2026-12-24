@@ -1,6 +1,7 @@
 using System.Globalization;
 using BlockOps.Core.Events;
 using BlockOps.Core.Scoring;
+using BlockOps.Core.Weapons;
 using Godot;
 
 namespace BlockOps.Game;
@@ -18,6 +19,8 @@ public partial class Hud : CanvasLayer
 
     private GameEvents _events = null!;
     private Label _lives = null!;
+    private CanvasItem _pistol = null!;
+    private CanvasItem _heavyMachineGun = null!;
     private Label _ammo = null!;
     private Label _grenades = null!;
     private Label _runTime = null!;
@@ -31,6 +34,8 @@ public partial class Hud : CanvasLayer
     {
         // Before subscribing, so that an event raised before _Ready finds the labels.
         _lives = GetNode<Label>("%Lives");
+        _pistol = GetNode<CanvasItem>("%Pistol");
+        _heavyMachineGun = GetNode<CanvasItem>("%HeavyMachineGun");
         _ammo = GetNode<Label>("%Ammo");
         _grenades = GetNode<Label>("%Grenades");
         _runTime = GetNode<Label>("%RunTime");
@@ -38,6 +43,7 @@ public partial class Hud : CanvasLayer
 
         _events = Level.EventsOf(this);
         _events.LivesChanged += ShowLives;
+        _events.WeaponChanged += ShowWeapon;
         _events.AmmoChanged += ShowAmmo;
         _events.GrenadesChanged += ShowGrenades;
         _events.RunTimeChanged += ShowRunTime;
@@ -56,6 +62,7 @@ public partial class Hud : CanvasLayer
     public override void _ExitTree()
     {
         _events.LivesChanged -= ShowLives;
+        _events.WeaponChanged -= ShowWeapon;
         _events.AmmoChanged -= ShowAmmo;
         _events.GrenadesChanged -= ShowGrenades;
         _events.RunTimeChanged -= ShowRunTime;
@@ -66,14 +73,20 @@ public partial class Hud : CanvasLayer
     {
         var level = Level.Of(this);
         ShowLives(Player.Life.Lives);
-        // Only the pistol exists yet, and it never runs out.
-        ShowAmmo(null);
+        ShowWeapon(Player.Weapon.Kind);
+        ShowAmmo(Player.Weapon.Rounds);
         ShowGrenades(Player.Grenades.Count);
         ShowRunTime(level?.RunTimer.Seconds ?? 0);
         ShowScore(level?.Score.Total ?? 0);
     }
 
     private void ShowLives(int lives) => _lives.Text = lives.ToString(CultureInfo.InvariantCulture);
+
+    private void ShowWeapon(WeaponKind kind)
+    {
+        _pistol.Visible = kind == WeaponKind.Pistol;
+        _heavyMachineGun.Visible = kind == WeaponKind.HeavyMachineGun;
+    }
 
     private void ShowAmmo(int? rounds) => _ammo.Text = rounds?.ToString(CultureInfo.InvariantCulture) ?? Unlimited;
 
