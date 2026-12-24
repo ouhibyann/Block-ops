@@ -43,6 +43,19 @@ public class PlayerLifeTests
     }
 
     [Test]
+    public void GainLife_AgainAndAgain_AddsLivesUpToTheMaximum()
+    {
+        var gains = Enumerable.Range(0, LifeTuning.MaxLives).Select(_ => _life.GainLife()).ToList();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_life.Lives, Is.EqualTo(LifeTuning.MaxLives));
+            Assert.That(gains.Count(gained => gained), Is.EqualTo(LifeTuning.MaxLives - LifeTuning.LivesAtStart));
+            Assert.That(_raised, Has.Count.EqualTo(LifeTuning.MaxLives - LifeTuning.LivesAtStart));
+        }
+    }
+
+    [Test]
     public void TakeHit_WhileDead_IsIgnored()
     {
         _life.TakeHit();

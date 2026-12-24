@@ -10,6 +10,9 @@ public sealed class GameEvents
     /// <summary>A slash of the knife killed an enemy.</summary>
     public event Action? KnifeKill;
 
+    /// <summary>The player fired a blast of the shotgun.</summary>
+    public event Action? ShotgunFired;
+
     /// <summary>A grenade exploded, and hit all it reaches: it gives the number of enemies it killed, if any.</summary>
     public event Action<int>? Exploded;
 
@@ -50,6 +53,8 @@ public sealed class GameEvents
     public event Action<int>? RunTimeChanged;
 
     public void RaiseKnifeKill() => KnifeKill?.Invoke();
+
+    public void RaiseShotgunFired() => ShotgunFired?.Invoke();
 
     public void RaiseExploded(int kills) => Exploded?.Invoke(kills);
 

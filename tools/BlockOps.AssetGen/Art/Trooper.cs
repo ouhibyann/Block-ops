@@ -42,6 +42,7 @@ internal static class Trooper
     private static readonly Upper AimingUp = new(170, 20, -5, 15);
     private static readonly Upper AimingDown = new(30, 20, 5, -15);
     private static readonly Upper CrouchAiming = new(62, 62, CrouchLean, 0, true);
+    private static readonly Upper CrouchHeavyHold = new(35, 70, CrouchLean, 0, true);
 
     // How far the heavy gun jumps back as it fires, in pixels, and where it turns, standing and crouched.
     private const double HeavyKick = 2;
@@ -81,6 +82,15 @@ internal static class Trooper
         animations.Add(Animation.Of("torso_heavy_crouch_aim", 1, false, CrouchHeavyAim(false)));
         animations.Add(TorsoAction(
             "torso_heavy_crouch_shoot", heavyShotTime, CrouchHeavyAim(true), CrouchHeavyAim(false)));
+        foreach (var aim in Enum.GetValues<Aim>())
+        {
+            var name = aim.ToString().ToLowerInvariant();
+            animations.Add(Animation.Of($"torso_shotgun_aim_{name}", 1, false, ShotgunAiming(AngleOf(aim))));
+            animations.Add(TorsoAction($"torso_shotgun_shoot_{name}", TrooperPose.PumpShowTime, ShotgunBlast(AngleOf(aim))));
+        }
+
+        animations.Add(Animation.Of("torso_shotgun_crouch_aim", 1, false, ShotgunAiming(0, true)));
+        animations.Add(TorsoAction("torso_shotgun_crouch_shoot", TrooperPose.PumpShowTime, ShotgunBlast(0, true)));
         animations.Add(TorsoAction("torso_slash", TrooperPose.SlashShowTime, Slashing(false)));
         animations.Add(TorsoAction("torso_throw", TrooperPose.ThrowShowTime, Throwing(false)));
         animations.Add(Animation.Of("torso_crouch_aim", 1, false, CrouchAim(false)));
@@ -110,6 +120,15 @@ internal static class Trooper
                     angle < 0 ? Legs(Soldier.Jumping.Near, Soldier.Jumping.Far) : standing, HeavyAiming(angle, false))),
                 Together(standing, HeavyAiming(0, true)),
                 Together(FoldedLegs(0), CrouchHeavyAim(false)),
+            ]);
+        assets.AddPreview(
+            "trooper-shotgun",
+            [
+                Together(standing, ShotgunAiming(0)),
+                Together(standing, ShotgunAiming(90)),
+                Together(Legs(Soldier.Jumping.Near, Soldier.Jumping.Far), ShotgunAiming(-90)),
+                Together(FoldedLegs(0), ShotgunAiming(0, true)),
+                .. ShotgunBlast(0).Select(torso => Together(standing, torso)),
             ]);
         assets.AddPreview(
             "trooper-run",
@@ -153,23 +172,51 @@ internal static class Trooper
     /// The torso holding the heavy gun at the chest, <paramref name="angle"/> degrees up from forward, the near hand on
     /// its grip and the far arm along its barrel; jolted back as it fires.
     /// </summary>
-    private static Canvas HeavyAiming(double angle, bool firing)
+    private static Canvas HeavyAiming(double angle, bool firing) => Heavy(HeavyHold(angle), HeavyPivot, angle, firing);
+
+    private static Canvas CrouchHeavyAim(bool firing) => Heavy(CrouchHeavyHold, CrouchHeavyPivot, 0, firing);
+
+    /// <summary>How the torso holds a gun at the chest, <paramref name="angle"/> degrees up from forward.</summary>
+    private static Upper HeavyHold(double angle)
     {
         var up = Math.Max(0, angle) / 90;
         var down = Math.Max(0, -angle) / 90;
-        var upper = new Upper(
+        return new(
             15 + (45 * up) + (10 * down), 75 + (60 * up) - (40 * down), (5 * down) - (5 * up), (15 * up) - (15 * down));
-        return Heavy(upper, HeavyPivot, angle, firing);
     }
-
-    private static Canvas CrouchHeavyAim(bool firing) =>
-        Heavy(new(35, 70, CrouchLean, 0, true), CrouchHeavyPivot, 0, firing);
 
     private static Canvas Heavy(Upper upper, Vector pivot, double angle, bool firing)
     {
         var kick = firing ? Kick(angle) * HeavyKick : default;
         return Torso(upper, _ => Soldier.HeavyMachineGun(pivot + kick, angle), kick * 0.5);
     }
+
+    /// <summary>
+    /// The torso holding the shotgun as it holds the heavy gun, <paramref name="angle"/> degrees up from forward, thrown
+    /// back <paramref name="kick"/> pixels, its muzzle <paramref name="climb"/> degrees up, or its pump slid
+    /// <paramref name="pump"/> blocks back, the far arm with it.
+    /// </summary>
+    private static Canvas ShotgunAiming(
+        double angle, bool crouched = false, double kick = 0, double climb = 0, double pump = 0)
+    {
+        var (upper, pivot) = crouched ? (CrouchHeavyHold, CrouchHeavyPivot) : (HeavyHold(angle), HeavyPivot);
+        var back = Kick(angle) * kick;
+        return Torso(
+            upper with { FarArm = upper.FarArm - (8 * pump) },
+            _ => Soldier.Shotgun(pivot + back, angle + climb, pump),
+            back * 0.5);
+    }
+
+    /// <summary>A blast of the shotgun: it leaps back, its muzzle up, comes back down, and he pumps it.</summary>
+    private static Canvas[] ShotgunBlast(double angle, bool crouched = false) =>
+    [
+        ShotgunAiming(angle, crouched, kick: 5, climb: 16),
+        ShotgunAiming(angle, crouched, kick: 2, climb: 7),
+        ShotgunAiming(angle, crouched, pump: 3),
+        ShotgunAiming(angle, crouched),
+    ];
+
+    private static double AngleOf(Aim aim) => aim switch { Aim.Up => 90, Aim.Down => -90, _ => 0 };
 
     /// <summary>A pixel back from the way the gun points.</summary>
     private static Vector Kick(double aim)

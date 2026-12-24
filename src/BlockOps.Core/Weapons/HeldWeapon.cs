@@ -46,6 +46,12 @@ public sealed class HeldWeapon(GameEvents events)
         }
     }
 
+    /// <summary>
+    /// Adds a crate's worth of rounds to the weapon in hand, up to its maximum, as an ammo box does. The pistol needs
+    /// none.
+    /// </summary>
+    public void Reload() => PickUp(Kind);
+
     /// <summary>Fills the weapon up to its maximum.</summary>
     public void Fill() => Hold(Kind, Stats.MaxRounds);
 

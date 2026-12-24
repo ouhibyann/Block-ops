@@ -19,6 +19,9 @@ internal static class Hud
     /// <summary>The weapon in hand when it is the heavy machine gun, pointing right.</summary>
     public const string HeavyMachineGunPath = "art/hud/heavy_machine_gun.png";
 
+    /// <summary>The weapon in hand when it is the shotgun, pointing right.</summary>
+    public const string ShotgunPath = "art/hud/shotgun.png";
+
     /// <summary>The grenades left: the grenade the trooper throws.</summary>
     public const string GrenadePath = "art/hud/grenade.png";
 
@@ -46,6 +49,7 @@ internal static class Hud
         assets.AddImage(LifePath, Life());
         assets.AddImage(PistolPath, Pistol());
         assets.AddImage(HeavyMachineGunPath, HeavyMachineGun());
+        assets.AddImage(ShotgunPath, Shotgun());
         assets.AddImage(GrenadePath, Weapons.Grenade().Cropped());
         assets.AddImage(GoPath, Go());
     }
@@ -87,6 +91,22 @@ internal static class Hud
                 .Add(Place.Origin, Scenery.Block(3, 3, 4, 1, Paints.Solid(Palette.FireRamp, Ramp.LightTone), depth: 1))
                 .Add(Place.Origin, Scenery.Block(3, 4, 4, 3, Paints.Solid(Palette.OliveRamp), depth: 1))
                 .Add(Place.Origin, Scenery.Block(0, 3, 2, 3, Paints.Solid(Palette.BrownRamp), depth: 1)));
+        gun.Outline(Palette.Ink);
+        return gun.Cropped();
+    }
+
+    /// <summary>The shotgun: a wooden stock, a dark receiver, a long steel barrel and the wooden pump under it.</summary>
+    private static Canvas Shotgun()
+    {
+        var wood = Paints.Solid(Palette.BrownRamp, Ramp.LightTone);
+        var gun = new Canvas(Soldier.Size, Soldier.Size, Soldier.Size / 2, Soldier.Size / 2);
+        Scenery.Draw(
+            gun,
+            new Model()
+                .Add(Place.Origin, Scenery.Block(4, 0, 10, 2, Paints.Solid(Palette.SteelRamp), depth: 1))
+                .Add(Place.Origin, Scenery.Block(3, 0, 4, 3, Paints.Solid(Palette.GreyRamp), depth: 1))
+                .Add(Place.Origin, Scenery.Block(8, 2, 4, 2, wood, depth: 1))
+                .Add(Place.Origin, Scenery.Block(0, 2, 3, 3, wood, depth: 1)));
         gun.Outline(Palette.Ink);
         return gun.Cropped();
     }

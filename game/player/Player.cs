@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using BlockOps.Core.Animation;
 using BlockOps.Core.Combat;
 using BlockOps.Core.Events;
@@ -53,6 +54,8 @@ public partial class Player : CharacterBody2D
     private Marker2D _crouchingHeavyGun = null!;
     private CpuParticles2D _casings = null!;
     private OneShotEffect _muzzleFlash = null!;
+    private OneShotEffect _buckshot = null!;
+    private CpuParticles2D _shells = null!;
     private Marker2D _hand = null!;
     private Marker2D _crouchingHand = null!;
     private BulletPool _bullets = null!;
@@ -63,6 +66,7 @@ public partial class Player : CharacterBody2D
     private PackedScene _grenadeScene = null!;
     private AudioStreamPlayer2D _shotSound = null!;
     private AudioStreamPlayer2D _heavyShotSound = null!;
+    private AudioStreamPlayer2D _shotgunSound = null!;
     private AudioStreamPlayer2D _slashSound = null!;
     private AudioStreamPlayer2D _throwSound = null!;
     private AudioStreamPlayer2D _jumpSound = null!;
@@ -71,6 +75,7 @@ public partial class Player : CharacterBody2D
     private AudioStreamPlayer2D _respawnSound = null!;
     private RectangleShape2D _reachShape = null!;
     private PhysicsShapeQueryParameters2D _reachQuery = null!;
+    private PhysicsShapeQueryParameters2D _blastQuery = null!;
     private PhysicsRayQueryParameters2D _footingQuery = null!;
     private float _halfWidth;
     private float _headroom;
@@ -121,7 +126,6 @@ public partial class Player : CharacterBody2D
     /// <summary>Aim after the last physics frame.</summary>
     public Aim Aim { get; private set; }
 
-    private bool HoldsHeavyGun => Weapon.Kind == WeaponKind.HeavyMachineGun;
 
     public override void _Ready()
     {
@@ -143,6 +147,8 @@ public partial class Player : CharacterBody2D
         _crouchingHeavyGun = GetNode<Marker2D>("%CrouchingHeavyGun");
         _casings = GetNode<CpuParticles2D>("%Casings");
         _muzzleFlash = GetNode<OneShotEffect>("%MuzzleFlash");
+        _buckshot = GetNode<OneShotEffect>("%Buckshot");
+        _shells = GetNode<CpuParticles2D>("%Shells");
         _hand = GetNode<Marker2D>("%Hand");
         _crouchingHand = GetNode<Marker2D>("%CrouchingHand");
         _bullets = GetNode<BulletPool>("%Bullets");
@@ -155,6 +161,7 @@ public partial class Player : CharacterBody2D
         _landDust = GetNode<OneShotEffect>("%LandDust");
         _shotSound = GetNode<AudioStreamPlayer2D>("%ShotSound");
         _heavyShotSound = GetNode<AudioStreamPlayer2D>("%HeavyShotSound");
+        _shotgunSound = GetNode<AudioStreamPlayer2D>("%ShotgunSound");
         _slashSound = GetNode<AudioStreamPlayer2D>("%SlashSound");
         _throwSound = GetNode<AudioStreamPlayer2D>("%ThrowSound");
         _jumpSound = GetNode<AudioStreamPlayer2D>("%JumpSound");
@@ -169,13 +176,8 @@ public partial class Player : CharacterBody2D
         LastCheckpoint = GlobalPosition;
         _lastFloor = GlobalPosition;
         _reachShape = new RectangleShape2D();
-        _reachQuery = new PhysicsShapeQueryParameters2D
-        {
-            Shape = _reachShape,
-            CollisionMask = EnemyHurtboxesLayerBit,
-            CollideWithAreas = true,
-            CollideWithBodies = false,
-        };
+        _reachQuery = HurtboxQuery(_reachShape);
+        _blastQuery = HurtboxQuery(BlastCone(WeaponTuning.Shotgun));
         _footingQuery = new PhysicsRayQueryParameters2D();
         _legs.FrameChanged += RideTorso;
 
@@ -302,7 +304,12 @@ public partial class Player : CharacterBody2D
             Pressed = pressed,
             Held = held,
             EnemyInReach = _targets.Count > 0,
-            ShotsOnScreen = (HoldsHeavyGun ? _heavyBullets : _bullets).Flying,
+            ShotsOnScreen = Weapon.Kind switch
+            {
+                WeaponKind.HeavyMachineGun => _heavyBullets.Flying,
+                WeaponKind.Shotgun => 0,
+                _ => _bullets.Flying,
+            },
         };
         var trigger = Trigger.Step(_trigger, Weapon.Stats, input, delta);
         _trigger = trigger.State;
@@ -326,25 +333,48 @@ public partial class Player : CharacterBody2D
     /// </summary>
     private void FindTargetsInReach()
     {
-        _targets.Clear();
         var shape = Movement.IsCrouching ? _crouchingShape : _standingShape;
         var body = (shape.GlobalTransform * shape.Shape.GetRect()).ToRectangleF();
         var zone = Knife.Zone(body, Movement.Facing).ToGodot();
         _reachShape.Size = zone.Size;
         _reachQuery.Transform = new Transform2D(0, zone.GetCenter());
+        FindHurtboxes(_reachQuery);
+        _targets.RemoveAll(
+            hurtbox => !Knife.Reaches(body, Movement.Facing, hurtbox.GlobalBounds.ToRectangleF()));
+    }
+
+    /// <summary>Lists the enemy hurtboxes that <paramref name="query"/> finds.</summary>
+    private void FindHurtboxes(PhysicsShapeQueryParameters2D query)
+    {
+        _targets.Clear();
         // The query lists each shape it meets: a hurtbox made of several shapes comes up several times.
-        foreach (var hit in GetWorld2D().DirectSpaceState.IntersectShape(_reachQuery))
+        foreach (var hit in GetWorld2D().DirectSpaceState.IntersectShape(query))
         {
             using (hit)
             {
-                if (hit["collider"].AsGodotObject() is Hurtbox hurtbox
-                    && !_targets.Contains(hurtbox)
-                    && Knife.Reaches(body, Movement.Facing, hurtbox.GlobalBounds.ToRectangleF()))
+                if (hit["collider"].AsGodotObject() is Hurtbox hurtbox && !_targets.Contains(hurtbox))
                 {
                     _targets.Add(hurtbox);
                 }
             }
         }
+    }
+
+    private static PhysicsShapeQueryParameters2D HurtboxQuery(Shape2D shape) => new()
+    {
+        Shape = shape,
+        CollisionMask = EnemyHurtboxesLayerBit,
+        CollideWithAreas = true,
+        CollideWithBodies = false,
+    };
+
+    /// <summary>The cone that the blast of a gun covers, from the middle of the gun, pointing right.</summary>
+    private static ConvexPolygonShape2D BlastCone(WeaponStats gun)
+    {
+        const int sides = 4;
+        var arc = Enumerable.Range(0, sides + 1).Select(
+            side => Vector2.Right.Rotated(Mathf.DegToRad(gun.Spread * ((2f * side / sides) - 1))) * gun.BlastReach);
+        return new ConvexPolygonShape2D { Points = [Vector2.Zero, .. arc] };
     }
 
     /// <summary>Hits every target in reach, with the swish of the blade.</summary>
@@ -359,41 +389,75 @@ public partial class Player : CharacterBody2D
     }
 
     /// <summary>
-    /// Fires a round along the gun, or a little astray for one that spreads its shots, with a crack and a flash at the
-    /// muzzle. The last round of a gun leaves the pistol in his hands.
+    /// Fires a round along the gun, with a crack and a flash at the muzzle. The last round of a gun leaves the pistol in
+    /// his hands.
     /// </summary>
     private void Shoot()
     {
-        var stats = Weapon.Stats;
-        var chance = Level.Of(this)?.Random.NextDouble() ?? 0.5;
-        var stray = (float)((chance * 2) - 1) * stats.Spread;
-        var direction = Aiming.Direction(_gunAngle + stray, Movement.Facing).ToGodot();
+        var gun = Movement.IsCrouching ? _crouchingHeavyGun : _heavyGun;
         // The flash turns with the look, which faces the body's way: it points along the gun facing right.
         var flashAngle = Aiming.Direction(_gunAngle, Facing.Right).ToGodot().Angle();
-        if (HoldsHeavyGun)
+        switch (Weapon.Kind)
         {
-            var gun = Movement.IsCrouching ? _crouchingHeavyGun : _heavyGun;
-            var barrel = Aiming.Direction(_gunAngle, Movement.Facing).ToGodot() * TrooperPose.HeavyGunReach;
-            var muzzle = gun.GlobalPosition + barrel;
-            _heavyBullets.Fire(muzzle, direction, stats);
-            _muzzleFlash.Animation = HeavyFlash;
-            _muzzleFlash.ShowAt(muzzle, flashAngle);
-            _casings.Position = gun.Position;
-            _heavyShotSound.Play();
-        }
-        else
-        {
-            var muzzle = Movement.IsCrouching ? _crouchingMuzzle
-                : Aim == Aim.Up ? _upMuzzle
-                : Aim == Aim.Down ? _downMuzzle
-                : _forwardMuzzle;
-            _bullets.Fire(muzzle.GlobalPosition, direction, stats);
-            _muzzleFlash.Animation = PistolFlash;
-            _muzzleFlash.ShowAt(muzzle.GlobalPosition, flashAngle);
-            _shotSound.Play();
+            case WeaponKind.HeavyMachineGun:
+                var muzzle = HeavyMuzzle(gun);
+                _heavyBullets.Fire(muzzle, StrayDirection(), Weapon.Stats);
+                _muzzleFlash.Animation = HeavyFlash;
+                _muzzleFlash.ShowAt(muzzle, flashAngle);
+                _casings.Position = gun.Position;
+                _heavyShotSound.Play();
+                break;
+            case WeaponKind.Shotgun:
+                Blast(gun, flashAngle);
+                break;
+            default:
+                var pistol = Movement.IsCrouching ? _crouchingMuzzle
+                    : Aim == Aim.Up ? _upMuzzle
+                    : Aim == Aim.Down ? _downMuzzle
+                    : _forwardMuzzle;
+                _bullets.Fire(pistol.GlobalPosition, StrayDirection(), Weapon.Stats);
+                _muzzleFlash.Animation = PistolFlash;
+                _muzzleFlash.ShowAt(pistol.GlobalPosition, flashAngle);
+                _shotSound.Play();
+                break;
         }
 
         Weapon.UseRound();
+    }
+
+    /// <summary>
+    /// Fires the shotgun: its blast hits everyone in its cone at once, through any cover, as the fire of it shows. The
+    /// fire stays where it is as he runs on or turns, and a red shell flies out of the gun.
+    /// </summary>
+    private void Blast(Marker2D gun, float flashAngle)
+    {
+        _blastQuery.Transform = new Transform2D(GunDirection().Angle(), gun.GlobalPosition);
+        FindHurtboxes(_blastQuery);
+        foreach (var target in _targets)
+        {
+            target.TakeHit(new Hit(Attack.Shot, Weapon.Stats.Damage));
+        }
+
+        var side = _look.Scale.X;
+        _buckshot.Scale = _look.Scale;
+        _buckshot.ShowAt(HeavyMuzzle(gun), side * flashAngle);
+        _shells.Position = gun.Position;
+        _shells.Restart();
+        _shotgunSound.Play();
+        Events.RaiseShotgunFired();
+    }
+
+    /// <summary>Where a gun held at the chest ends, when it turns about <paramref name="gun"/>.</summary>
+    private Vector2 HeavyMuzzle(Marker2D gun) => gun.GlobalPosition + (GunDirection() * TrooperPose.HeavyGunReach);
+
+    private Vector2 GunDirection() => Aiming.Direction(_gunAngle, Movement.Facing).ToGodot();
+
+    /// <summary>Where the next bullet goes: along the gun, or a little astray for one that spreads its shots.</summary>
+    private Vector2 StrayDirection()
+    {
+        var chance = Level.Of(this)?.Random.NextDouble() ?? 0.5;
+        var stray = (float)((chance * 2) - 1) * Weapon.Stats.Spread;
+        return Aiming.Direction(_gunAngle + stray, Movement.Facing).ToGodot();
     }
 
     /// <summary>
@@ -443,14 +507,18 @@ public partial class Player : CharacterBody2D
     /// </summary>
     private void ShowTorso(Attack? attack, bool throws, float delta)
     {
-        var arms = TrooperPose.Arms(_arms, attack, throws, delta);
+        var arms = TrooperPose.Arms(_arms, Weapon.Kind, attack, throws, delta);
         _arms = arms.State;
         _torso.ShowAnimation(
-            HoldsHeavyGun
-                ? TrooperAnimations.HeavyTorso(_arms.Action, _gunAngle, Movement.IsCrouching)
-                : TrooperAnimations.Torso(_arms.Action, Aim, Movement.IsCrouching),
+            Weapon.Kind switch
+            {
+                WeaponKind.HeavyMachineGun =>
+                    TrooperAnimations.HeavyTorso(_arms.Action, _gunAngle, Movement.IsCrouching),
+                WeaponKind.Shotgun => TrooperAnimations.ShotgunTorso(_arms.Action, Aim, Movement.IsCrouching),
+                _ => TrooperAnimations.Torso(_arms.Action, Aim, Movement.IsCrouching),
+            },
             arms.Starts);
-        _casings.Emitting = HoldsHeavyGun && _arms.Action == ArmsAction.Shoot;
+        _casings.Emitting = Weapon.Kind == WeaponKind.HeavyMachineGun && _arms.Action == ArmsAction.Shoot;
     }
 
     /// <summary>Whether the floor under the body is a one-way platform, from the collisions of its last move.</summary>

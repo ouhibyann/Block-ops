@@ -4,7 +4,7 @@ namespace BlockOps.Core.Scoring;
 
 /// <summary>
 /// The player's score. It adds the points of each enemy killed, which <see cref="GameEvents.EnemyKilled"/> gives, and
-/// raises <see cref="GameEvents.ScoreChanged"/> with the new score.
+/// those of what he picks up, and raises <see cref="GameEvents.ScoreChanged"/> with the new score.
 /// </summary>
 public sealed class ScoreService
 {
@@ -20,7 +20,8 @@ public sealed class ScoreService
     /// <summary>Points scored so far.</summary>
     public int Total { get; private set; }
 
-    private void Add(int points)
+    /// <summary>Adds <paramref name="points"/> to the score.</summary>
+    public void Add(int points)
     {
         Total += points;
         _events.RaiseScoreChanged(Total);

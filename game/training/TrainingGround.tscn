@@ -21,7 +21,7 @@
 [ext_resource type="PackedScene" path="res://menus/PauseMenu.tscn" id="19_pause_menu"]
 [ext_resource type="PackedScene" path="res://menus/GameOverScreen.tscn" id="20_game_over"]
 [ext_resource type="Script" path="res://level/Spawner.cs" id="21_spawner"]
-[ext_resource type="PackedScene" path="res://pickups/WeaponCrate.tscn" id="22_weapon_crate"]
+[ext_resource type="PackedScene" path="res://pickups/Pickup.tscn" id="22_pickup"]
 [ext_resource type="PackedScene" path="res://enemies/KnifeRusher.tscn" id="23_rusher"]
 [ext_resource type="PackedScene" path="res://enemies/BazookaTrooper.tscn" id="24_bazooka"]
 [ext_resource type="PackedScene" path="res://enemies/Paratrooper.tscn" id="25_paratrooper"]
@@ -272,11 +272,12 @@ z_index = -1
 color = Color(0.12, 0.11, 0.1, 1)
 polygon = PackedVector2Array(-24, -30, 32, -30, 32, 18, -24, 18)
 
-[node name="FirstCrate" parent="." instance=ExtResource("22_weapon_crate")]
+[node name="FirstCrate" parent="." instance=ExtResource("22_pickup")]
 position = Vector2(176, 136)
 
-[node name="LastCrate" parent="." instance=ExtResource("22_weapon_crate")]
+[node name="LastCrate" parent="." instance=ExtResource("22_pickup")]
 position = Vector2(700, 184)
+Kind = 1
 
 [node name="GroundDummy" parent="." instance=ExtResource("2_dummy")]
 position = Vector2(280, 184)

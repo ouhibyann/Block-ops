@@ -54,7 +54,7 @@ Design goals:
 | --- | --- | --- |
 | Pistol | Unlimited | The default weapon. Each press fires one shot, up to 10 shots a second, with at most 6 bullets on screen. |
 | Heavy Machine Gun (H) | 200 rounds | Fast fire, slight spread. When the aim changes, the bullets sweep through the angles in between. |
-| Shotgun (S) | 30 shells | A short-range cone that hits every enemy inside it. |
+| Shotgun (S) | 30 shells | Two blasts a second, each a short-range cone that deals 3 damage to every enemy inside it, even behind cover. |
 | Flamethrower (F) | 50 fuel units | A continuous short stream with damage over time. It uses fuel only while firing. |
 | Rocket Launcher (R) | 30 rockets | Slow rockets with light homing on the nearest enemy ahead, and splash damage. Strong against vehicles and bosses. |
 | Knife | – | Replaces the shot when an enemy is within reach: within 6 px in front of the body, at body height, in any stance or aim, even in the air. Each slash deals 1 damage, which kills a standard enemy and damages a special one. Up to 4 slashes a second, whatever the bullets on screen. |
@@ -63,17 +63,17 @@ Design goals:
 - The player aims forward, up, or down while airborne, and also shoots forward while crouched.
 - Holding shoot doesn't attack again, except with an automatic weapon, such as the heavy machine gun, which fires for as long as it is held. Each attack delays the next, slash or shot: by 0.25 s after a slash, by the weapon's fire interval after a shot. A press that comes too soon, or with too many bullets on screen, isn't lost: it attacks as soon as it can, if that's within 0.1 s.
 - Bullets fly straight until they hit an enemy or solid scenery, or leave the screen. One-way platforms let them through.
-- Picking up the weapon already held adds ammo, up to its maximum: 400 rounds for the heavy machine gun. Another weapon replaces it, and a death costs it.
+- Picking up the weapon already held adds ammo, up to its maximum: 400 rounds for the heavy machine gun, 60 shells for the shotgun. Another weapon replaces it, and a death costs it.
 - An empty heavy weapon switches back to the pistol.
 
 ## Pickups
 
 - Weapon crates: H, S, F and R.
-- Ammo box: refills the current weapon and adds 5 grenades, up to 20.
+- Ammo box: adds a crate's worth of rounds to the current weapon, and 5 grenades, up to 20.
 - Food: +1 life, up to 9 lives. Beyond that, it gives points.
 - Point items.
 
-Pickups pop out and fall, are picked up on contact, then blink and disappear after 10 s.
+Enemies killed on screen drop one every 3 to 6 kills, never the same kind twice in a row. Drops pop out and fall, are picked up on contact, then blink and disappear after 10 s.
 
 ## Enemies
 

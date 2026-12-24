@@ -167,6 +167,27 @@ public class PlayerTests
     }
 
     [TestCase]
+    public async Task PressShoot_WithTheShotgun_HitsEveryoneInReachEvenBehindCover()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var near = arena.AddTargetDummy(new Vector2(StartX + 40, arena.FloorY));
+        arena.AddBlock(new Rect2(StartX + 50, arena.FloorY - 32, 10, 32));
+        var behindCover = arena.AddTargetDummy(new Vector2(StartX + 74, arena.FloorY));
+        var pastIt = arena.AddTargetDummy(new Vector2(StartX + 120, arena.FloorY));
+        var player = await SpawnPlayer(arena, StartX);
+        player.Weapon.PickUp(WeaponKind.Shotgun);
+
+        runner.SimulateActionPress(InputActions.Shoot);
+        await PhysicsFrames.Wait(5);
+
+        AssertInt(near.Hits).IsEqual(1);
+        AssertInt(behindCover.Hits).IsEqual(1);
+        AssertInt(pastIt.Hits).IsEqual(0);
+        AssertInt(player.Weapon.Rounds ?? 0).IsEqual(WeaponTuning.Shotgun.CrateRounds - 1);
+    }
+
+    [TestCase]
     public async Task PressShoot_Standing_FiresForwardFromTheGun()
     {
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);

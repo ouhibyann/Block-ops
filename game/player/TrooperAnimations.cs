@@ -33,6 +33,14 @@ public static class TrooperAnimations
     private static readonly StringName CrouchThrow = "torso_crouch_throw";
     private static readonly StringName HeavyCrouchAim = "torso_heavy_crouch_aim";
     private static readonly StringName HeavyCrouchShoot = "torso_heavy_crouch_shoot";
+    private static readonly StringName ShotgunCrouchAim = "torso_shotgun_crouch_aim";
+    private static readonly StringName ShotgunCrouchShoot = "torso_shotgun_crouch_shoot";
+    private static readonly StringName ShotgunAimForward = "torso_shotgun_aim_forward";
+    private static readonly StringName ShotgunAimUp = "torso_shotgun_aim_up";
+    private static readonly StringName ShotgunAimDown = "torso_shotgun_aim_down";
+    private static readonly StringName ShotgunShootForward = "torso_shotgun_shoot_forward";
+    private static readonly StringName ShotgunShootUp = "torso_shotgun_shoot_up";
+    private static readonly StringName ShotgunShootDown = "torso_shotgun_shoot_down";
     private static readonly StringName[] HeavyAim = HeavyTorsos("aim");
     private static readonly StringName[] HeavyShoot = HeavyTorsos("shoot");
 
@@ -79,6 +87,20 @@ public static class TrooperAnimations
 
         return (shoots ? HeavyShoot : HeavyAim)[Mathf.RoundToInt((gunAngle + 90) / TrooperPose.GunAngleStep)];
     }
+
+    /// <summary>
+    /// The torso doing <paramref name="action"/> with the shotgun, or else holding it. Standing, it points along
+    /// <paramref name="aim"/>; crouched, forward only.
+    /// </summary>
+    public static StringName ShotgunTorso(ArmsAction action, Aim aim, bool crouching) => action switch
+    {
+        ArmsAction.Slash or ArmsAction.Throw => Torso(action, aim, crouching),
+        ArmsAction.Shoot when crouching => ShotgunCrouchShoot,
+        ArmsAction.Shoot =>
+            aim switch { Aim.Up => ShotgunShootUp, Aim.Down => ShotgunShootDown, _ => ShotgunShootForward },
+        _ when crouching => ShotgunCrouchAim,
+        _ => aim switch { Aim.Up => ShotgunAimUp, Aim.Down => ShotgunAimDown, _ => ShotgunAimForward },
+    };
 
     /// <summary>The animations of the heavy gun aiming or shooting, from straight down to straight up.</summary>
     private static StringName[] HeavyTorsos(string action) =>

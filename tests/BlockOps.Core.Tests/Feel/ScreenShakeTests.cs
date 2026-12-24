@@ -62,6 +62,25 @@ public class ScreenShakeTests
         Assert.That(StepFrames(1), Is.EqualTo(new[] { FeelTuning.ShakePixels }));
     }
 
+    [Test]
+    public void Step_AfterAShotgunBlast_ShakesLessThanAnExplosion()
+    {
+        _events.RaiseShotgunFired();
+
+        var distances = StepFrames(ShakeFrames).Select(Math.Abs).ToList();
+
+        Assert.That((distances[0], distances[^1]), Is.EqualTo((FeelTuning.JoltPixels, 0)));
+    }
+
+    [Test]
+    public void Step_ShotgunBlastDuringAnExplosion_KeepsTheStrongerShake()
+    {
+        _events.RaiseExploded(kills: 0);
+        _events.RaiseShotgunFired();
+
+        Assert.That(StepFrames(1), Is.EqualTo(new[] { FeelTuning.ShakePixels }));
+    }
+
     /// <summary>Steps through <paramref name="count"/> frames, and returns how far down the view is in each.</summary>
     private List<int> StepFrames(int count)
     {

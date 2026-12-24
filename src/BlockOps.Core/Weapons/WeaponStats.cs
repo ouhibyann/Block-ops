@@ -12,6 +12,12 @@ public readonly record struct WeaponStats
     /// <summary>Speed of a shot, in pixels per second.</summary>
     public float ShotSpeed { get; init; }
 
+    /// <summary>
+    /// How far the blast of a shotgun reaches from the middle of the gun, in pixels: it fires no bullet, but hits
+    /// everyone within its <see cref="Spread"/> at once. At 0, the gun fires bullets.
+    /// </summary>
+    public float BlastReach { get; init; }
+
     /// <summary>Hit points that a shot takes.</summary>
     public int Damage { get; init; }
 

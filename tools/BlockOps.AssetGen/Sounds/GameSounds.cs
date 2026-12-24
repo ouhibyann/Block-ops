@@ -29,6 +29,7 @@ internal static class GameSounds
         assets.Add(new GeneratedText($"{AssetFolders.Sounds}/README.md", Readme.ReplaceLineEndings("\n")));
         TrooperSounds.AddTo(assets);
         WeaponSounds.AddTo(assets);
+        PickupSounds.AddTo(assets);
         EnemySounds.AddTo(assets);
         LevelSounds.AddTo(assets);
     }

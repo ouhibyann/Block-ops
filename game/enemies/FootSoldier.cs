@@ -14,7 +14,7 @@ namespace BlockOps.Game;
 /// Its look shows what it does: walking or standing on patrol, flinching with a "!" and two blips once it spots the
 /// player, then raising its weapon, attacking, and running at him. The player's attacks hit its <see cref="Hurtbox"/>,
 /// and any hit kills it, which scores its points: the body falls dead with a cry and lies for <see cref="CorpseTime"/>,
-/// then breaks up into bricks, and vanishes once its shots have landed.
+/// then breaks up into bricks, and vanishes once its shots have landed. Now and then, it leaves a <see cref="Pickup"/>.
 /// </summary>
 /// <remarks>Its scenes inherit <c>FootSoldier.tscn</c>, and add what their kind fires or strikes with.</remarks>
 public abstract partial class FootSoldier : CharacterBody2D, IEnemy
@@ -236,6 +236,20 @@ public abstract partial class FootSoldier : CharacterBody2D, IEnemy
         _deathSound.Play();
         ShowPhase();
         Defeated?.Invoke();
+        LeaveDrop();
+    }
+
+    /// <summary>
+    /// Leaves behind what the level deals it, if anything, unless nobody sees it die: one lost in a pit leaves nothing.
+    /// </summary>
+    private void LeaveDrop()
+    {
+        if (Level.Of(this) is { } level
+            && this.GetScreenRect().HasPoint(GlobalPosition)
+            && level.Drops.Deal(level.Random) is { } kind)
+        {
+            Pickup.Drop(kind, GetParent(), GlobalPosition);
+        }
     }
 
     /// <summary>

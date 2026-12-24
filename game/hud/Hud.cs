@@ -21,6 +21,7 @@ public partial class Hud : CanvasLayer
     private Label _lives = null!;
     private CanvasItem _pistol = null!;
     private CanvasItem _heavyMachineGun = null!;
+    private CanvasItem _shotgun = null!;
     private Label _ammo = null!;
     private Label _grenades = null!;
     private Label _runTime = null!;
@@ -36,6 +37,7 @@ public partial class Hud : CanvasLayer
         _lives = GetNode<Label>("%Lives");
         _pistol = GetNode<CanvasItem>("%Pistol");
         _heavyMachineGun = GetNode<CanvasItem>("%HeavyMachineGun");
+        _shotgun = GetNode<CanvasItem>("%Shotgun");
         _ammo = GetNode<Label>("%Ammo");
         _grenades = GetNode<Label>("%Grenades");
         _runTime = GetNode<Label>("%RunTime");
@@ -86,6 +88,7 @@ public partial class Hud : CanvasLayer
     {
         _pistol.Visible = kind == WeaponKind.Pistol;
         _heavyMachineGun.Visible = kind == WeaponKind.HeavyMachineGun;
+        _shotgun.Visible = kind == WeaponKind.Shotgun;
     }
 
     private void ShowAmmo(int? rounds) => _ammo.Text = rounds?.ToString(CultureInfo.InvariantCulture) ?? Unlimited;

@@ -84,6 +84,21 @@ public sealed class PlayerLife
     }
 
     /// <summary>
+    /// Adds a life, as food does, which raises <see cref="GameEvents.LivesChanged"/>, and returns whether it could: past
+    /// <see cref="LifeTuning.MaxLives"/>, it adds none.
+    /// </summary>
+    public bool GainLife()
+    {
+        if (Lives >= LifeTuning.MaxLives)
+        {
+            return false;
+        }
+
+        SetLives(Lives + 1);
+        return true;
+    }
+
+    /// <summary>
     /// The player takes a continue: he gets <see cref="LifeTuning.LivesAtStart"/> lives again, which raises
     /// <see cref="GameEvents.LivesChanged"/>, and the next <see cref="Step"/> respawns him, as after any death.
     /// </summary>

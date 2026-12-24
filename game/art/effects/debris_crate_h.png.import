@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ce2fuqm3jmypy"
-path="res://.godot/imported/debris_crate.png-70cfb0fe910c5843631734a2aa821032.ctex"
+uid="uid://bddy3apaqktbt"
+path="res://.godot/imported/debris_crate_h.png-ef303f875f3361fd1f38eb80739a7e5e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/effects/debris_crate.png"
-dest_files=["res://.godot/imported/debris_crate.png-70cfb0fe910c5843631734a2aa821032.ctex"]
+source_file="res://art/effects/debris_crate_h.png"
+dest_files=["res://.godot/imported/debris_crate_h.png-ef303f875f3361fd1f38eb80739a7e5e.ctex"]
 
 [params]
 

@@ -22,6 +22,19 @@ public class HeldWeaponTests
         Assert.That((second, third), Is.EqualTo(((2 * HeavyMachineGun.CrateRounds) - 1, HeavyMachineGun.MaxRounds)));
     }
 
+    [TestCase(WeaponKind.Pistol, null)]
+    [TestCase(WeaponKind.Shotgun, 59)]
+    public void Reload_WeaponInHand_AddsItsRoundsAndKeepsIt(WeaponKind kind, int? expected)
+    {
+        var weapon = new HeldWeapon(new GameEvents());
+        weapon.PickUp(kind);
+        weapon.UseRound();
+
+        weapon.Reload();
+
+        Assert.That((weapon.Kind, weapon.Rounds), Is.EqualTo((kind, expected)));
+    }
+
     [Test]
     public void UseRound_TheLastOne_GoesBackToThePistolAndSaysSo()
     {

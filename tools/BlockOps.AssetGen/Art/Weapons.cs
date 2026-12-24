@@ -1,6 +1,8 @@
 using BlockOps.AssetGen.Godot;
 using BlockOps.AssetGen.Imaging;
 using BlockOps.AssetGen.Output;
+using BlockOps.Core.Animation;
+using BlockOps.Core.Weapons;
 
 namespace BlockOps.AssetGen.Art;
 
@@ -17,6 +19,12 @@ internal static class Weapons
     /// <summary>The muzzle flash's SpriteFrames resource, without its extension.</summary>
     public const string MuzzleFlashPath = "art/weapons/muzzle_flash";
 
+    /// <summary>
+    /// The blast of the shotgun: its SpriteFrames resource, without its extension. The origin is the muzzle, on its left
+    /// edge, halfway down.
+    /// </summary>
+    public const string BuckshotPath = "art/weapons/buckshot";
+
     /// <summary>The grenade's SpriteFrames resource, without its extension.</summary>
     public const string GrenadePath = "art/weapons/grenade";
 
@@ -26,10 +34,14 @@ internal static class Weapons
     /// <summary>Height of a muzzle flash frame: its origin, the muzzle, is on its left edge, halfway down.</summary>
     public const int FlashHeight = 14;
 
+    /// <summary>Height of a frame of the shotgun's blast, a little more than it is wide at its end.</summary>
+    public const int BuckshotHeight = 72;
+
     /// <summary>Side of an explosion frame, centred on the blast: twice its reach.</summary>
     public const int ExplosionSize = 64;
 
     private const int FlashWidth = 16;
+    private const int BuckshotWidth = 84;
 
     private const int RocketWidth = 36;
     private const int RocketHeight = 14;
@@ -41,6 +53,7 @@ internal static class Weapons
     private const double RifleShotSpeed = 12;
     private const double RocketSpeed = 16;
     private const double FlashSpeed = 30;
+    private const double BuckshotSpeed = 24;
     private const double SpinSpeed = 16;
     private const double ExplodeSpeed = 20;
 
@@ -49,6 +62,7 @@ internal static class Weapons
     private const int BlastSeed = 32;
     private const int SmokeSeed = 33;
     private const int StoneSeed = 34;
+    private const int BuckshotSeed = 35;
 
     public static void AddTo(AssetSet assets)
     {
@@ -65,6 +79,7 @@ internal static class Weapons
                 Animation.Of("flash", FlashSpeed, false, BigFlash(), SmallFlash(), FlashFrame()),
                 Animation.Of("heavy", FlashSpeed, false, HeavyFlash(), BigFlash(), FlashFrame()),
             ]);
+        assets.AddSpriteFrames(BuckshotPath, [Animation.Of("blast", BuckshotSpeed, false, Buckshot())]);
         assets.AddSpriteFrames(RocketPath, [Animation.Of("fly", RocketSpeed, true, Rocket(4), Rocket(8))]);
         assets.AddSpriteFrames(
             GrenadePath,
@@ -212,6 +227,51 @@ internal static class Weapons
         return flash;
     }
 
+    /// <summary>
+    /// The blast of the shotgun, as long and as wide as it hits: a white-hot burst at the muzzle, blown out at once to the
+    /// whole of its reach, in blocks that fly apart, then burning down to embers and smoke, from the gun outward.
+    /// </summary>
+    private static IEnumerable<Canvas> Buckshot()
+    {
+        var core = Fire(Ramp.ShineTone);
+        var yellow = Fire(Ramp.LightTone);
+        var orange = Fire(Ramp.MidTone);
+        var ember = Fire(Ramp.DarkTone);
+        var smoke = Paints.Mottled(Palette.GreyRamp, SmokeSeed);
+        var haze = Paints.Mottled(Palette.SteelRamp, SmokeSeed + 1);
+
+        yield return Fan(
+            new(46, 4, 6, orange), new(34, 4, 8, yellow), new(22, 3, 10, core), new(10, 2, 10, core), new(3, 1, 10, core));
+        yield return Fan(
+            new(74, 8, 6, ember),
+            new(62, 7, 8, orange),
+            new(49, 5, 10, orange),
+            new(36, 4, 10, yellow),
+            new(23, 3, 10, core),
+            new(10, 2, 9, core));
+        yield return Fan(
+            new(75, 8, 6, ember), new(63, 7, 8, orange), new(50, 5, 8, yellow), new(36, 4, 8, orange), new(22, 2, 6, yellow));
+        yield return Fan(new(76, 7, 5, ember), new(65, 6, 6, smoke), new(52, 4, 7, ember), new(38, 3, 6, smoke));
+        yield return Fan(new(77, 5, 4, haze), new(66, 4, 5, smoke), new(54, 3, 4, haze));
+    }
+
+    /// <summary>A frame of the shotgun's blast: its blocks, each a part of its own, the ones listed last in front.</summary>
+    private static Canvas Fan(params Arc[] arcs)
+    {
+        var frame = new Canvas(BuckshotWidth, BuckshotHeight, 0, BuckshotHeight / 2);
+        var model = new Model();
+        for (var arc = 0; arc < arcs.Length; arc++)
+        {
+            foreach (var block in arcs[arc].Blocks(BuckshotSeed + arc, 4 * (arc - arcs.Length)))
+            {
+                model.Add(Place.Origin, block);
+            }
+        }
+
+        frame.Draw(model, Soldier.View, shadows: false);
+        return frame;
+    }
+
     /// <summary>Fire, its near faces in the <paramref name="tone"/> of the fire's shades.</summary>
     private static Paint Fire(int tone) => Paints.Solid(Palette.FireRamp, tone);
 
@@ -342,6 +402,26 @@ internal static class Weapons
             var depth = Math.Max(2, side / 4 * 2);
             var (sin, cos) = Turn.SinCos(degrees);
             return Chunk(Math.Round(reach * cos), Math.Round(reach * sin), Z, side, side, depth, Paint);
+        });
+    }
+
+    /// <summary>
+    /// <paramref name="Count"/> blocks of the shotgun's blast, each <paramref name="Side"/> pixels square, painted with
+    /// <paramref name="Paint"/>, spread evenly over its cone, <paramref name="Distance"/> pixels from the muzzle, and
+    /// scattered a little.
+    /// </summary>
+    private sealed record Arc(double Distance, int Count, int Side, Paint Paint)
+    {
+        public IEnumerable<Box> Blocks(int seed, double z) => Enumerable.Range(0, Count).Select(block =>
+        {
+            // The cone opens from the middle of the gun, behind the muzzle.
+            var spread = WeaponTuning.Shotgun.Spread;
+            var reach = TrooperPose.HeavyGunReach + Distance - Scenery.Pick(seed, block, 1, 5);
+            var degrees = (spread * 2 * (block + 0.5) / Count) - spread + Scenery.Pick(seed, block, 0, 5) - 2;
+            var side = Math.Max(2, Side - Scenery.Pick(seed, block, 2, 3));
+            var (sin, cos) = Turn.SinCos(degrees);
+            var x = Math.Max(side / 2.0, (reach * cos) - TrooperPose.HeavyGunReach);
+            return Chunk(Math.Round(x), Math.Round(reach * sin), z, side, side, 2, Paint);
         });
     }
 }

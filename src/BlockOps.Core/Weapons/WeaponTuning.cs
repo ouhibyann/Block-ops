@@ -35,6 +35,22 @@ public static class WeaponTuning
     };
 
     /// <summary>
+    /// The shotgun: two blasts a second, each a quarter of the screen long and twice as high as a man at its end, which
+    /// clears whoever comes at the player.
+    /// </summary>
+    public static readonly WeaponStats Shotgun = new()
+    {
+        FireInterval = 0.5f,
+        MaxShotsOnScreen = 1,
+        BlastReach = 92f,
+        Damage = 3,
+        Automatic = true,
+        Spread = 20f,
+        CrateRounds = 30,
+        MaxRounds = 60,
+    };
+
+    /// <summary>
     /// The Riflemen's rifle. It fires a shot every 1.6 s at most, aim included, and its slow bullets, 2 pixels a frame,
     /// take 3.2 s to cross the screen: there's time to crouch under them or jump over them.
     /// </summary>
@@ -123,6 +139,7 @@ public static class WeaponTuning
     public static WeaponStats StatsOf(WeaponKind kind) => kind switch
     {
         WeaponKind.HeavyMachineGun => HeavyMachineGun,
+        WeaponKind.Shotgun => Shotgun,
         _ => Pistol,
     };
 }

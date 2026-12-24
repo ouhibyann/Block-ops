@@ -6,6 +6,9 @@ public static class LifeTuning
     /// <summary>Lives at the start, counting the one being played.</summary>
     public const int LivesAtStart = 3;
 
+    /// <summary>Most lives that food brings the player to.</summary>
+    public const int MaxLives = 9;
+
     /// <summary>How long the player lies dead before respawning, or before the game is over.</summary>
     public const float DeathTime = 1f;
 

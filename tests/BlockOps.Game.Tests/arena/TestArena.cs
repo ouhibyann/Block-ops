@@ -1,3 +1,4 @@
+using BlockOps.Core.Pickups;
 using Godot;
 
 namespace BlockOps.Game.Tests;
@@ -98,9 +99,13 @@ public partial class TestArena : Level
     public Checkpoint AddCheckpoint(Vector2 feet) =>
         Spawn(GD.Load<PackedScene>(Checkpoint.ScenePath).Instantiate<Checkpoint>(), feet);
 
-    /// <summary>Adds the crate of a heavy machine gun, standing at <paramref name="feet"/>.</summary>
-    public WeaponCrate AddWeaponCrate(Vector2 feet) =>
-        Spawn(GD.Load<PackedScene>(WeaponCrate.ScenePath).Instantiate<WeaponCrate>(), feet);
+    /// <summary>Adds a pickup of <paramref name="kind"/>, which waits at <paramref name="feet"/>.</summary>
+    public Pickup AddPickup(PickupKind kind, Vector2 feet)
+    {
+        var pickup = GD.Load<PackedScene>(Pickup.ScenePath).Instantiate<Pickup>();
+        pickup.Kind = kind;
+        return Spawn(pickup, feet);
+    }
 
     /// <summary>
     /// Adds the level camera, which follows <paramref name="player"/> and stops with the right edge of the screen at

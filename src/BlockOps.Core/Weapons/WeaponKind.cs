@@ -8,4 +8,7 @@ public enum WeaponKind
 
     /// <summary>The heavy machine gun, from the crates marked H.</summary>
     HeavyMachineGun,
+
+    /// <summary>The shotgun, from the crates marked S.</summary>
+    Shotgun,
 }
