@@ -5,8 +5,9 @@ using BlockOps.AssetGen.Output;
 namespace BlockOps.AssetGen.Art;
 
 /// <summary>
-/// What the weapons fire and throw: the shots, the flash at a muzzle, the grenade and its explosion. Shots and flashes
-/// point right, the way they fly; the game turns them.
+/// What the weapons fire and throw, built of blocks seen as the soldiers are: the shots, the flash at a muzzle, the
+/// grenade and its explosion. Shots and flashes point right, the way they fly; the game turns them. Fire glows: its faces
+/// take the light, but it casts no shadow and wears no outline.
 /// </summary>
 internal static class Weapons
 {
@@ -26,7 +27,9 @@ internal static class Weapons
     public const int ExplosionSize = 64;
 
     private const int FlashWidth = 10;
-    private const int GrenadeSize = 8;
+
+    // Side of a frame of the grenade, centred on it: room for its cap however it turns.
+    private const int GrenadeSize = 10;
 
     // Speeds, in frames a second.
     private const double RifleShotSpeed = 12;
@@ -34,196 +37,246 @@ internal static class Weapons
     private const double SpinSpeed = 16;
     private const double ExplodeSpeed = 20;
 
+    // Seeds of the scattered details, one for each kind.
+    private const int GrenadeSeed = 31;
+    private const int BlastSeed = 32;
+    private const int SmokeSeed = 33;
+    private const int StoneSeed = 34;
+
     public static void AddTo(AssetSet assets)
     {
         assets.AddSpriteFrames(
             BulletsPath,
             [
                 Animation.Of("pistol", 1, false, PistolShot()),
-                Animation.Of("rifle", RifleShotSpeed, true, RifleShot(Palette.Orange), RifleShot(Palette.Yellow)),
+                Animation.Of("rifle", RifleShotSpeed, true, RifleShot(Ramp.LightTone), RifleShot(Ramp.ShineTone)),
             ]);
         assets.AddSpriteFrames(
             MuzzleFlashPath, [Animation.Of("flash", FlashSpeed, false, BigFlash(), SmallFlash(), FlashFrame())]);
-
-        var grenade = Grenade();
-        var spin = new[] { 0, 90, 180, 270 }
-            .Select(degrees => grenade.Turned(degrees, 0, 0, GrenadeSize, GrenadeSize, GrenadeSize / 2, GrenadeSize / 2));
         assets.AddSpriteFrames(
             GrenadePath,
             [
-                Animation.Of("spin", SpinSpeed, true, spin),
+                Animation.Of("spin", SpinSpeed, true, new[] { 0, 90, 180, 270 }.Select(degrees => Grenade(degrees))),
                 Animation.Of("explode", ExplodeSpeed, false, Explosion()),
             ]);
     }
 
-    /// <summary>The trooper's pistol shot: a yellow streak, white at its head and orange at its tail.</summary>
+    /// <summary>
+    /// The grenade, turned <paramref name="degrees"/> clockwise from upright, centred on its origin and outlined: an
+    /// olive body cut into segments, a steel cap on its top and the lever down its side.
+    /// </summary>
+    public static Canvas Grenade(double degrees = 0)
+    {
+        var grenade = new Canvas(GrenadeSize, GrenadeSize, GrenadeSize / 2, GrenadeSize / 2);
+        grenade.Draw(
+            new Model().Add(
+                new Place(Turn.Swing(-degrees), default),
+                Box.Of(-2, -2, -1, 4, 4, 2, Segments),
+                Box.Of(-1, 2, -1, 2, 1, 2, Paints.Solid(Palette.SteelRamp)),
+                Box.Of(2, -1, 0, 1, 4, 1, Paints.Solid(Palette.SteelRamp, Ramp.DarkTone))),
+            Soldier.View);
+        grenade.Outline(Palette.Ink);
+        return grenade;
+    }
+
+    /// <summary>The trooper's pistol shot: a rod of fire a block thick, orange at its tail and white-hot at its head.</summary>
     private static Canvas PistolShot()
     {
         var shot = new Canvas(6, 2, 3, 1);
-        shot.Fill(-3, -1, 1, 2, Palette.Orange);
-        shot.Fill(-2, -1, 3, 2, Palette.Yellow);
-        shot.Fill(1, -1, 2, 2, Palette.White);
+        Scenery.Draw(
+            shot,
+            new Model().Add(
+                Place.Origin,
+                Scenery.Block(
+                    -3,
+                    0,
+                    5,
+                    1,
+                    (face, u, _, _, _) => new(
+                        Palette.FireRamp, face == Face.Front ? Ramp.ShineTone + 1 : Ramp.MidTone + Math.Min(2, (u + 1) / 2)),
+                    depth: 1)),
+            glows: true);
         return shot;
     }
 
-    /// <summary>The Rifleman's shot: a glowing red ball, its core pulsing between two colours.</summary>
-    private static Canvas RifleShot(Rgba core)
+    /// <summary>The Rifleman's shot: a cube of fire, embers round a core of the <paramref name="core"/> tone, which pulses.</summary>
+    private static Canvas RifleShot(int core)
     {
-        var shot = new Canvas(4, 4, 2, 2);
-        shot.Fill(-2, -1, 4, 2, Palette.Ember);
-        shot.Fill(-1, -2, 2, 4, Palette.Ember);
-        shot.Fill(-1, -1, 2, 2, core);
-        shot[-1, -1] = Palette.White;
+        var shot = new Canvas(6, 6, 3, 3);
+        Scenery.Draw(
+            shot,
+            new Model().Add(
+                Place.Origin,
+                Scenery.Block(
+                    -3,
+                    -1,
+                    4,
+                    4,
+                    (face, u, v, _, _) => new(
+                        Palette.FireRamp,
+                        face == Face.Near && u is 1 or 2 && v is 1 or 2 ? core
+                        : face == Face.Front ? Ramp.MidTone
+                        : Ramp.DarkTone),
+                    depth: 2)),
+            glows: true);
         return shot;
     }
 
     private static Canvas FlashFrame() => new(FlashWidth, FlashHeight, 0, FlashHeight / 2);
 
-    /// <summary>The flash as the shot leaves: a ball of fire with a jet ahead and sparks up and down.</summary>
-    private static Canvas BigFlash()
-    {
-        var flash = FlashFrame();
-        flash.Line(2, -1, 6, -4, Palette.Orange);
-        flash.Line(2, 0, 6, 3, Palette.Orange);
-        flash.Fill(0, -1, 10, 2, Palette.Orange);
-        flash.Disc(2.5, 0, 3, Palette.Orange);
-        flash.Fill(1, -1, 7, 2, Palette.Yellow);
-        flash.Disc(2.5, 0, 2, Palette.Yellow);
-        flash.Fill(1, -1, 4, 2, Palette.White);
-        return flash;
-    }
+    /// <summary>
+    /// The flash as the shot leaves: a white-hot block at the muzzle, a jet of fire ahead of it, and sparks flying up and
+    /// down.
+    /// </summary>
+    private static Canvas BigFlash() => Flash(
+        Scenery.Block(0, -2, 3, 4, Fire(Ramp.ShineTone), depth: 1),
+        Scenery.Block(3, -1, 5, 2, Fire(Ramp.LightTone), depth: 1),
+        Scenery.Block(8, -1, 1, 2, Fire(Ramp.MidTone), depth: 1),
+        Scenery.Block(4, -3, 1, 1, Fire(Ramp.LightTone), depth: 1),
+        Scenery.Block(4, 2, 1, 1, Fire(Ramp.LightTone), depth: 1));
 
     /// <summary>The flash dying down.</summary>
-    private static Canvas SmallFlash()
+    private static Canvas SmallFlash() => Flash(
+        Scenery.Block(0, -1, 2, 2, Fire(Ramp.LightTone), depth: 1),
+        Scenery.Block(2, -1, 3, 2, Fire(Ramp.MidTone), depth: 1));
+
+    private static Canvas Flash(params Box[] blocks)
     {
         var flash = FlashFrame();
-        flash.Disc(2, 0, 2, Palette.Orange);
-        flash.Fill(0, -1, 6, 2, Palette.Orange);
-        flash.Fill(1, -1, 3, 2, Palette.Yellow);
+        Scenery.Draw(flash, new Model().Add(Place.Origin, blocks), glows: true);
         return flash;
     }
 
-    /// <summary>The grenade, upright, centred on its origin: an olive body with a steel cap and lever.</summary>
-    public static Canvas Grenade()
-    {
-        var grenade = new Canvas(GrenadeSize, GrenadeSize, GrenadeSize / 2, GrenadeSize / 2);
-        grenade.Brick(-2, -2, 4, 4, Palette.OliveRamp);
-        grenade.Fill(-1, -3, 2, 1, Palette.GreyLight);
-        grenade[1, -3] = Palette.Grey;
-        grenade[2, -2] = Palette.Grey;
-        grenade.Outline(Palette.Ink);
-        return grenade;
-    }
+    /// <summary>Fire, its near faces in the <paramref name="tone"/> of the fire's shades.</summary>
+    private static Paint Fire(int tone) => Paints.Solid(Palette.FireRamp, tone);
+
+    /// <summary>The body of a grenade: olive, a groove round its middle cutting it into segments.</summary>
+    private static Texel Segments(Face face, int u, int v, int width, int height) =>
+        new(
+            Palette.OliveRamp,
+            Ramp.MidTone + Paints.Speckle(GrenadeSeed + (int)face, u, v, 4)
+            - (face is not Face.Top and not Face.Bottom && v == height / 2 ? 1 : 0));
 
     /// <summary>
-    /// The explosion, as wide as the blast reaches: a flash, a fireball swelling to the edge with bricks flying out, then
-    /// smoke drifting apart.
+    /// The explosion, as wide as the blast reaches: a white-hot burst; a fireball of blocks swelling to the edge, its rim
+    /// burning down to embers while stones blown out of the ground fly away; then smoke of grey blocks drifting apart. Each
+    /// ring of blocks stands farther back than the one inside it, so that the fireball bulges toward the viewer.
     /// </summary>
     private static IEnumerable<Canvas> Explosion()
     {
-        yield return Blast(frame =>
-        {
-            frame.Disc(0, 0, 9, Palette.Yellow);
-            frame.Disc(0, 0, 6, Palette.White);
-        });
-        yield return Blast(frame =>
-        {
-            Cloud(frame, 17, Palette.Orange, 6, 0);
-            Cloud(frame, 12, Palette.Yellow, 5, 30);
-            frame.Disc(0, 0, 7, Palette.White);
-        });
-        yield return Blast(frame =>
-        {
-            Cloud(frame, 25, Palette.Ember, 8, 10);
-            Cloud(frame, 21, Palette.Orange, 7, 40);
-            Cloud(frame, 14, Palette.Yellow, 6, 0);
-            frame.Disc(0, 0, 6, Palette.White);
-            Bricks(frame, 18);
-        });
-        yield return Blast(frame =>
-        {
-            Cloud(frame, 29, Palette.Ember, 8, 25);
-            Cloud(frame, 24, Palette.Orange, 7, 5);
-            Cloud(frame, 13, Palette.Yellow, 6, 45);
-            Bricks(frame, 24);
-        });
-        yield return Blast(frame =>
-        {
-            Cloud(frame, 30, Palette.Grey, 9, 15);
-            Cloud(frame, 26, Palette.GreyLight, 8, 35);
-            Cloud(frame, 16, Palette.Ember, 6, 0);
-            Cloud(frame, 9, Palette.Orange, 5, 20);
-            Bricks(frame, 28);
-        });
-        yield return Blast(frame =>
-        {
-            Smoke(frame, 16, 9, 8, 10, Palette.GreyRamp);
-            frame.Disc(0, 0, 3, Palette.Ember);
-        });
-        yield return Blast(frame => Smoke(frame, 22, 6, 7, 30, Palette.SteelRamp));
+        var core = Fire(Ramp.ShineTone);
+        var yellow = Fire(Ramp.LightTone);
+        var orange = Fire(Ramp.MidTone);
+        var ember = Fire(Ramp.DarkTone);
+        var smoke = Paints.Mottled(Palette.GreyRamp, SmokeSeed);
+        var haze = Paints.Mottled(Palette.SteelRamp, SmokeSeed + 1);
+
+        yield return Blast(0, new(9, 8, 6, yellow, 22, -4), new(0, 1, 10, core, 0, 0));
+        yield return Blast(0, new(16, 14, 8, orange, 10, -8), new(9, 8, 8, yellow, 30, -4), new(0, 1, 10, core, 0, 0));
+        yield return Blast(
+            18,
+            new(25, 18, 6, ember, 5, -16),
+            new(20, 16, 8, orange, 20, -12),
+            new(13, 11, 8, yellow, 0, -8),
+            new(6, 6, 8, yellow, 30, -4),
+            new(0, 1, 8, core, 0, 0));
+        yield return Blast(
+            24,
+            new(27, 16, 6, ember, 25, -16),
+            new(21, 15, 8, orange, 0, -12),
+            new(14, 11, 8, orange, 40, -8),
+            new(7, 6, 8, yellow, 15, -4),
+            new(0, 1, 6, yellow, 0, 0));
+        yield return Blast(
+            28,
+            new(25, 14, 8, smoke, 15, -16),
+            new(17, 12, 8, haze, 35, -12),
+            new(9, 7, 6, ember, 0, -8),
+            new(0, 1, 6, orange, 0, 0));
+        yield return Blast(0, new(18, 10, 8, smoke, 10, -8), new(9, 6, 8, smoke, 40, -4), new(0, 1, 4, ember, 0, 0));
+        yield return Blast(0, new(23, 7, 6, haze, 30, -8), new(13, 5, 6, haze, 0, -4));
     }
 
-    private static Canvas Blast(Action<Canvas> draw)
+    /// <summary>
+    /// A frame of the explosion: the blocks of <paramref name="rings"/>, each a part of its own, so that a block in front
+    /// casts an edge on the one behind; and, if <paramref name="stones"/> is not 0, stones that far out.
+    /// </summary>
+    private static Canvas Blast(double stones, params Ring[] rings)
     {
         var frame = new Canvas(ExplosionSize, ExplosionSize, ExplosionSize / 2, ExplosionSize / 2);
-        draw(frame);
+        var model = new Model();
+        for (var ring = 0; ring < rings.Length; ring++)
+        {
+            foreach (var block in rings[ring].Blocks(BlastSeed + ring))
+            {
+                model.Add(Place.Origin, block);
+            }
+        }
+
+        frame.Draw(model, Soldier.View, shadows: false);
+        if (stones > 0)
+        {
+            Stones(frame, stones);
+        }
+
         return frame;
     }
 
     /// <summary>
-    /// A lumpy cloud of <paramref name="colour"/> reaching <paramref name="radius"/> from the centre: a disc ringed with
-    /// <paramref name="lumps"/> smaller ones, the first <paramref name="turn"/> degrees clockwise from straight ahead.
+    /// Stones blown out of the ground, <paramref name="distance"/> pixels from the middle of <paramref name="frame"/>,
+    /// outlined: most fly up, two skid out to the sides. Every other one is a big block.
     /// </summary>
-    private static void Cloud(Canvas canvas, double radius, Rgba colour, int lumps, double turn)
-    {
-        canvas.Disc(0, 0, radius * 0.75, colour);
-        Puffs(canvas, radius * 0.62, radius * 0.38, lumps, turn, colour);
-    }
-
-    /// <summary>
-    /// Discs of <paramref name="size"/> radius, <paramref name="count"/> of them evenly around a ring of
-    /// <paramref name="ring"/> radius, the first <paramref name="turn"/> degrees clockwise from straight ahead, each
-    /// moved <paramref name="shift"/> pixels right and down.
-    /// </summary>
-    private static void Puffs(
-        Canvas canvas, double ring, double size, int count, double turn, Rgba colour, double shift = 0)
-    {
-        for (var i = 0; i < count; i++)
-        {
-            var (sin, cos) = Math.SinCos((turn + (360.0 * i / count)) * Math.PI / 180);
-            canvas.Disc((ring * cos) + shift, (ring * sin) + shift, size, colour);
-        }
-    }
-
-    /// <summary>
-    /// Puffs of smoke around a ring, as <see cref="Puffs"/> draws them, run together into one cloud lit from the top
-    /// left like the bricks: shaded along its bottom and right edges, with a shine on each puff. Smoke thinning out
-    /// takes lighter <paramref name="shades"/>.
-    /// </summary>
-    private static void Smoke(Canvas canvas, double ring, double size, int count, double turn, Ramp shades)
-    {
-        Puffs(canvas, ring, size, count, turn, shades.Dark, 1);
-        Puffs(canvas, ring, size - 1, count, turn, shades.Mid);
-        Puffs(canvas, ring, size * 0.45, count, turn, shades.Light, -size * 0.3);
-    }
-
-    /// <summary>
-    /// Bricks blown out of the ground, <paramref name="distance"/> pixels from the centre, outlined: most fly up, two
-    /// skid out to the sides.
-    /// </summary>
-    private static void Bricks(Canvas canvas, double distance)
+    private static void Stones(Canvas frame, double distance)
     {
         double[] angles = [-160, -115, -70, -25, 20, 160];
-        var bricks = new Canvas(canvas.Width, canvas.Height, canvas.OriginX, canvas.OriginY);
-        foreach (var degrees in angles)
+        var model = new Model();
+        for (var stone = 0; stone < angles.Length; stone++)
         {
-            var (sin, cos) = Math.SinCos(degrees * Math.PI / 180);
-            var x = (int)Math.Round(distance * cos);
-            var y = (int)Math.Round(distance * sin);
-            bricks.Brick(x - 2, y - 1, 4, 3, Palette.StoneRamp);
+            var (sin, cos) = Turn.SinCos(angles[stone]);
+            var (side, depth) = stone % 2 == 0 ? (4, 2) : (3, 1);
+            model.Add(
+                Place.Origin,
+                Chunk(
+                    Math.Round(distance * cos),
+                    Math.Round(distance * sin),
+                    0,
+                    side,
+                    side,
+                    depth,
+                    Paints.Mottled(Palette.StoneRamp, StoneSeed)));
         }
 
-        bricks.Outline(Palette.Ink);
-        canvas.Draw(bricks);
+        var stones = new Canvas(frame.Width, frame.Height, frame.OriginX, frame.OriginY);
+        stones.Draw(model, Soldier.View, shadows: false);
+        stones.Outline(Palette.Ink, corners: true);
+        frame.Draw(stones);
+    }
+
+    /// <summary>
+    /// A block <paramref name="width"/> by <paramref name="height"/> blocks and <paramref name="depth"/> deep, painted
+    /// with <paramref name="paint"/>, its far side at <paramref name="z"/>, placed so that its middle shows at
+    /// (<paramref name="x"/>, <paramref name="y"/>) from the origin.
+    /// </summary>
+    private static Box Chunk(double x, double y, double z, double width, double height, double depth, Paint paint) =>
+        Box.Of(x - (width / 2) + z + (depth / 2), -y - (height / 2) + z + (depth / 2), z, width, height, depth, paint);
+
+    /// <summary>
+    /// <paramref name="Count"/> blocks of the explosion, each <paramref name="Side"/> pixels square and half as deep,
+    /// painted with <paramref name="Paint"/>, evenly round a ring <paramref name="Radius"/> pixels out from the middle,
+    /// the first <paramref name="Start"/> degrees clockwise from straight ahead; their far sides at
+    /// <paramref name="Z"/>. The blocks are scattered a little, in, round and smaller.
+    /// </summary>
+    private sealed record Ring(double Radius, int Count, int Side, Paint Paint, double Start, double Z)
+    {
+        public IEnumerable<Box> Blocks(int seed) => Enumerable.Range(0, Count).Select(block =>
+        {
+            var scattered = Count > 1;
+            var degrees = Start + (360.0 * block / Count) + (scattered ? Scenery.Pick(seed, block, 0, 13) - 6 : 0);
+            var reach = Radius - (scattered ? Scenery.Pick(seed, block, 1, 4) : 0);
+            var side = Math.Max(2, Side - (scattered ? 2 * Scenery.Pick(seed, block, 2, 2) : 0));
+            var depth = Math.Max(2, side / 4 * 2);
+            var (sin, cos) = Turn.SinCos(degrees);
+            return Chunk(Math.Round(reach * cos), Math.Round(reach * sin), Z, side, side, depth, Paint);
+        });
     }
 }

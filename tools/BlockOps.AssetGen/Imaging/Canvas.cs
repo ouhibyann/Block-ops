@@ -179,6 +179,21 @@ internal sealed class Canvas
         return cropped;
     }
 
+    /// <summary>A copy, each pixel <paramref name="factor"/> pixels wide and high.</summary>
+    public Canvas Enlarged(int factor)
+    {
+        var enlarged = new Canvas(Width * factor, Height * factor);
+        for (var row = 0; row < enlarged.Height; row++)
+        {
+            for (var column = 0; column < enlarged.Width; column++)
+            {
+                enlarged[column, row] = PixelAt(column / factor, row / factor);
+            }
+        }
+
+        return enlarged;
+    }
+
     /// <summary>Every pixel, row by row from the top-left corner.</summary>
     public ReadOnlySpan<Rgba> Pixels => _pixels;
 

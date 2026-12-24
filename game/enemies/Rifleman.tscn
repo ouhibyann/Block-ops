@@ -48,12 +48,12 @@ offset = Vector2(-16, -32)
 
 [node name="Muzzle" type="Marker2D" parent="Look"]
 unique_name_in_owner = true
-position = Vector2(12, -16)
+position = Vector2(12, -17)
 
 [node name="AlertMark" type="Sprite2D" parent="Look"]
 unique_name_in_owner = true
 visible = false
-position = Vector2(-2, -43)
+position = Vector2(-2, -44)
 texture = ExtResource("5_alert")
 centered = false
 

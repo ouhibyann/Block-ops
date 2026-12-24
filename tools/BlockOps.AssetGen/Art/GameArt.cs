@@ -27,6 +27,7 @@ internal static class GameArt
         Weapons.AddTo(assets);
         Effects.AddTo(assets);
         Props.AddTo(assets);
+        Backdrop.AddTo(assets);
         Lettering.AddTo(assets);
         Hud.AddTo(assets);
     }

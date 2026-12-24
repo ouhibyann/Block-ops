@@ -13,7 +13,7 @@ internal static class Program
     private const int PreviewScale = 6;
     private const int PreviewGap = 2;
 
-    /// <summary>The sky of the levels.</summary>
+    /// <summary>A plain sky, behind the previews.</summary>
     private static readonly Rgba Sky = new(102, 143, 173);
 
     private static readonly Rgba Gap = new(80, 112, 136);

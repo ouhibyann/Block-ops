@@ -4,15 +4,15 @@
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_0"]
 atlas = ExtResource("1_sheet")
-region = Rect2(1, 1, 19, 44)
+region = Rect2(1, 1, 19, 47)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_1"]
 atlas = ExtResource("1_sheet")
-region = Rect2(22, 1, 19, 44)
+region = Rect2(22, 1, 19, 47)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_2"]
 atlas = ExtResource("1_sheet")
-region = Rect2(43, 1, 19, 44)
+region = Rect2(43, 1, 19, 47)
 
 [resource]
 animations = [{

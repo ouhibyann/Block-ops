@@ -7,10 +7,11 @@ using BlockOps.Core.Weapons;
 namespace BlockOps.AssetGen.Art;
 
 /// <summary>
-/// The trooper, the player's soldier. His legs and his torso are two sprites on frames of one size and origin, so that
-/// he runs, jumps and crouches with the one while he aims, shoots, slashes and throws with the other. The torso, drawn
-/// over the legs, ends at the belt; while he runs, it rides a pixel up and down above them, by
-/// <see cref="TrooperPose.RunBob"/>. His actions last as long as <see cref="TrooperPose"/> shows them.
+/// The trooper, the player's soldier, built as <see cref="Soldier"/> builds them, in olive drab. His legs and his torso
+/// are two sprites on frames of one size and origin, so that he runs, jumps and crouches with the one while he aims,
+/// shoots, slashes and throws with the other. The torso, drawn over the legs, ends at the belt; while he runs, it rides
+/// a pixel up and down above them, by <see cref="TrooperPose.RunBob"/>. His actions last as long as
+/// <see cref="TrooperPose"/> shows them.
 /// </summary>
 internal static class Trooper
 {
@@ -22,24 +23,47 @@ internal static class Trooper
     private const double CrawlSpeed = 8;
     private const double DieSpeed = 12;
 
-    // Rows of the points that the player's scene fires the pistol aimed forward from, and throws the grenades from,
-    // standing and crouching: the barrel and the fist are drawn on them, the fist a row up from each point.
-    private const int MuzzleY = -16;
-    private const int CrouchingMuzzleY = -6;
-    private const int HandY = -24;
-    private const int CrouchingHandY = -10;
+    // Crouched, the hips sit low and back over the folded legs, the near foot flat on the ground under the knee, and
+    // the chest leans far forward, the head up.
+    private const double CrouchHipX = -5;
+    private const double CrouchHipY = 5;
+    private const double CrouchLean = 62;
 
-    private static readonly Uniform Colours = Figure.Trooper;
+    private static readonly Kit Kit = Soldier.Trooper;
+
+    /// <summary>The legs standing, feet apart.</summary>
+    private static readonly (LegPose Near, LegPose Far) Standing = (new(8), new(-8));
+
+    /// <summary>The legs in the air, going up: the near knee tucked up.</summary>
+    private static readonly (LegPose Near, LegPose Far) Jumping = (new(70, 100), new(10, 60));
+
+    /// <summary>The legs in the air, coming down: both reaching for the landing.</summary>
+    private static readonly (LegPose Near, LegPose Far) Falling = (new(25, 10), new(-20, 30));
+
+    /// <summary>
+    /// One leg through a stride: the foot lands in front, carries the body, pushes off behind, lifts, swings under the
+    /// body and reaches forward. The far leg runs half a stride apart.
+    /// </summary>
+    private static readonly LegPose[] Stride =
+        [new(35, 10), new(10, 15), new(-25, 10), new(-40, 60), new(5, 90), new(50, 70)];
+
+    // How the torso holds the pistol, by aim.
+    private static readonly Upper AimingForward = new(90, 20);
+    private static readonly Upper AimingUp = new(170, 20, -5, 15);
+    private static readonly Upper AimingDown = new(30, 20, 5, -15);
+    private static readonly Upper CrouchAiming = new(62, 62, CrouchLean, 0, true);
 
     public static void AddTo(AssetSet assets)
     {
-        var run = Enumerable.Range(0, Figure.StrideFrames).Select(frame => Legs(Figure.Striding(frame))).ToList();
+        var run = Enumerable.Range(0, Stride.Length)
+            .Select(frame => Legs(Stride[frame], Stride[(frame + (Stride.Length / 2)) % Stride.Length]))
+            .ToList();
         var animations = new List<Animation>
         {
-            Animation.Of("legs_idle", 1, false, Legs(Figure.Standing)),
+            Animation.Of("legs_idle", 1, false, Legs(Standing.Near, Standing.Far)),
             Animation.Of("legs_run", RunSpeed, true, run),
-            Animation.Of("legs_jump", 1, false, Legs(Figure.Jumping)),
-            Animation.Of("legs_fall", 1, false, Legs(Figure.Falling)),
+            Animation.Of("legs_jump", 1, false, Legs(Jumping.Near, Jumping.Far)),
+            Animation.Of("legs_fall", 1, false, Legs(Falling.Near, Falling.Far)),
             Animation.Of("legs_crouch", 1, false, FoldedLegs(0)),
             Animation.Of("legs_crawl", CrawlSpeed, true, FoldedLegs(1), FoldedLegs(0), FoldedLegs(-1), FoldedLegs(0)),
         };
@@ -47,40 +71,33 @@ internal static class Trooper
         foreach (var aim in Enum.GetValues<Aim>())
         {
             var name = aim.ToString().ToLowerInvariant();
-            animations.Add(Animation.Of($"torso_aim_{name}", 1, false, Torso(Aiming(aim, 0, 0))));
+            animations.Add(Animation.Of($"torso_aim_{name}", 1, false, Aiming(aim, false)));
             animations.Add(TorsoAction(
-                $"torso_shoot_{name}", TrooperPose.ShootShowTime, Torso(Aiming(aim, 0, 1)), Torso(Aiming(aim, 0, 0))));
+                $"torso_shoot_{name}", TrooperPose.ShootShowTime, Aiming(aim, true), Aiming(aim, false)));
         }
 
-        // Crouched, the pistol drops from the chest to the chin.
-        const int crouchedAim = CrouchingMuzzleY - MuzzleY;
-        animations.Add(TorsoAction("torso_slash", TrooperPose.SlashShowTime, [.. Slashing(0).Select(Torso)]));
-        animations.Add(TorsoAction("torso_throw", TrooperPose.ThrowShowTime, [.. Throwing(0, HandY).Select(Torso)]));
-        animations.Add(Animation.Of("torso_crouch_aim", 1, false, Hunched(Aiming(Aim.Forward, crouchedAim, 0))));
-        animations.Add(TorsoAction(
-            "torso_crouch_shoot",
-            TrooperPose.ShootShowTime,
-            Hunched(Aiming(Aim.Forward, crouchedAim, 1)),
-            Hunched(Aiming(Aim.Forward, crouchedAim, 0))));
-        animations.Add(TorsoAction(
-            "torso_crouch_slash", TrooperPose.SlashShowTime, [.. Slashing(Figure.CrouchDrop).Select(Hunched)]));
-        animations.Add(TorsoAction(
-            "torso_crouch_throw",
-            TrooperPose.ThrowShowTime,
-            [.. Throwing(Figure.CrouchDrop, CrouchingHandY).Select(Hunched)]));
-        animations.Add(Animation.Of("die", DieSpeed, false, Figure.Fall(Figure.Jolted(Colours))));
+        animations.Add(TorsoAction("torso_slash", TrooperPose.SlashShowTime, Slashing(false)));
+        animations.Add(TorsoAction("torso_throw", TrooperPose.ThrowShowTime, Throwing(false)));
+        animations.Add(Animation.Of("torso_crouch_aim", 1, false, CrouchAim(false)));
+        animations.Add(TorsoAction("torso_crouch_shoot", TrooperPose.ShootShowTime, CrouchAim(true), CrouchAim(false)));
+        animations.Add(TorsoAction("torso_crouch_slash", TrooperPose.SlashShowTime, Slashing(true)));
+        animations.Add(TorsoAction("torso_crouch_throw", TrooperPose.ThrowShowTime, Throwing(true)));
+        animations.Add(Animation.Of("die", DieSpeed, false, Soldier.Fall(Soldier.Jolted(Kit))));
         assets.AddSpriteFrames(Path, animations);
 
-        var aiming = Torso(Aiming(Aim.Forward, 0, 0));
+        var standing = Legs(Standing.Near, Standing.Far);
+        var aiming = Aiming(Aim.Forward, false);
         assets.AddPreview(
             "trooper-poses",
-            Together(Legs(Figure.Standing), aiming),
-            Together(Legs(Figure.Standing), Torso(Aiming(Aim.Up, 0, 0))),
-            Together(Legs(Figure.Jumping), Torso(Aiming(Aim.Down, 0, 0))),
-            Together(Legs(Figure.Falling), aiming),
-            Together(FoldedLegs(0), Hunched(Aiming(Aim.Forward, crouchedAim, 0))),
-            Together(FoldedLegs(0), Hunched(Slashing(Figure.CrouchDrop)[1])),
-            Together(FoldedLegs(0), Hunched(Throwing(Figure.CrouchDrop, CrouchingHandY)[0])));
+            Together(standing, aiming),
+            Together(standing, Aiming(Aim.Up, false)),
+            Together(Legs(Jumping.Near, Jumping.Far), Aiming(Aim.Down, false)),
+            Together(Legs(Falling.Near, Falling.Far), aiming),
+            Together(FoldedLegs(0), CrouchAim(false)),
+            Together(FoldedLegs(0), Slashing(true)[1]),
+            Together(FoldedLegs(0), Throwing(true)[0]),
+            Together(standing, Slashing(false)[1]),
+            Together(standing, Throwing(false)[1]));
         assets.AddPreview(
             "trooper-run",
             [.. run.Select((legs, frame) => Together(legs, aiming, TrooperPose.TorsoOffset(LegsPose.Run, frame)))]);
@@ -90,127 +107,121 @@ internal static class Trooper
     private static Animation TorsoAction(string name, float showTime, params IReadOnlyList<Canvas> frames) =>
         Animation.Of(name, (double)(frames.Count / (decimal)showTime), false, frames);
 
-    private static Canvas Legs((Leg Near, Leg Far) legs)
+    private static Canvas Legs(LegPose near, LegPose far, double hipX = 0, double hipY = Soldier.HipHeight)
     {
-        var frame = Figure.Frame();
-        Figure.Legs(frame, Colours, legs);
+        var frame = Soldier.Frame(Soldier.Legs(Kit, near, far, hipX, hipY));
         frame.Outline(Palette.Ink);
-        return frame;
-    }
-
-    private static Canvas FoldedLegs(int shuffle)
-    {
-        var frame = Figure.Frame();
-        Figure.FoldedLegs(frame, Colours, shuffle);
-        frame.Outline(Palette.Ink);
-        return frame;
-    }
-
-    /// <summary>The torso standing: the chest and the head, outlined above the waist, then the near arm over them.</summary>
-    private static Canvas Torso(Arms arms)
-    {
-        var frame = Figure.Frame();
-        arms.Far(frame);
-        Figure.Chest(frame, Colours, 0, Figure.ChestTop, Figure.Belt);
-        Figure.Head(frame, Colours, 0, Figure.Chin);
-        Figure.OutlineAboveWaist(frame, Figure.Belt + 2, -6, 5);
-        Figure.Layer(frame, arms.Near);
-        arms.Effect?.Invoke(frame);
-        return frame;
-    }
-
-    /// <summary>The torso crouching: the back hunched behind the head, which sits low between the shoulders.</summary>
-    private static Canvas Hunched(Arms arms)
-    {
-        var frame = Figure.Frame();
-        arms.Far(frame);
-        frame.Brick(-8, -8, 11, 6, Colours.Shirt);
-        frame.Fill(-8, -2, 11, 1, Palette.BrownDark);
-        Figure.Head(frame, Colours, 1, Figure.CrouchingChin);
-        Figure.OutlineAboveWaist(frame, -1, -8, 2);
-        Figure.Layer(frame, arms.Near);
-        arms.Effect?.Invoke(frame);
         return frame;
     }
 
     /// <summary>
-    /// The arms holding the pistol out with both hands, <paramref name="drop"/> rows down, the gun pulled
-    /// <paramref name="recoil"/> pixels back as it fires. Aimed forward, standing, the barrel is on the shot's row.
+    /// The legs crouching: the near one folded under the body, its foot flat, the far knee down behind; shuffled
+    /// <paramref name="shuffle"/> pixels forward as he crawls.
     /// </summary>
-    private static Arms Aiming(Aim aim, int drop, int recoil)
+    private static Canvas FoldedLegs(int shuffle) =>
+        Legs(new(90, 90), new(-50, 40), CrouchHipX + shuffle, CrouchHipY);
+
+    /// <summary>The torso aiming the pistol, kicked a pixel back from its aim as it fires.</summary>
+    private static Canvas Aiming(Aim aim, bool firing)
     {
-        var shirt = Colours.Shirt;
-        return aim switch
+        var (upper, angle) = aim switch
         {
-            Aim.Forward => new Arms(
-                frame => Figure.Arm(frame, shirt, true, -2, MuzzleY + drop, 5 - recoil, MuzzleY + 1 + drop),
-                frame =>
-                {
-                    Figure.Arm(frame, shirt, false, 0, MuzzleY - 1 + drop, 6 - recoil, MuzzleY - 1 + drop);
-                    Figure.Pistol(frame, 6 - recoil, MuzzleY - 1 + drop, aim);
-                }),
-            Aim.Up => new Arms(
-                frame => Figure.Arm(frame, shirt, true, -1, -17, 4, -23 + recoil),
-                frame =>
-                {
-                    Figure.Arm(frame, shirt, false, 1, -18, 6, -24 + recoil);
-                    Figure.Pistol(frame, 6, -24 + recoil, aim);
-                }),
-            _ => new Arms(
-                frame => Figure.Arm(frame, shirt, true, -1, -16, 4, -12 - recoil),
-                frame =>
-                {
-                    Figure.Arm(frame, shirt, false, 1, -17, 6, -11 - recoil);
-                    Figure.Pistol(frame, 6, -11 - recoil, aim);
-                }),
+            Aim.Forward => (AimingForward, 0),
+            Aim.Up => (AimingUp, 90),
+            _ => (AimingDown, -90),
         };
+        return Torso(upper, grip => Soldier.Pistol(grip, angle), firing ? Kick(angle) : default);
     }
 
-    /// <summary>The far arm, hanging behind the body while the near one does something else.</summary>
-    private static void Hanging(Canvas frame, int drop) =>
-        Figure.Arm(frame, Colours.Shirt, true, -4, -18 + drop, -6, -13 + drop);
+    private static Canvas CrouchAim(bool firing) =>
+        Torso(CrouchAiming, grip => Soldier.Pistol(grip, 0), firing ? Kick(0) : default);
+
+    /// <summary>A pixel back from the way the gun points.</summary>
+    private static Vector Kick(double aim)
+    {
+        var (sin, cos) = Turn.SinCos(aim);
+        return new Vector(-cos, -sin, 0);
+    }
 
     /// <summary>
-    /// A knife slash: the knife raised, the blow forward with its trail, the follow-through. The thin blade is an
-    /// effect, not outlined.
+    /// A knife slash: the knife raised, the blow forward with its trail, the follow-through; the far arm hangs. The
+    /// trail is a streak of light, not outlined.
     /// </summary>
-    private static Arms[] Slashing(int drop) =>
-    [
-        new(
-            frame => Hanging(frame, drop),
-            frame => Figure.Arm(frame, Colours.Shirt, false, 1, -18 + drop, 4, -25 + drop),
-            frame => Figure.Knife(frame, 4, -25 + drop, 0, -1)),
-        new(
-            frame => Hanging(frame, drop),
-            frame => Figure.Arm(frame, Colours.Shirt, false, 1, -18 + drop, 7, -18 + drop),
-            frame =>
-            {
-                Figure.Swoosh(frame, 1, -18 + drop, 12, -80, 10);
-                Figure.Knife(frame, 7, -18 + drop, 1, 0);
-            }),
-        new(
-            frame => Hanging(frame, drop),
-            frame => Figure.Arm(frame, Colours.Shirt, false, 1, -17 + drop, 6, -13 + drop),
-            frame => Figure.Knife(frame, 6, -13 + drop, 1, 1, 3)),
-    ];
+    private static Canvas[] Slashing(bool crouched)
+    {
+        var (lean, far) = crouched ? (CrouchLean, 60.0) : (0, -10.0);
+        return
+        [
+            Torso(new(160, far, lean, 0, crouched), grip => Soldier.Knife(grip, 120)),
+            Torso(new(90, far, lean, 0, crouched), grip => Soldier.Knife(grip, 0), effect: Trail),
+            Torso(new(35, far, lean, 0, crouched), grip => Soldier.Knife(grip, -50)),
+        ];
+    }
+
+    /// <summary>A grenade throw: the arm drawn back over the shoulder, then swung forward, and down.</summary>
+    private static Canvas[] Throwing(bool crouched)
+    {
+        var (lean, far) = crouched ? (CrouchLean, 60.0) : (0, -10.0);
+        return
+        [
+            Torso(new(200, far, lean, 0, crouched)),
+            Torso(new(130, far, lean, 0, crouched)),
+            Torso(new(70, far, lean, 0, crouched)),
+        ];
+    }
 
     /// <summary>
-    /// A grenade throw: the arm up, the fist on the row up from <paramref name="handY"/>, where the grenade leaves the
-    /// hand; then swinging forward and down, <paramref name="drop"/> rows down.
+    /// The torso: the far arm, the chest under the head, the near arm, and what its fist holds, the arms
+    /// <paramref name="kick"/> from the shoulders, outlined but along the waist, where it meets the legs.
     /// </summary>
-    private static Arms[] Throwing(int drop, int handY) =>
-    [
-        new(frame => Hanging(frame, drop), frame => Figure.Arm(frame, Colours.Shirt, false, 0, -18 + drop, 3, handY - 1)),
-        new(frame => Hanging(frame, drop), frame => Figure.Arm(frame, Colours.Shirt, false, 1, -18 + drop, 7, -21 + drop)),
-        new(frame => Hanging(frame, drop), frame => Figure.Arm(frame, Colours.Shirt, false, 1, -17 + drop, 7, -15 + drop)),
-    ];
+    private static Canvas Torso(
+        Upper upper, Func<Vector, Model>? held = null, Vector kick = default, Action<Canvas, Vector>? effect = null)
+    {
+        var (hipX, hipY) = upper.Crouched ? (CrouchHipX, CrouchHipY) : (0, Soldier.HipHeight);
+        var chest = Soldier.Chest(upper.Lean, hipX, hipY);
+        var near = Soldier.Shoulder(chest, true) + kick;
+        var grip = Soldier.Hand(near, upper.NearArm);
+        var model = new Model()
+            .Add(Place.Origin, Soldier.Arm(Kit, Soldier.Shoulder(chest, false) + kick, upper.FarArm, -1))
+            .Add(Place.Origin, Soldier.Body(Kit, chest, upper.Tilt))
+            .Add(Place.Origin, Soldier.Arm(Kit, near, upper.NearArm));
+        if (held is not null)
+        {
+            model.Add(Place.Origin, held(grip));
+        }
+
+        var frame = Soldier.Frame(model);
+        var (waistX, waistY) = Soldier.OnScreen(new Vector(hipX, hipY, 2));
+        frame.Outline(Palette.Ink, (x, y) => y >= Math.Floor(waistY) && x >= waistX - 6 && x <= waistX + 2);
+        effect?.Invoke(frame, near);
+        return frame;
+    }
+
+    /// <summary>The streak of a slash, sweeping down in front of the face, around the <paramref name="shoulder"/>.</summary>
+    private static void Trail(Canvas frame, Vector shoulder)
+    {
+        var (x, y) = Soldier.OnScreen(shoulder);
+        for (var degrees = -40; degrees <= 10; degrees += 2)
+        {
+            var (sin, cos) = Turn.SinCos(degrees);
+            frame[(int)Math.Floor(x + (11 * cos)), (int)Math.Floor(y + (11 * sin))] = Palette.Cream;
+            frame[(int)Math.Floor(x + (12 * cos)), (int)Math.Floor(y + (12 * sin))] = Palette.White;
+        }
+    }
 
     /// <summary>The legs and the torso on one frame, the torso <paramref name="bob"/> rows down, as the game shows them.</summary>
     private static Canvas Together(Canvas legs, Canvas torso, int bob = 0)
     {
-        var frame = Figure.Frame();
+        var frame = Soldier.Frame();
         frame.Draw(legs);
         frame.Draw(torso, 0, bob);
         return frame;
     }
+
+    /// <summary>
+    /// How the torso holds itself: the near and the far arm swung so many degrees forward from hanging, the chest
+    /// leaning forward, the head tipped back; crouching or standing.
+    /// </summary>
+    private readonly record struct Upper(
+        double NearArm, double FarArm, double Lean = 0, double Tilt = 0, bool Crouched = false);
 }

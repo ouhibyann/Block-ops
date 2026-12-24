@@ -1,6 +1,8 @@
+using System.Linq;
 using System.Threading.Tasks;
 using BlockOps.Core.Level;
 using GdUnit4;
+using Godot;
 using static GdUnit4.Assertions;
 
 namespace BlockOps.Game.Tests;
@@ -44,5 +46,32 @@ public class TrainingGroundTests
         var scene = runner.Scene();
 
         AssertObject(scene.GetNode<Hud>("%Hud").Player).IsSame(scene.GetNode<Player>("%Player"));
+    }
+
+    [TestCase]
+    public void Load_StartScene_TheBackdropCoversTheScreenAndScrollsSlowerTheFartherBack()
+    {
+        using var runner = ISceneRunner.Load(Boot.StartScenePath, autoFree: true);
+        var scene = runner.Scene();
+        var screen = scene.GetViewport().GetVisibleRect().Size;
+        var layers = scene.GetNode("Backdrop").GetChildren().OfType<Parallax2D>().ToList();
+
+        AssertInt(layers.Count).IsGreater(0);
+        var fartherScroll = 0f;
+        foreach (var layer in layers)
+        {
+            // Each layer is drawn over the one before, so it must be nearer: it scrolls faster, but slower than the level.
+            AssertFloat(layer.ScrollScale.X).IsGreater(fartherScroll).IsLess(1);
+            fartherScroll = layer.ScrollScale.X;
+            AssertFloat(layer.RepeatSize.X).IsGreaterEqual(screen.X);
+            foreach (var look in layer.GetChildren().OfType<Sprite2D>())
+            {
+                // From the layer's top-left, a picture as wide as the repeat and as high as the screen leaves no gap.
+                AssertBool(look.Centered).IsFalse();
+                AssertVector(look.Position).IsEqual(Vector2.Zero);
+                AssertFloat(look.Texture.GetWidth()).IsGreaterEqual(layer.RepeatSize.X);
+                AssertFloat(look.Texture.GetHeight()).IsGreaterEqual(screen.Y);
+            }
+        }
     }
 }

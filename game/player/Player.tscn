@@ -74,33 +74,33 @@ offset = Vector2(-16, -32)
 unique_name_in_owner = true
 
 [node name="Muzzle" type="Marker2D" parent="Look/Torso/AimForward"]
-position = Vector2(12, -16)
+position = Vector2(12, -17)
 
 [node name="AimUp" type="Node2D" parent="Look/Torso"]
 unique_name_in_owner = true
 
 [node name="Muzzle" type="Marker2D" parent="Look/Torso/AimUp"]
-position = Vector2(7, -30)
+position = Vector2(-3, -29)
 
 [node name="AimDown" type="Node2D" parent="Look/Torso"]
 unique_name_in_owner = true
 
 [node name="Muzzle" type="Marker2D" parent="Look/Torso/AimDown"]
-position = Vector2(7, -3)
+position = Vector2(3, -3)
 
 [node name="AimCrouching" type="Node2D" parent="Look/Torso"]
 unique_name_in_owner = true
 
 [node name="Muzzle" type="Marker2D" parent="Look/Torso/AimCrouching"]
-position = Vector2(12, -6)
+position = Vector2(11, -6)
 
 [node name="Hand" type="Marker2D" parent="Look/Torso"]
 unique_name_in_owner = true
-position = Vector2(4, -24)
+position = Vector2(-4, -21)
 
 [node name="CrouchingHand" type="Marker2D" parent="Look/Torso"]
 unique_name_in_owner = true
-position = Vector2(4, -10)
+position = Vector2(-3, -12)
 
 [node name="MuzzleFlash" parent="Look/Torso" instance=ExtResource("5_muzzle_flash")]
 unique_name_in_owner = true

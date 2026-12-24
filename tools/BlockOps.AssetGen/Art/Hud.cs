@@ -4,9 +4,9 @@ using BlockOps.AssetGen.Output;
 namespace BlockOps.AssetGen.Art;
 
 /// <summary>
-/// The pictures of the heads-up display, outlined in ink so that they stand out from the level behind them: the trooper's
-/// head beside the lives left, the weapon in hand beside its ammunition, a grenade beside the grenades left, and the sign
-/// that sends the player on.
+/// The pictures of the heads-up display, built of blocks and outlined in ink so that they stand out from the level
+/// behind them: the trooper's head beside the lives left, the weapon in hand beside its ammunition, a grenade beside the
+/// grenades left, and the sign that sends the player on.
 /// </summary>
 internal static class Hud
 {
@@ -32,6 +32,12 @@ internal static class Hud
     private const int ShaftWidth = 6;
     private const int HeadLength = 7;
 
+    // How far back the sign's strokes reach, in blocks.
+    private const int SignDepth = 2;
+
+    // Seed of the grain of the pistol's grip.
+    private const int GripSeed = 51;
+
     public static void AddTo(AssetSet assets)
     {
         assets.AddImage(LifePath, Life());
@@ -40,47 +46,35 @@ internal static class Hud
         assets.AddImage(GoPath, Go());
     }
 
-    /// <summary>
-    /// The trooper's head, drawn as <see cref="Figure.Head"/> draws it but five pixels across: studs along the top of the
-    /// helmet, its brim sticking out a pixel each way, over the face with the eye on its right.
-    /// </summary>
+    /// <summary>The trooper's head, built as the soldiers' is, looking right: the helmet, its brim jutting out, over the face.</summary>
     private static Canvas Life()
     {
-        var helmet = Figure.Trooper.Helmet;
-        var life = new Canvas(9, 10, 1, 1);
-        life.Fill(1, 0, 5, 1, helmet.Dark);
-        life.StudRow(1, 0, 5, helmet, 3);
-        life.Fill(1, 1, 5, 2, helmet.Mid);
-        life.Fill(1, 1, 4, 1, helmet.Light);
-        life[1, 2] = helmet.Light;
-        life[5, 2] = helmet.Dark;
-        life.Fill(0, 3, 7, 1, helmet.Mid);
-        life[0, 3] = helmet.Dark;
-        life[6, 3] = helmet.Dark;
-        life.Fill(1, 4, 5, 4, Palette.Skin);
-        life.Fill(1, 4, 5, 1, Palette.SkinDark);
-        life.Fill(5, 4, 1, 4, Palette.SkinDark);
-        life.Fill(4, 5, 1, 2, Palette.Ink);
+        var life = new Canvas(Soldier.Size, Soldier.Size, Soldier.Size / 2, Soldier.Size / 2);
+        life.Draw(new Model().Add(Place.Origin, Soldier.Head(Soldier.Trooper)), Soldier.View);
         life.Outline(Palette.Ink);
-        return life;
+        return life.Cropped();
     }
 
     /// <summary>The pistol: a steel slide over a trigger guard and a wooden grip that slants back.</summary>
     private static Canvas Pistol()
     {
-        var pistol = new Canvas(13, 9, 1, 1);
-        pistol.Slab(0, 0, 11, 3, Palette.GreyRamp);
-        pistol.Fill(4, 3, 3, 2, Palette.GreyDark);
-        pistol[5, 3] = Rgba.Clear;
-        pistol.Limb(2, 3, 1, 6, 3, Palette.BrownRamp);
+        var guard = Paints.Solid(Palette.GreyRamp);
+        var grip = Paints.Mottled(Palette.BrownRamp, GripSeed);
+        var pistol = new Canvas(Soldier.Size, Soldier.Size, Soldier.Size / 2, Soldier.Size / 2);
+        Scenery.Draw(
+            pistol,
+            new Model()
+                .Add(Place.Origin, Scenery.Block(0, 0, 11, 3, Paints.Solid(Palette.SteelRamp), depth: 1))
+                .Add(Place.Origin, Scenery.Block(4, 4, 3, 1, guard, depth: 1), Scenery.Block(6, 3, 1, 1, guard, depth: 1))
+                .Add(Place.Origin, Scenery.Block(1, 3, 3, 2, grip, depth: 1), Scenery.Block(0, 5, 3, 2, grip, depth: 1)));
         pistol.Outline(Palette.Ink);
-        return pistol;
+        return pistol.Cropped();
     }
 
     /// <summary>
-    /// The sign: GO in the letters of the font, larger, then an arrow pointing right, in yellow shaded orange along the
-    /// bottom and right edges of each stroke, outlined in ink. Unlike the font's, the letters' holes are large enough to
-    /// leave open.
+    /// The sign: GO in the letters of the font, larger, then an arrow pointing right, each stroke a block of yellow fire
+    /// reaching back, white-hot on top and orange at its side, outlined in ink. Unlike the font's, the letters' holes are
+    /// large enough to leave open.
     /// </summary>
     private static Canvas Go()
     {
@@ -98,19 +92,31 @@ internal static class Hud
             strokes.Fill(arrowX + ShaftLength + column, column, 1, height - (2 * column), Palette.Yellow);
         }
 
-        var sign = new Canvas(strokes.Width + 2, height + 2, 1, 1);
-        sign.Draw(strokes);
+        // A block for each run of pixels along a row of the strokes, all one part, so that no edge parts them.
+        var glow = Paints.Solid(Palette.FireRamp, Ramp.LightTone);
+        var blocks = new List<Box>();
         for (var y = 0; y < height; y++)
         {
-            for (var x = 0; x < strokes.Width; x++)
+            var x = 0;
+            while (x < strokes.Width)
             {
-                if (!strokes[x, y].IsClear && (strokes[x + 1, y].IsClear || strokes[x, y + 1].IsClear))
+                var start = x;
+                while (x < strokes.Width && !strokes[x, y].IsClear)
                 {
-                    sign[x, y] = Palette.Orange;
+                    x++;
                 }
+
+                if (x > start)
+                {
+                    blocks.Add(Scenery.Block(start, y, x - start, 1, glow, depth: SignDepth));
+                }
+
+                x++;
             }
         }
 
+        var sign = new Canvas(strokes.Width + SignDepth + 2, height + SignDepth + 2, 1, SignDepth + 1);
+        Scenery.Draw(sign, new Model().Add(Place.Origin, blocks), glows: true);
         sign.Outline(Palette.Ink, corners: true);
         return sign;
     }

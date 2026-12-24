@@ -4,8 +4,8 @@ using BlockOps.AssetGen.Output;
 namespace BlockOps.AssetGen.Art;
 
 /// <summary>
-/// The effects around the fighting: the bricks a broken body bursts into, and the mark over an enemy who spots the
-/// player.
+/// The effects around the fighting, built of blocks: the chunks a broken body bursts into, and the mark over an enemy
+/// who spots the player.
 /// </summary>
 internal static class Effects
 {
@@ -27,33 +27,43 @@ internal static class Effects
     /// <summary>Pieces in a debris sheet.</summary>
     public const int DebrisFrames = 5;
 
+    // Seeds of the mottled chunks, one for each material.
+    private const int TanSeed = 41;
+    private const int BrownSeed = 42;
+
     public static void AddTo(AssetSet assets)
     {
+        var red = Paints.Solid(Palette.RedRamp);
+        var tan = Paints.Mottled(Palette.TanRamp, TanSeed);
+        var brown = Paints.Mottled(Palette.BrownRamp, BrownSeed);
+        var cream = Paints.Solid(Palette.CreamRamp);
         assets.AddImage(
             RiflemanDebrisPath,
             Debris(
-                piece =>
-                {
-                    piece.Brick(-2, -1, 4, 3, Palette.RedRamp);
-                    piece.Stud(-1, -2, Palette.RedRamp);
-                },
-                piece => piece.Brick(-2, -1, 4, 3, Palette.TanRamp),
-                piece => piece.Slab(-1, -1, 3, 2, Palette.TanRamp),
-                piece => piece.Brick(-1, -1, 3, 3, Palette.SkinRamp),
-                piece => piece.Slab(-2, -1, 4, 2, Palette.GreyRamp)));
+                [Scenery.Block(-2, 0, 4, 1, red, depth: 2), Scenery.Block(-2, -2, 3, 2, red, depth: 2)],
+                [Scenery.Block(-2, -1, 4, 3, tan, depth: 2)],
+                [Scenery.Block(-1, -1, 3, 2, tan, depth: 2)],
+                [Scenery.Block(-1, -1, 3, 3, Goggles, depth: 2)],
+                [
+                    Scenery.Block(-3, 0, 3, 1, Paints.Solid(Palette.SteelRamp), depth: 1),
+                    Scenery.Block(0, 0, 2, 2, brown, depth: 1),
+                ]));
         assets.AddImage(
             DummyDebrisPath,
             Debris(
-                piece => piece.Slab(-2, -1, 4, 2, Palette.BrownRamp),
-                piece => piece.Brick(-1, -1, 3, 3, Palette.BrownRamp),
-                piece => piece.Brick(-2, -1, 4, 3, Palette.CreamRamp),
-                piece => piece.Slab(-1, -1, 3, 2, Palette.RedRamp),
-                piece => piece.Slab(-1, -2, 2, 4, Palette.CreamRamp)));
+                [Scenery.Block(-2, -1, 4, 2, brown, depth: 2)],
+                [Scenery.Block(-1, -1, 3, 3, brown, depth: 2)],
+                [Scenery.Block(-2, -1, 4, 3, Ring, depth: 2)],
+                [Scenery.Block(-1, -1, 3, 2, red, depth: 1)],
+                [Scenery.Block(-1, -2, 2, 4, cream, depth: 2)]));
         assets.AddImage(AlertPath, Alert());
     }
 
-    /// <summary>A sheet of debris, a piece in each cell, centred on its middle.</summary>
-    private static Canvas Debris(params Action<Canvas>[] pieces)
+    /// <summary>
+    /// A sheet of debris: each of the <paramref name="pieces"/>, built of <see cref="Scenery.Block"/>s, outlined and
+    /// centred in its cell.
+    /// </summary>
+    private static Canvas Debris(params Box[][] pieces)
     {
         if (pieces.Length != DebrisFrames)
         {
@@ -63,24 +73,45 @@ internal static class Effects
         var sheet = new Canvas(DebrisCell * DebrisFrames, DebrisCell);
         for (var i = 0; i < pieces.Length; i++)
         {
-            var piece = new Canvas(DebrisCell, DebrisCell, DebrisCell / 2, DebrisCell / 2);
-            pieces[i](piece);
-            piece.Outline(Palette.Ink);
-            sheet.Draw(piece, (i * DebrisCell) + (DebrisCell / 2), DebrisCell / 2);
+            var piece = new Canvas(DebrisCell * 2, DebrisCell * 2, DebrisCell, DebrisCell);
+            Scenery.Draw(piece, new Model().Add(Place.Origin, pieces[i]));
+            piece.Outline(Palette.Ink, corners: true);
+            var cropped = piece.Cropped();
+            if (cropped.Width > DebrisCell || cropped.Height > DebrisCell)
+            {
+                throw new InvalidOperationException($"Debris piece {i} is larger than its cell.");
+            }
+
+            sheet.Draw(
+                cropped,
+                (i * DebrisCell) + ((DebrisCell - cropped.Width) / 2) - cropped.Left,
+                ((DebrisCell - cropped.Height) / 2) - cropped.Top);
         }
 
         return sheet;
     }
 
-    /// <summary>A yellow "!" on a dark plate, 4 pixels wide and 12 high, lit from the left.</summary>
+    /// <summary>A piece of a Rifleman's head: skin, the frame and the glass of his goggles across it.</summary>
+    private static Texel Goggles(Face face, int u, int v, int width, int height) =>
+        face is Face.Top or Face.Bottom || v != 1 ? new Texel(Palette.SkinRamp)
+        : face == Face.Near && u > 0 ? new Texel(Palette.SteelRamp, Ramp.ShineTone)
+        : new Texel(Palette.SteelRamp, Ramp.DeepTone);
+
+    /// <summary>A piece of a dummy's board: cream, a red ring across it.</summary>
+    private static Texel Ring(Face face, int u, int v, int width, int height) =>
+        new(face is Face.Near or Face.Front && v == 1 ? Palette.RedRamp : Palette.CreamRamp);
+
+    /// <summary>A "!" of glowing blocks, outlined, 5 pixels wide and 13 high: a yellow bar and dot, white-hot on top.</summary>
     private static Canvas Alert()
     {
-        var mark = new Canvas(4, 12);
-        mark.Fill(0, 0, 4, 12, Palette.Ink);
-        mark.Fill(1, 1, 2, 6, Palette.Orange);
-        mark.Fill(1, 1, 1, 6, Palette.Yellow);
-        mark.Fill(1, 9, 2, 2, Palette.Orange);
-        mark[1, 9] = Palette.Yellow;
+        var mark = new Canvas(5, 13, 1, 2);
+        var glow = Paints.Solid(Palette.FireRamp, Ramp.LightTone);
+        Scenery.Draw(
+            mark,
+            new Model().Add(
+                Place.Origin, Scenery.Block(0, 0, 2, 6, glow, depth: 1), Scenery.Block(0, 8, 2, 2, glow, depth: 1)),
+            glows: true);
+        mark.Outline(Palette.Ink, corners: true);
         return mark;
     }
 }

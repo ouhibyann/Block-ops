@@ -5,10 +5,10 @@ using BlockOps.AssetGen.Output;
 namespace BlockOps.AssetGen.Art;
 
 /// <summary>
-/// The Rifleman, the basic enemy foot soldier: the trooper's build, in a red helmet, goggles and a tan uniform, with a
-/// rifle. One sprite shows his whole body. On patrol, he walks or stands breathing, his rifle held low; once he spots
-/// the player, he flinches, then raises his rifle to aim, fires it, the rifle kicking back, and lowers it. Killed, he
-/// tips over and drops his rifle.
+/// The Rifleman, the basic enemy foot soldier: built as <see cref="Soldier"/> builds them, in a red helmet, goggles and
+/// a tan uniform, with a rifle. One sprite shows his whole body. On patrol, he walks or stands breathing, his rifle held
+/// low; once he spots the player, he flinches, then raises his rifle to aim, fires it, the rifle kicking back, and
+/// lowers it. Killed, he tips over and drops his rifle.
 /// </summary>
 internal static class Rifleman
 {
@@ -23,102 +23,91 @@ internal static class Rifleman
     private const double FireSpeed = 10;
     private const double DieSpeed = 12;
 
+    private static readonly Kit Kit = Soldier.Rifleman;
+
     /// <summary>Rows the upper body rides up by at each frame of <c>walk</c>: up as a foot passes under it.</summary>
     private static readonly int[] WalkBob = [0, -1, 0, 0, -1, 0];
 
-    private static readonly Uniform Colours = Figure.Rifleman;
+    /// <summary>
+    /// One leg through a step: the foot sets down in front, carries the body back, lifts behind and swings through. The
+    /// far leg walks half a step apart.
+    /// </summary>
+    private static readonly LegPose[] Step = [new(20, 5), new(5, 5), new(-12, 5), new(-20, 30), new(0, 45), new(15, 20)];
+
+    private static readonly (LegPose Near, LegPose Far) Standing = (new(5), new(-5));
 
     /// <summary>The rifle held low across the body, pointing at the ground ahead.</summary>
-    private static readonly Arms Lowered = Holding(-3, -16, 9, -9, 5, -11);
+    private static readonly Hold Lowered = new(40, -35);
 
     /// <summary>The rifle on its way up, or down.</summary>
-    private static readonly Arms HalfRaised = Holding(-3, -16, 10, -12, 5, -14);
+    private static readonly Hold HalfRaised = new(65, -15);
+
+    /// <summary>The rifle raised to the shoulder, level.</summary>
+    private static readonly Hold Raised = new(90, 0);
 
     /// <summary>The rifle snapped up across the chest, as he flinches.</summary>
-    private static readonly Arms Startled = Holding(-3, -13, 8, -21, 3, -16);
+    private static readonly Hold Startled = new(115, 35);
 
     public static void AddTo(AssetSet assets)
     {
-        var lowered = Body(Figure.Standing, Lowered);
-        var halfRaised = Body(Figure.Standing, HalfRaised);
-        var raised = Body(Figure.Standing, Raised(0));
-        var walk = Enumerable.Range(0, Figure.StepFrames)
-            .Select(frame => Body(Figure.Walking(frame), Lowered, WalkBob[frame]));
+        var lowered = Body(Standing, Lowered);
+        var halfRaised = Body(Standing, HalfRaised);
+        var raised = Body(Standing, Raised);
+        var walk = Enumerable.Range(0, Step.Length)
+            .Select(frame => Body((Step[frame], Step[(frame + (Step.Length / 2)) % Step.Length]), Lowered, WalkBob[frame]));
         assets.AddSpriteFrames(
             Path,
             [
-                Animation.Of("idle", IdleSpeed, true, lowered, Body(Figure.Standing, Lowered, 1)),
+                Animation.Of("idle", IdleSpeed, true, lowered, Body(Standing, Lowered, 1)),
                 Animation.Of("walk", WalkSpeed, true, walk),
-                Animation.Of("alert", AlertSpeed, false, Body(Figure.Standing, Startled, -1), lowered),
+                Animation.Of("alert", AlertSpeed, false, Body(Standing, Startled, -1), lowered),
                 Animation.Of("aim", AimSpeed, false, halfRaised, raised),
                 new Animation(
                     "fire",
                     FireSpeed,
                     false,
                     [
-                        new Frame(Body(Figure.Standing, Raised(1))),
+                        new Frame(Body(Standing, Raised, kick: true)),
                         new Frame(raised, 2),
                         new Frame(halfRaised),
                         new Frame(lowered),
                     ]),
-                Animation.Of("die", DieSpeed, false, Figure.Fall(Figure.Jolted(Colours), DropRifle)),
+                Animation.Of("die", DieSpeed, false, Soldier.Fall(Soldier.Jolted(Kit), DroppedRifle)),
             ]);
     }
 
     /// <summary>
-    /// The whole body: the legs, then the upper body <paramref name="bob"/> rows down, outlined at once, then the near
-    /// arm holding the rifle over them.
+    /// The whole body, outlined at once: the far arm, the chest under the head <paramref name="bob"/> rows down with the
+    /// arms, the legs, the near arm holding the rifle as <paramref name="hold"/> holds it, kicked a pixel back as it
+    /// fires. Shot from the shoulder, the rifle's muzzle is where the scene's marker fires the shots from.
     /// </summary>
-    private static Canvas Body((Leg Near, Leg Far) legs, Arms arms, int bob = 0)
+    private static Canvas Body((LegPose Near, LegPose Far) legs, Hold hold, int bob = 0, bool kick = false)
     {
-        var frame = Figure.Frame();
-        Figure.Legs(frame, Colours, legs);
-        var upper = Figure.Frame();
-        arms.Far(upper);
-        Figure.Chest(upper, Colours, 0, Figure.ChestTop, Figure.Belt);
-        Figure.Head(upper, Colours, 0, Figure.Chin);
-        frame.Draw(upper, 0, bob);
+        var chest = Soldier.Chest(hipY: Soldier.HipHeight - bob);
+        var back = kick ? new Vector(-1, 0, 0) : default;
+        var near = Soldier.Shoulder(chest, true) + back;
+        var grip = Soldier.Hand(near, hold.Arm);
+        var model = new Model()
+            .Add(Place.Origin, Soldier.Arm(Kit, Soldier.Shoulder(chest, false) + back, 20, -1))
+            .Add(Place.Origin, Soldier.Body(Kit, chest))
+            .Add(Place.Origin, Soldier.Legs(Kit, legs.Near, legs.Far))
+            .Add(Place.Origin, Soldier.Arm(Kit, near, hold.Arm))
+            .Add(Place.Origin, Soldier.Rifle(grip, hold.Aim));
+        var frame = Soldier.Frame(model);
         frame.Outline(Palette.Ink);
-        Figure.Layer(frame, arms.Near, bob);
         return frame;
     }
 
-    /// <summary>
-    /// The rifle raised to the shoulder, level, its muzzle where the scene's marker fires the shots from: at
-    /// (12, -16), past its end. It kicks <paramref name="recoil"/> pixels back as it fires.
-    /// </summary>
-    private static Arms Raised(int recoil) => Holding(-3 - recoil, -16, 11 - recoil, -16, 6 - recoil, -16);
-
-    /// <summary>
-    /// The arms holding the rifle from its butt to its muzzle: the near hand on the stock's fore-end, centred on
-    /// (<paramref name="fistX"/>, <paramref name="fistY"/>), the far one on the grip, behind the body.
-    /// </summary>
-    private static Arms Holding(int buttX, int buttY, int muzzleX, int muzzleY, int fistX, int fistY) =>
-        new(
-            frame => Figure.Arm(frame, Colours.Shirt, true, -3, -18, buttX + 3, buttY + 2),
-            frame =>
-            {
-                Figure.Rifle(frame, buttX, buttY, muzzleX, muzzleY);
-                Figure.Arm(frame, Colours.Shirt, false, 1, -18, fistX, fistY);
-            });
-
     /// <summary>The rifle falling from his hands as he falls, to lie at his feet, bouncing with him.</summary>
-    private static void DropRifle(Canvas frame, int index)
+    private static Model DroppedRifle(int index) => index switch
     {
-        switch (index)
-        {
-            case 0:
-                Figure.Rifle(frame, 6, -13, 17, -10);
-                break;
-            case 1:
-                Figure.Rifle(frame, 5, -7, 17, -4);
-                break;
-            case 4:
-                Figure.Rifle(frame, 4, -3, 17, -3);
-                break;
-            default:
-                Figure.Rifle(frame, 4, -2, 17, -2);
-                break;
-        }
-    }
+        0 => Soldier.Rifle(new Vector(7, 13, 2.5), -15),
+        1 => Soldier.Rifle(new Vector(8, 7, 2.5), -35),
+        2 => Soldier.Rifle(new Vector(8, 2.5, 2.5), -10),
+        4 => Soldier.Rifle(new Vector(8, 2.5, 2.5), 0),
+        _ => Soldier.Rifle(new Vector(8, 1.5, 2.5), 0),
+    };
+
+    /// <summary>How the near arm holds the rifle: swung so many degrees forward, the rifle pointing so many up.</summary>
+    private readonly record struct Hold(double Arm, double Aim);
 }

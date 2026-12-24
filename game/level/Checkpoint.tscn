@@ -19,7 +19,7 @@ sprite_frames = ExtResource("2_flag")
 animation = &"wave"
 autoplay = "wave"
 centered = false
-offset = Vector2(-3, -44)
+offset = Vector2(-4, -46)
 
 [node name="ChimeSound" type="AudioStreamPlayer2D" parent="."]
 unique_name_in_owner = true
