@@ -102,6 +102,27 @@ public partial class TestArena : Level
         return hud;
     }
 
+    /// <summary>Adds the pause menu.</summary>
+    public PauseMenu AddPauseMenu()
+    {
+        var menu = GD.Load<PackedScene>(PauseMenu.ScenePath).Instantiate<PauseMenu>();
+        AddChild(menu);
+        return menu;
+    }
+
+    /// <summary>
+    /// Adds the game over screen of <paramref name="player"/>, added before it, who can go on
+    /// <paramref name="continues"/> times.
+    /// </summary>
+    public GameOverScreen AddGameOverScreen(Player player, int continues)
+    {
+        var screen = GD.Load<PackedScene>(GameOverScreen.ScenePath).Instantiate<GameOverScreen>();
+        screen.Player = player;
+        screen.Continues = continues;
+        AddChild(screen);
+        return screen;
+    }
+
     /// <summary>
     /// Adds a lock zone, which stops the left edge of the screen at <paramref name="stop"/> until every one of the
     /// <paramref name="enemies"/> is defeated.

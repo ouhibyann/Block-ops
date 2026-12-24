@@ -14,4 +14,15 @@ public static class LifeTuning
 
     /// <summary>How long the blinking body shows, then hides, in turn.</summary>
     public const float BlinkInterval = 0.1f;
+
+    /// <summary>Continues at the start: how many times the player can go on once the game is over.</summary>
+    public const int ContinuesAtStart = 3;
+
+    /// <summary>How long the player has to take a continue, counted down in whole seconds.</summary>
+    public const float ContinueTime = 10f;
+
+    /// <summary>
+    /// How long after the game is over the player's answer starts to count: he may still be mashing the buttons.
+    /// </summary>
+    public const float AnswerDelay = 0.5f;
 }

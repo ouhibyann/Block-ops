@@ -285,6 +285,37 @@ public class PlayerLifeTests
         Assert.That(() => _life.SetLives(3), Throws.InvalidOperationException);
     }
 
+    [Test]
+    public void Continue_OnceTheGameIsOver_RespawnsThePlayerWithTheLivesOfTheStart()
+    {
+        _life.SetLives(1);
+        _life.Fall();
+        StepFrames(2 * DeathFrames);
+        _raised.Clear();
+
+        _life.Continue();
+        var (frames, respawn) = StepUntilRespawn();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(frames, Is.EqualTo(1));
+            Assert.That(respawn, Is.EqualTo(Respawn.AtCheckpoint));
+            Assert.That(_life.IsGameOver, Is.False);
+            Assert.That(_life.IsInvulnerable, Is.True);
+            Assert.That(_life.Lives, Is.EqualTo(LifeTuning.LivesAtStart));
+            Assert.That(_raised, Is.EqualTo(new[] { $"lives {LifeTuning.LivesAtStart}" }));
+        }
+    }
+
+    [Test]
+    public void Continue_BeforeTheGameIsOver_ThrowsInvalidOperation()
+    {
+        _life.SetLives(1);
+        _life.TakeHit();
+
+        Assert.That(_life.Continue, Throws.InvalidOperationException);
+    }
+
     private static int Frames(float seconds) => (int)MathF.Round(seconds / Frame);
 
     /// <summary>

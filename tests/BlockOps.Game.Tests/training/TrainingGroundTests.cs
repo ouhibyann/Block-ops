@@ -50,6 +50,16 @@ public class TrainingGroundTests
     }
 
     [TestCase]
+    public void Load_StartScene_ThePlayerCanPauseAndContinue()
+    {
+        using var runner = ISceneRunner.Load(Boot.StartScenePath, autoFree: true);
+        var scene = runner.Scene();
+
+        AssertObject(scene.GetNodeOrNull<PauseMenu>("%PauseMenu")).IsNotNull();
+        AssertObject(scene.GetNode<GameOverScreen>("%GameOverScreen").Player).IsSame(scene.GetNode<Player>("%Player"));
+    }
+
+    [TestCase]
     public void Load_StartScene_TheBackdropCoversTheScreenAndScrollsSlowerTheFartherBack()
     {
         using var runner = ISceneRunner.Load(Boot.StartScenePath, autoFree: true);

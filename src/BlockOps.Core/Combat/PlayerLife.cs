@@ -6,7 +6,7 @@ namespace BlockOps.Core.Combat;
 /// <summary>
 /// The player's lives. One hit kills: the player loses a life and lies dead for <see cref="LifeTuning.DeathTime"/>,
 /// then respawns with his grenades topped up, invulnerable for <see cref="LifeTuning.InvulnerableTime"/>. Once the
-/// last life is lost, the game is over instead, at the end of the death time.
+/// last life is lost, the game is over instead, at the end of the death time, unless the player takes a continue.
 /// </summary>
 public sealed class PlayerLife
 {
@@ -26,7 +26,7 @@ public sealed class PlayerLife
     /// <summary>Lives left, counting the one being played.</summary>
     public int Lives { get; private set; }
 
-    /// <summary>Whether the player is dead: lying dead before a respawn, or for good once the game is over.</summary>
+    /// <summary>Whether the player is dead: lying dead before a respawn, or until he continues once the game is over.</summary>
     public bool IsDead { get; private set; }
 
     /// <summary>Whether the last life is lost and its death time over.</summary>
@@ -81,6 +81,23 @@ public sealed class PlayerLife
 
         Lives = lives;
         _events.RaiseLivesChanged(lives);
+    }
+
+    /// <summary>
+    /// The player takes a continue: he gets <see cref="LifeTuning.LivesAtStart"/> lives again, which raises
+    /// <see cref="GameEvents.LivesChanged"/>, and the next <see cref="Step"/> respawns him, as after any death.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The game isn't over.</exception>
+    public void Continue()
+    {
+        if (!IsGameOver)
+        {
+            throw new InvalidOperationException("The game isn't over.");
+        }
+
+        IsGameOver = false;
+        Lives = LifeTuning.LivesAtStart;
+        _events.RaiseLivesChanged(Lives);
     }
 
     /// <summary>

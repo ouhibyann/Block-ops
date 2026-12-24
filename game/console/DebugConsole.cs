@@ -61,6 +61,7 @@ public partial class DebugConsole : CanvasLayer
     private readonly Queue<string> _log = new();
     private bool _available = OS.IsDebugBuild();
     private bool _pausedTheGame;
+    private Control? _focusedBefore;
     private Label _logLabel = null!;
     private LineEdit _line = null!;
 
@@ -140,11 +141,15 @@ public partial class DebugConsole : CanvasLayer
         Visible = true;
         _pausedTheGame = !GetTree().Paused;
         GetTree().Paused = true;
+        _focusedBefore = GetViewport().GuiGetFocusOwner();
         _line.GrabFocus();
         _line.Edit();
     }
 
-    /// <summary>Closes the console, and lets the game go on, unless it was paused before the console opened.</summary>
+    /// <summary>
+    /// Closes the console, and lets the game go on, unless it was paused before the console opened. A menu that it
+    /// opened over gets its focus back.
+    /// </summary>
     public void Close()
     {
         if (!IsOpen)
@@ -155,6 +160,12 @@ public partial class DebugConsole : CanvasLayer
         Visible = false;
         _line.Unedit();
         _line.ReleaseFocus();
+        if (IsInstanceValid(_focusedBefore) && _focusedBefore!.IsVisibleInTree())
+        {
+            _focusedBefore.GrabFocus();
+        }
+
+        _focusedBefore = null;
         if (_pausedTheGame)
         {
             GetTree().Paused = false;

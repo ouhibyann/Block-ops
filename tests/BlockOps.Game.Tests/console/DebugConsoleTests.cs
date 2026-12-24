@@ -86,6 +86,20 @@ public class DebugConsoleTests
     }
 
     [TestCase]
+    public void Close_OpenedOverAMenu_GivesTheFocusBackToIt()
+    {
+        var console = Autoload();
+        var button = AutoFree(new Button())!;
+        console.GetTree().Root.AddChild(button);
+        button.GrabFocus();
+        Press(console, Key.F1);
+
+        Press(console, Key.F1);
+
+        AssertBool(button.HasFocus()).IsTrue();
+    }
+
+    [TestCase]
     public void PressToggleConsole_InAReleaseBuild_DoesNothing()
     {
         var console = Autoload();

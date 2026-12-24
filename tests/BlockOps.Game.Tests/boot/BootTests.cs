@@ -35,21 +35,9 @@ public class BootTests
     private static async Task AssertPressOpensTheStartScene(Action<ISceneRunner> press)
     {
         using var runner = ISceneRunner.Load<Boot>(Boot.ScenePath, autoFree: true);
-        var tree = runner.Scene().GetTree();
-        // The runner shows the scene in its own viewport, so the change has no current scene to replace.
-        AssertObject(tree.CurrentScene).IsNull();
-        var sceneChanged = tree.ToSignal(tree, SceneTree.SignalName.SceneChanged);
 
-        press(runner);
-        await sceneChanged;
+        var opened = await SceneChange.PathAfter(() => press(runner));
 
-        try
-        {
-            AssertString(tree.CurrentScene.SceneFilePath).IsEqual(Boot.StartScenePath);
-        }
-        finally
-        {
-            tree.UnloadCurrentScene();
-        }
+        AssertString(opened).IsEqual(Boot.StartScenePath);
     }
 }

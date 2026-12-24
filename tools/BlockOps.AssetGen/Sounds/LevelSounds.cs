@@ -3,7 +3,10 @@ using BlockOps.AssetGen.Output;
 
 namespace BlockOps.AssetGen.Sounds;
 
-/// <summary>The sounds of the levels: bricks scattering, the target dummies, the checkpoints and the GO prompt.</summary>
+/// <summary>
+/// The sounds of the levels: bricks scattering, the target dummies, the checkpoints, the GO prompt and the countdown to
+/// continue.
+/// </summary>
 internal static class LevelSounds
 {
     private const string Folder = AssetFolders.Sounds + "/level";
@@ -25,6 +28,7 @@ internal static class LevelSounds
         assets.AddSound($"{Folder}/dummy_hit.wav", DummyHit());
         assets.AddSound($"{Folder}/checkpoint.wav", Checkpoint());
         assets.AddSound($"{Folder}/go.wav", Go());
+        assets.AddSound($"{Folder}/countdown.wav", Countdown());
     }
 
     /// <summary>
@@ -74,6 +78,11 @@ internal static class LevelSounds
         0.22,
         new Voice(Wave.Square, Notes.C6) { Hold = 0.08, Release = 0.02 },
         new Voice(Wave.Square, Notes.C6) { Delay = 0.15, Hold = 0.15, Release = 0.08, ReleaseCurve = 2 });
+
+    /// <summary>A beep, lower than those of the GO prompt, for each second left to continue.</summary>
+    private static Sound Countdown() => new(
+        0.22,
+        new Voice(Wave.Square, Notes.G5) { Hold = 0.06, Release = 0.06, ReleaseCurve = 2 });
 
     private static Voice Chime(double pitch, double delay, double release, double volume) => new(Wave.Sine, pitch)
     {

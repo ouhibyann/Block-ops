@@ -177,6 +177,7 @@ git tag -a v0.1.0 -m "Block Ops 0.1.0"
 git push origin v0.1.0
 ```
 
+- Each finished milestone is the next minor version, from `v0.1.0` for M1. A release between two milestones is the next patch.
 - With a suffix, such as `v0.2.0-alpha` or `v1.0.0-rc.1`, the release is a pre-release.
 - Only commits of main are released: the Publish job fails when the tag points elsewhere.
 - The notes start with download instructions, then list the pull requests merged since the previous release, grouped by their `type:` label (`.github/release.yml`). Pull requests without one go under Other changes. Edit the notes on GitHub if needed.
