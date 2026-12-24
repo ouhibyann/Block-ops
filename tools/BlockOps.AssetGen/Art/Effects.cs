@@ -28,8 +28,14 @@ internal static class Effects
     /// <summary>Pieces of a target dummy: its wooden post, its board and the rings on it.</summary>
     public const string DummyDebrisPath = "art/effects/debris_dummy.png";
 
-    /// <summary>Pieces of a weapon crate: its red sides and its steel frame.</summary>
-    public const string CrateDebrisPath = "art/effects/debris_crate.png";
+    /// <summary>Pieces of the heavy machine gun's crate: its red sides and its steel frame.</summary>
+    public const string HeavyCrateDebrisPath = "art/effects/debris_crate_h.png";
+
+    /// <summary>Pieces of the shotgun's crate: its green sides and its steel frame.</summary>
+    public const string ShotgunCrateDebrisPath = "art/effects/debris_crate_s.png";
+
+    /// <summary>The glitter off what the player picks up, laid out as a debris sheet.</summary>
+    public const string GlitterPath = "art/effects/glitter.png";
 
     /// <summary>The "!" over an enemy who spots the player.</summary>
     public const string AlertPath = "art/effects/alert.png";
@@ -137,20 +143,35 @@ internal static class Effects
                 [Scenery.Block(-2, -1, 4, 3, Ring, depth: 2)],
                 [Scenery.Block(-1, -1, 3, 2, red, depth: 1)],
                 [Scenery.Block(-1, -2, 2, 4, cream, depth: 2)]));
-        var steel = Paints.Solid(Palette.SteelRamp);
+        assets.AddImage(HeavyCrateDebrisPath, CrateDebris(red));
+        assets.AddImage(ShotgunCrateDebrisPath, CrateDebris(Paints.Solid(Palette.TurfRamp)));
+        var gold = Paints.Solid(Palette.FireRamp, Ramp.LightTone);
+        var white = Paints.Solid(Palette.FireRamp, Ramp.ShineTone);
         assets.AddImage(
-            CrateDebrisPath,
+            GlitterPath,
             Debris(
-                [Scenery.Block(-2, -2, 4, 4, red, depth: 1)],
-                [Scenery.Block(-2, -1, 5, 2, red, depth: 1)],
-                [Scenery.Block(-2, -1, 3, 3, red, depth: 1), Scenery.Block(1, -1, 1, 3, steel, depth: 1)],
-                [Scenery.Block(-2, 0, 5, 1, steel, depth: 1)],
-                [Scenery.Block(-1, -2, 2, 4, cream, depth: 1)]));
+                [Scenery.Block(-1, -1, 3, 3, gold, depth: 1)],
+                [Scenery.Block(-1, -1, 2, 2, white, depth: 1)],
+                [Scenery.Block(-1, -1, 2, 2, gold, depth: 1)],
+                [Scenery.Block(-1, -1, 3, 3, white, depth: 1)],
+                [Scenery.Block(-1, -1, 2, 2, white, depth: 1)]));
         assets.AddImage(AlertPath, Alert());
         assets.AddSpriteFrames(
             DustPath, [Animation.Of("jump", DustSpeed, false, JumpDust()), Animation.Of("land", DustSpeed, false, LandDust())]);
         assets.AddSpriteFrames(SparksPath, [Animation.Of("hit", SparksSpeed, false, Sparks())]);
         assets.AddImage(ShadowPath, Shadow());
+    }
+
+    /// <summary>The pieces of a weapon crate, its sides in <paramref name="side"/>.</summary>
+    private static Canvas CrateDebris(Paint side)
+    {
+        var steel = Paints.Solid(Palette.SteelRamp);
+        return Debris(
+            [Scenery.Block(-2, -2, 4, 4, side, depth: 1)],
+            [Scenery.Block(-2, -1, 5, 2, side, depth: 1)],
+            [Scenery.Block(-2, -1, 3, 3, side, depth: 1), Scenery.Block(1, -1, 1, 3, steel, depth: 1)],
+            [Scenery.Block(-2, 0, 5, 1, steel, depth: 1)],
+            [Scenery.Block(-1, -2, 2, 4, Paints.Solid(Palette.CreamRamp), depth: 1)]);
     }
 
     /// <summary>A puff of smoke: a pale block, not outlined, which the game scatters and fades.</summary>

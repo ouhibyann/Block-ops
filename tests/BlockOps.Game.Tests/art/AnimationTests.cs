@@ -29,7 +29,11 @@ public class AnimationTests
             from action in Enum.GetValues<ArmsAction>()
             from aim in Enum.GetValues<Aim>()
             from crouching in Both
-            select TrooperAnimations.Torso(action, aim, crouching);
+            from torso in new[]
+            {
+                TrooperAnimations.Torso(action, aim, crouching), TrooperAnimations.ShotgunTorso(action, aim, crouching),
+            }
+            select torso;
         var heavyTorsoAnimations =
             from action in Enum.GetValues<ArmsAction>()
             from angle in Enumerable.Range(-90, 181)

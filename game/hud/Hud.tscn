@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://hud/Hud.cs" id="1_hud"]
 [ext_resource type="Theme" path="res://ui/Theme.tres" id="2_theme"]
@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://art/hud/pistol.png" id="4_pistol"]
 [ext_resource type="Texture2D" path="res://art/hud/grenade.png" id="5_grenade"]
 [ext_resource type="Texture2D" path="res://art/hud/heavy_machine_gun.png" id="6_heavy_machine_gun"]
+[ext_resource type="Texture2D" path="res://art/hud/shotgun.png" id="7_shotgun"]
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -58,6 +59,17 @@ offset_right = 48.0
 offset_bottom = 14.0
 mouse_filter = 2
 texture = ExtResource("6_heavy_machine_gun")
+
+[node name="Shotgun" type="TextureRect" parent="Frame"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 31.0
+offset_top = 5.0
+offset_right = 48.0
+offset_bottom = 13.0
+mouse_filter = 2
+texture = ExtResource("7_shotgun")
 
 [node name="Ammo" type="Label" parent="Frame"]
 unique_name_in_owner = true

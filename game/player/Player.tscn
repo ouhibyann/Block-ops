@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://player/Player.cs" id="1_player"]
 [ext_resource type="Script" path="res://weapons/BulletPool.cs" id="2_bullet_pool"]
@@ -16,6 +16,8 @@
 [ext_resource type="Script" path="res://shared/OneShotEffect.cs" id="14_one_shot_effect"]
 [ext_resource type="SpriteFrames" path="res://art/effects/dust.tres" id="15_dust"]
 [ext_resource type="AudioStream" path="res://sounds/weapons/heavy_shot.wav" id="16_heavy_shot"]
+[ext_resource type="SpriteFrames" path="res://art/weapons/buckshot.tres" id="17_buckshot"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/shotgun_blast.wav" id="18_shotgun_blast"]
 
 [sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_heavy_shot"]
 random_pitch = 1.06
@@ -130,6 +132,23 @@ scale_amount_min = 2.0
 scale_amount_max = 2.0
 color = Color(1, 0.8, 0.32, 1)
 
+[node name="Shells" type="CPUParticles2D" parent="Look/Torso"]
+unique_name_in_owner = true
+position = Vector2(2, -16)
+emitting = false
+amount = 1
+lifetime = 0.48
+one_shot = true
+local_coords = false
+direction = Vector2(-0.7, -1)
+spread = 6.0
+gravity = Vector2(0, 520)
+initial_velocity_min = 130.0
+initial_velocity_max = 140.0
+scale_amount_min = 3.0
+scale_amount_max = 3.0
+color = Color(0.85, 0.2, 0.16, 1)
+
 [node name="Hand" type="Marker2D" parent="Look/Torso"]
 unique_name_in_owner = true
 position = Vector2(-4, -21)
@@ -169,6 +188,17 @@ centered = false
 offset = Vector2(-24, -14)
 script = ExtResource("14_one_shot_effect")
 
+[node name="Buckshot" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+visible = false
+top_level = true
+z_index = 1
+sprite_frames = ExtResource("17_buckshot")
+animation = &"blast"
+centered = false
+offset = Vector2(0, -36)
+script = ExtResource("14_one_shot_effect")
+
 [node name="Bullets" type="Node2D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("2_bullet_pool")
@@ -193,6 +223,12 @@ bus = &"SFX"
 unique_name_in_owner = true
 stream = SubResource("AudioStreamRandomizer_heavy_shot")
 max_polyphony = 3
+bus = &"SFX"
+
+[node name="ShotgunSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("18_shotgun_blast")
+max_polyphony = 2
 bus = &"SFX"
 
 [node name="SlashSound" type="AudioStreamPlayer2D" parent="Sounds"]

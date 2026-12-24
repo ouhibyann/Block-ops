@@ -9,6 +9,12 @@ public static class FeelTuning
     /// <summary>How long an explosion shakes the view, in seconds.</summary>
     public const float ShakeTime = 0.3f;
 
+    /// <summary>How far a blast of the shotgun shakes the view up and down at first, in whole pixels.</summary>
+    public const int JoltPixels = 2;
+
+    /// <summary>How long a blast of the shotgun shakes the view, in seconds.</summary>
+    public const float JoltTime = 0.12f;
+
     /// <summary>How long the shaken view stays up, then down, in turn, in seconds: two frames.</summary>
     public const float ShakeSwing = 2f / 60;
 

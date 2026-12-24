@@ -4,8 +4,8 @@ using BlockOps.AssetGen.Output;
 namespace BlockOps.AssetGen.Sounds;
 
 /// <summary>
-/// The weapons: the pistol, the heavy machine gun and the clatter of picking one up, the Rifleman's rifle, the rocket,
-/// the knife and the grenade.
+/// The weapons: the pistol, the heavy machine gun, the shotgun and the clatter of picking one up, the Rifleman's rifle,
+/// the rocket, the knife and the grenade.
 /// </summary>
 internal static class WeaponSounds
 {
@@ -15,6 +15,7 @@ internal static class WeaponSounds
     {
         assets.AddSound($"{Folder}/pistol_shot.wav", PistolShot());
         assets.AddSound($"{Folder}/heavy_shot.wav", HeavyShot());
+        assets.AddSound($"{Folder}/shotgun_blast.wav", ShotgunBlast());
         assets.AddSound($"{Folder}/pick_up.wav", PickUp());
         assets.AddSound($"{Folder}/rifle_shot.wav", RifleShot());
         assets.AddSound($"{Folder}/rocket_launch.wav", RocketLaunch());
@@ -69,6 +70,36 @@ internal static class WeaponSounds
             ReleaseCurve = 2,
             Volume = 0.8,
         });
+
+    /// <summary>A boom, all crack at first, over a deep thump, then the pump: back, and forward.</summary>
+    private static Sound ShotgunBlast() => new(
+        0.7,
+        new Voice(Wave.Noise, 700)
+        {
+            Hold = 0.03,
+            Punch = 1,
+            Release = 0.32,
+            ReleaseCurve = 3,
+            LowPass = 7000,
+            LowPassSlide = -9,
+        },
+        new Voice(Wave.Sine, 150)
+        {
+            Slide = -6,
+            MinPitch = 40,
+            Hold = 0.02,
+            Punch = 0.6,
+            Release = 0.22,
+            ReleaseCurve = 2,
+            Volume = 0.9,
+        },
+        new Voice(Wave.Noise, 2600) { Hold = 0.01, Release = 0.07, ReleaseCurve = 3, Volume = 0.6 },
+        Rack(0.21, 2300),
+        Rack(0.31, 3000));
+
+    /// <summary>The pump of the shotgun knocking against its stop, at <paramref name="delay"/>.</summary>
+    private static Voice Rack(double delay, double pitch) =>
+        new(Wave.Noise, pitch) { Delay = delay, Hold = 0.008, Punch = 1, Release = 0.045, ReleaseCurve = 2, HighPass = 900, Volume = 0.4 };
 
     /// <summary>The bolt pulled back and let go, then a call to arms: three notes up, the last one held.</summary>
     private static Sound PickUp() => new(

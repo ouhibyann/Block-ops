@@ -12,12 +12,15 @@ public static class TrooperPose
     /// <summary>How long a shot shows, in seconds: the gun recoils.</summary>
     public const float ShootShowTime = 0.1f;
 
+    /// <summary>How long a blast of the shotgun shows, in seconds: it recoils, then he pumps it.</summary>
+    public const float PumpShowTime = 0.4f;
+
     /// <summary>
     /// Degrees between two of the angles that the heavy gun is drawn at, from straight down to straight up, as it sweeps.
     /// </summary>
     public const int GunAngleStep = 30;
 
-    /// <summary>From where the heavy gun turns to its muzzle, in pixels.</summary>
+    /// <summary>From where the heavy gun, or the shotgun, turns to its muzzle, in pixels.</summary>
     public const float HeavyGunReach = 15;
 
     /// <summary>How long a slash shows, in seconds.</summary>
@@ -50,14 +53,15 @@ public static class TrooperPose
 
     /// <summary>
     /// What the arms show after a physics frame of <paramref name="delta"/> seconds, with the
-    /// <paramref name="attack"/> of the trigger and the grenade the player <paramref name="throws"/> during it, if any.
-    /// An action shows for its time, unless another starts: a throw first, then a slash, then a shot.
+    /// <paramref name="attack"/> of the trigger and the grenade the player <paramref name="throws"/> during it, if any,
+    /// the <paramref name="weapon"/> in hand. An action shows for its time, unless another starts: a throw first, then a
+    /// slash, then a shot.
     /// </summary>
-    public static ArmsStep Arms(ArmsState state, Attack? attack, bool throws, float delta)
+    public static ArmsStep Arms(ArmsState state, WeaponKind weapon, Attack? attack, bool throws, float delta)
     {
         var (action, showTime) = throws ? (ArmsAction.Throw, ThrowShowTime)
             : attack == Attack.Knife ? (ArmsAction.Slash, SlashShowTime)
-            : attack == Attack.Shot ? (ArmsAction.Shoot, ShootShowTime)
+            : attack == Attack.Shot ? (ArmsAction.Shoot, weapon == WeaponKind.Shotgun ? PumpShowTime : ShootShowTime)
             : (ArmsAction.None, 0f);
         if (action != ArmsAction.None)
         {

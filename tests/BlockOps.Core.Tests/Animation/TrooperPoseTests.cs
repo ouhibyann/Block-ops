@@ -79,6 +79,18 @@ public class TrooperPoseTests
         Assert.That(starts, Is.EqualTo(new[] { 0 }));
     }
 
+    [Test]
+    public void Arms_BlastOfTheShotgun_ShowsUntilItIsPumped()
+    {
+        var showFrames = Frames(TrooperPose.PumpShowTime);
+
+        var (shown, _) = Show(
+            frames: 30, frame => frame == 0 ? Attack.Shot : null, weapon: WeaponKind.Shotgun);
+
+        Assert.That(shown, Is.EqualTo(Enumerable.Repeat(ArmsAction.Shoot, showFrames)
+            .Concat(Enumerable.Repeat(ArmsAction.None, 30 - showFrames))));
+    }
+
     [TestCase(Attack.Shot)]
     [TestCase(Attack.Knife)]
     public void Arms_AttackAndThrowOnTheSameFrame_ShowTheThrow(Attack attack)
@@ -121,18 +133,18 @@ public class TrooperPoseTests
     private static int Frames(float time) => (int)MathF.Round(time / Frame);
 
     /// <summary>
-    /// Steps the arms frame by frame, with the attack and the throw of each frame, and returns what they show at each
-    /// frame and the frames where an action starts.
+    /// Steps the arms frame by frame, with the attack and the throw of each frame and the weapon in hand, and returns
+    /// what they show at each frame and the frames where an action starts.
     /// </summary>
     private static (List<ArmsAction> Shown, List<int> Starts) Show(
-        int frames, Func<int, Attack?> attack, Func<int, bool>? throws = null)
+        int frames, Func<int, Attack?> attack, Func<int, bool>? throws = null, WeaponKind weapon = WeaponKind.Pistol)
     {
         var state = default(ArmsState);
         var shown = new List<ArmsAction>();
         var starts = new List<int>();
         for (var frame = 0; frame < frames; frame++)
         {
-            var step = TrooperPose.Arms(state, attack(frame), throws?.Invoke(frame) ?? false, Frame);
+            var step = TrooperPose.Arms(state, weapon, attack(frame), throws?.Invoke(frame) ?? false, Frame);
             state = step.State;
             shown.Add(state.Action);
             if (step.Starts)

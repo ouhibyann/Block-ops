@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using BlockOps.Core.Events;
+using BlockOps.Core.Pickups;
 using BlockOps.Core.Ports;
 using BlockOps.Core.Randomness;
 using BlockOps.Core.Scoring;
@@ -43,14 +44,20 @@ public partial class Level : Node2D
     /// </summary>
     public IRandom Random { get; private set; }
 
+    /// <summary>Deals what the enemies of the level leave behind.</summary>
+    public DropDealer Drops { get; private set; }
+
     public override void _PhysicsProcess(double delta) => RunTimer.Step(delta);
 
-    /// <summary>Starts <see cref="Random"/> over from <paramref name="seed"/>, as the debug console does.</summary>
-    [MemberNotNull(nameof(Random))]
+    /// <summary>
+    /// Starts <see cref="Random"/> and <see cref="Drops"/> over from <paramref name="seed"/>, as the debug console does.
+    /// </summary>
+    [MemberNotNull(nameof(Random), nameof(Drops))]
     public void Reseed(ulong seed)
     {
         Seed = seed;
         Random = new SeededRandom(seed);
+        Drops = new DropDealer();
     }
 
     /// <summary>

@@ -189,6 +189,11 @@ internal static class Soldier
 
     private static readonly Paint Muzzle = Toned(Palette.GreyRamp, Ramp.DarkTone, (Face.Near, ["222", "111", "111", "000"]));
 
+    private static readonly Paint Barrel =
+        Toned(Palette.GreyRamp, Ramp.DarkTone, (Face.Near, ["2222222222222", "0000000000000"]));
+
+    private static readonly Paint Pump = Toned(Palette.BrownRamp, Ramp.LightTone, (Face.Near, ["43434", "32323", "21212"]));
+
     // The rounds: a band of brass going up into the gun, over the box that it comes from.
     private static readonly Paint RoundsBox = Toned(Palette.OliveRamp, Ramp.MidTone, (Face.Near, ["33333", "22222", "22222", "11111"]))
         .With(
@@ -307,6 +312,22 @@ internal static class Soldier
             .Add(place, Box.Of(-5, -5, 0, 2, 3, 1, Wood))
             .Add(place, Box.Of(3, -1.5, 0, 9, 3, 2, Jacket), Box.Of(12, -2, 0, 3, 4, 2, Muzzle))
             .Add(place, Box.Of(-7, -2, 0, 10, 4, 2, Receiver), Box.Of(-3, 2, 0, 4, 1, 1, Metal));
+    }
+
+    /// <summary>
+    /// A shotgun turning about <paramref name="pivot"/>, on its bore, and pointing <paramref name="aim"/> degrees up from
+    /// forward: a wooden stock, a dark receiver, a long barrel over its tube of shells, and a fat wooden pump on them,
+    /// slid <paramref name="pump"/> blocks back. Its muzzle is <see cref="TrooperPose.HeavyGunReach"/> blocks from the
+    /// pivot.
+    /// </summary>
+    public static Model Shotgun(Vector pivot, double aim, double pump = 0)
+    {
+        var place = new Place(Turn.Swing(aim), pivot);
+        return new Model()
+            .Add(place, Box.Of(-10, -3.5, 0, 6, 3, 1, Wood))
+            .Add(place, Box.Of(-5, -2, 0, 7, 4, 2, Receiver))
+            .Add(place, Box.Of(2, -1.5, 0, 9, 1.5, 2, Metal), Box.Of(2, 0, 0, 13, 2, 2, Barrel))
+            .Add(place, Box.Of(6 - pump, -3, 0, 5, 3, 3, Pump));
     }
 
     /// <summary>A knife in the fist at <paramref name="grip"/>, its blade pointing <paramref name="aim"/> degrees up from forward.</summary>
