@@ -3,11 +3,11 @@
 [![CI](https://github.com/ouhibyann/Block-ops/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ouhibyann/Block-ops/actions/workflows/ci.yml?query=branch%3Amain)
 [![Release](https://github.com/ouhibyann/Block-ops/actions/workflows/release.yml/badge.svg)](https://github.com/ouhibyann/Block-ops/actions/workflows/release.yml)
 
-A brick-built 2D run-and-gun. Fight through a harbor held by brick troopers, run them over in a mini-tank, free the caged animals and bring down a giant crane-mech. Then chase medals and career points to unlock outfits and a bonus level.
+A 2D run-and-gun built from blocks. Fight through a harbor held by blocky troopers, run them over in a mini-tank, free the caged animals and bring down a giant crane-mech. Then chase medals and career points to unlock outfits and a bonus level.
 
 Single player, for Windows and Linux. Made with Godot 4.7 and C#.
 
-**Status:** early development. The current build opens a start screen: press Space, then run, jump, crouch, and shoot, knife or throw grenades along a short scrolling training course, at targets, then at Riflemen who shoot back. A HUD shows your lives, ammo, grenades, time and score. It has sound effects, but no music yet. The game grows milestone by milestone: see the [milestones](https://github.com/ouhibyann/Block-ops/milestones).
+**Status:** early development. The current build opens a start screen: press Space, then run, jump, crouch, and shoot, knife or throw grenades along a short scrolling training course, at targets, then at Riflemen who shoot back. A HUD shows your lives, ammo, grenades, time and score, and you can pause, or continue after a game over. It has sound effects, but no music yet. The game grows milestone by milestone: see the [milestones](https://github.com/ouhibyann/Block-ops/milestones).
 
 ## How to play
 

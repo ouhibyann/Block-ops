@@ -5,7 +5,7 @@ This document records the design decisions taken at the project kick-off and det
 ## Overview
 
 - **Genre:** a 2D side-scrolling run-and-gun. The player runs, jumps and shoots through a mission of foot soldiers, a mini-boss and a boss.
-- **Look:** brick-built pixel art, where everything breaks into bricks.
+- **Look:** pixel art built from chunky blocks, where everything breaks into blocks.
 - **Content of v1.0:** Mission 1, Harbor: 8 screens ending with a boss, plus a bonus level.
 - **Players:** one.
 - **Platforms:** Windows x64 (portable zip, optional installer) and Linux x64 (tar.gz).
@@ -16,7 +16,7 @@ Design goals:
 - The feel of a classic arcade run-and-gun: one-hit deaths, heavy weapons with limited ammo, grenades and a vehicle.
 - Points matter: medals and career points unlock outfits and a bonus level, all visible in the menus before they are unlocked.
 - A cohesive mission: one environment across all the screens.
-- An original look: our own brick troopers and animals, with no name or design taken from other games or toys.
+- An original look: our own blocky troopers and animals, with no name or design taken from other games or toys.
 
 ## Controls
 
@@ -254,11 +254,11 @@ The game saves the best medals and scores, career points, challenge progress, un
 
 ## Art and audio
 
-- Brick-built pixel art: studded bricks and plates for the ground, props and vehicles, and everything breaks into bricks.
-- Our own chunky, square-headed brick troopers.
-- 384×216 base resolution, scaled by whole numbers (×5 for 1080p), 16×16 tiles, characters of about 24×32 pixels, and a 32-colour palette with glossy stud highlights.
+- Blocky pixel art: shaded cubes and boxes for the ground, the trees, the props and the vehicles, and everything breaks into blocks.
+- Our own chunky troopers, with square heads.
+- 384×216 base resolution, scaled by whole numbers (×5 for 1080p), 16×16 tiles, characters of about 24×32 pixels, and one palette shared by every sprite.
 - Each feature ships with its art and its sounds. A generator draws every sprite from code, with one palette, and synthesises every sound effect, so the style stays consistent, and a change of style remakes everything at once.
-- Game feel: a short hit-stop on kills, screen shake on explosions (it can be turned off), brick debris, muzzle and damage flashes.
+- Game feel: a short hit-stop on knife kills, on blasts that kill and on the death of the player, screen shake on explosions (it can be turned off), dust, sparks, debris, muzzle and damage flashes.
 - Sound effects for each weapon, explosions, pickups, cages, animals and menus, and music for the title, the mission, the boss and the tally. Master, music and effects volumes are set separately.
 - The sound effects are those of the old arcade and console sound chips: square, saw and triangle waves and noise, sliding in pitch, short and punchy. Each one tells what happened, from where it happened on the screen: a crack for each shot, a whoosh for the knife, a boom for each explosion, a double blip when an enemy spots you, a cry as an enemy falls, a clatter as a body breaks into bricks, a chime as you reach a checkpoint, two beeps as GO comes up. The explosions are the loudest, then the prompts and the deaths, and the sounds heard all the time, the shots, the steps and the hits, are the quietest.
 
