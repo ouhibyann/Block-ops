@@ -49,15 +49,32 @@ public partial class TestArena : Level
 
     /// <summary>
     /// Adds a Rifleman with its feet at <paramref name="feet"/>, facing left unless <paramref name="facesRight"/>. It
-    /// patrols <paramref name="patrolRange"/> pixels to each side of there, or stands guard with none.
+    /// patrols <paramref name="patrolRange"/> pixels to each side of there, or stands guard with none, or runs at the
+    /// player at once if it <paramref name="assaults"/>.
     /// </summary>
-    public Rifleman AddRifleman(Vector2 feet, bool facesRight = false, float patrolRange = 0)
+    public Rifleman AddRifleman(
+        Vector2 feet, bool facesRight = false, float patrolRange = 0, bool assaults = false)
     {
         var rifleman = GD.Load<PackedScene>(Rifleman.ScenePath).Instantiate<Rifleman>();
         rifleman.FacesRight = facesRight;
         rifleman.PatrolRange = patrolRange;
+        rifleman.Assaults = assaults;
         return Spawn(rifleman, feet);
     }
+
+    /// <summary>
+    /// Makes a spawner that brings in <paramref name="count"/> Riflemen over the floor, from
+    /// <paramref name="edges"/>, once the left edge of the screen is at x 0, where the arena starts. Add it to the
+    /// arena, or to a lock zone.
+    /// </summary>
+    public Spawner MakeSpawner(int count, SpawnEdges edges = SpawnEdges.Right) => new()
+    {
+        Position = new Vector2(0, FloorY),
+        Enemy = GD.Load<PackedScene>(Rifleman.ScenePath),
+        Count = count,
+        Interval = 0.1f,
+        Edges = edges,
+    };
 
     /// <summary>Adds a pit covering <paramref name="area"/>: the player who falls in dies.</summary>
     public Pit AddPit(Rect2 area) => AddArea(new Pit(), area);
@@ -125,9 +142,9 @@ public partial class TestArena : Level
 
     /// <summary>
     /// Adds a lock zone, which stops the left edge of the screen at <paramref name="stop"/> until every one of the
-    /// <paramref name="enemies"/> is defeated.
+    /// <paramref name="enemies"/>, or of those that a spawner among them brings in, is defeated.
     /// </summary>
-    public LockZone AddLockZone(float stop, params TestEnemy[] enemies)
+    public LockZone AddLockZone(float stop, params Node2D[] enemies)
     {
         var zone = new LockZone { Position = new Vector2(stop, 0) };
         foreach (var enemy in enemies)

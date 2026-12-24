@@ -260,6 +260,42 @@ public class RiflemanTests
         AssertFloat(xs[^1]).IsGreater(PostX);
     }
 
+    [TestCase]
+    public async Task Assault_CrateInTheWay_HopsOverIt()
+    {
+        const float crateLeft = 240;
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        arena.AddBlock(new Rect2(crateLeft, arena.FloorY - 32, 32, 32));
+        arena.AddPlayer(new Vector2(40, arena.FloorY));
+        var rifleman = arena.AddRifleman(new Vector2(GuardX, arena.FloorY), assaults: true);
+
+        var landedPastIt = await PhysicsFrames.WaitUntil(
+            () => rifleman.GlobalPosition.X < crateLeft && rifleman.GlobalPosition.Y > arena.FloorY - 1, Frames(4));
+
+        AssertBool(landedPastIt).IsTrue();
+    }
+
+    [TestCase]
+    public async Task Assault_DropAhead_StopsAtTheEdge()
+    {
+        const float ledgeLeft = 260;
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        // Too high for it to step down.
+        var ledgeY = arena.FloorY - 110;
+        arena.AddBlock(new Rect2(ledgeLeft, ledgeY, 100, 110));
+        arena.AddPlayer(new Vector2(40, arena.FloorY));
+        var rifleman = arena.AddRifleman(new Vector2(ledgeLeft + 50, ledgeY), assaults: true);
+
+        // Twice as long as it takes to run to the edge.
+        var xs = await Record(arena, () => rifleman.GlobalPosition.X, Frames(2 * 50 / RiflemanTuning.AssaultSpeed));
+
+        AssertFloat(xs.Min()).IsBetween(ledgeLeft, ledgeLeft + 12);
+        AssertBool(rifleman.IsOnFloor()).IsTrue();
+        AssertFloat(rifleman.GlobalPosition.Y).IsEqualApprox(ledgeY, 0.1);
+    }
+
     private static int Frames(float seconds) => (int)Math.Round(seconds * Engine.PhysicsTicksPerSecond);
 
     /// <summary>The Rifleman's bullets, in the order it fires them while none is in flight.</summary>

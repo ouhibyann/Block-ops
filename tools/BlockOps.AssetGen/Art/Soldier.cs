@@ -107,6 +107,16 @@ internal static class Soldier
         Palette.BrownRamp,
         Goggles: true);
 
+    /// <summary>The legs in the air, going up: the near knee tucked up.</summary>
+    public static readonly (LegPose Near, LegPose Far) Jumping = (new(70, 100), new(10, 60));
+
+    /// <summary>
+    /// One leg through a stride: the foot lands in front, carries the body, pushes off behind, lifts, swings under the
+    /// body and reaches forward.
+    /// </summary>
+    private static readonly LegPose[] Stride =
+        [new(35, 10), new(10, 15), new(-25, 10), new(-40, 60), new(5, 90), new(50, 70)];
+
     // The joints of the chest, from the hips, upright.
     private static readonly Vector ShoulderJoint = new(0.5, 6.5, 0);
     private static readonly Vector NeckJoint = new(1, 8, 0);
@@ -119,6 +129,10 @@ internal static class Soldier
     private static readonly Paint Wood = Toned(Palette.BrownRamp, Ramp.MidTone, (Face.Near, ["33333", "22222", "11111"]));
 
     private static readonly Paint Blade = Paints.Solid(Palette.SteelRamp, Ramp.LightTone);
+
+    /// <summary>The legs at each frame of a run, the far one half a stride apart from the near one.</summary>
+    public static IReadOnlyList<(LegPose Near, LegPose Far)> Run { get; } =
+        [.. Stride.Select((near, frame) => (near, Stride[(frame + (Stride.Length / 2)) % Stride.Length]))];
 
     /// <summary>The legs, from the hips at (<paramref name="hipX"/>, <paramref name="hipY"/>): the far one, then the near.</summary>
     public static Model Legs(Kit kit, LegPose near, LegPose far, double hipX = 0, double hipY = HipHeight) =>

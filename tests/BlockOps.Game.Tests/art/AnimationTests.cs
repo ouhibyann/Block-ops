@@ -44,8 +44,9 @@ public class AnimationTests
         var rifleman = Instantiate(GD.Load<PackedScene>(Rifleman.ScenePath));
         var bodyAnimations =
             from phase in Enum.GetValues<RiflemanPhase>()
-            from walking in Both
-            select RiflemanAnimations.Body(phase, walking);
+            from moving in Both
+            from airborne in Both
+            select RiflemanAnimations.Body(phase, moving, airborne);
 
         var missing = Missing(rifleman, "%Body", bodyAnimations)
             .Concat(Missing(rifleman, "%DeadLook", [RiflemanAnimations.Die]));

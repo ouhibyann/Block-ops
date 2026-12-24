@@ -12,8 +12,11 @@ public enum RiflemanPhase
     /// <summary>It aims, rifle raised and facing locked, then fires.</summary>
     Aim,
 
-    /// <summary>It holds its rifle down after a shot, facing the player, before it aims again.</summary>
+    /// <summary>It holds its rifle down after a shot.</summary>
     Cooldown,
+
+    /// <summary>It runs at the player, or stands near enough, until it aims again.</summary>
+    Assault,
 
     /// <summary>It is dead, and does nothing more.</summary>
     Dead,
