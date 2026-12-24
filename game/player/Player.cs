@@ -192,7 +192,14 @@ public partial class Player : CharacterBody2D
 
         Movement = step.State;
         SetCollisionMaskValue(PhysicsLayers.Platforms, !Movement.IsDroppingThrough);
-        Velocity = step.Velocity.ToGodot();
+        var velocity = step.Velocity.ToGodot();
+        if (Life.IsDead && !body.OnFloor)
+        {
+            // Without orders to steer it, a body killed in the air flies on at the speed it had.
+            velocity.X = Velocity.X;
+        }
+
+        Velocity = velocity;
         MoveAndSlide();
         var lands = _airborne && IsOnFloor();
         _airborne = !IsOnFloor();

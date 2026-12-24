@@ -115,6 +115,25 @@ public class PlayerDeathTests
     }
 
     [TestCase]
+    public async Task Killed_InARunningJump_FliesOnAlongItsArc()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var player = await SpawnPlayer(runner.Scene());
+        runner.SimulateActionPress(InputActions.MoveRight);
+        runner.SimulateActionPress(InputActions.Jump);
+        await PhysicsFrames.Wait(5);
+
+        // As an enemy's shot would, in mid-air.
+        player.Life.TakeHit();
+        runner.SimulateActionRelease(InputActions.MoveRight);
+        var killedAtX = player.GlobalPosition.X;
+        var landed = await PhysicsFrames.WaitUntil(player.IsOnFloor, 60);
+
+        AssertBool(landed).IsTrue();
+        AssertFloat(player.GlobalPosition.X).IsGreater(killedAtX + 16);
+    }
+
+    [TestCase]
     public async Task EnemyShot_Killing_WailsAsHeFallsThenRisesToAnArpeggio()
     {
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);

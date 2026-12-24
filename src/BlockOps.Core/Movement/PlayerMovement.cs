@@ -3,7 +3,7 @@ using System.Numerics;
 namespace BlockOps.Core.Movement;
 
 /// <summary>
-/// Rules of the player movement: running, committed jumps, crouching and one-way platforms. The player node calls
+/// Rules of the player movement: running, jumps steered in the air, crouching and one-way platforms. The player node calls
 /// <see cref="Step"/> once per physics frame, then moves its body with the returned velocity.
 /// </summary>
 public static class PlayerMovement
@@ -52,10 +52,8 @@ public static class PlayerMovement
             isRising = false;
         }
 
-        // Jumps are committed: in the air, the body keeps its take-off speed and the input only turns it around.
-        var velocityX = body.OnFloor || jumps
-            ? direction * (isCrouching ? MovementTuning.CrawlSpeed : MovementTuning.RunSpeed)
-            : state.AirSpeedX;
+        // The controls steer in the air as on the floor, at full speed and at once, either way: arcade air control.
+        var velocityX = direction * (isCrouching ? MovementTuning.CrawlSpeed : MovementTuning.RunSpeed);
 
         var next = new MovementState
         {
@@ -67,7 +65,6 @@ public static class PlayerMovement
             },
             IsCrouching = isCrouching,
             IsRising = isRising,
-            AirSpeedX = velocityX,
             CoyoteTimeLeft = coyoteTimeLeft,
             JumpBufferLeft = jumpBufferLeft,
             DropThroughTimeLeft = dropThroughTimeLeft,

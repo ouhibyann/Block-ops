@@ -39,7 +39,7 @@ Design goals:
 ## Player
 
 - Runs left and right, jumps higher the longer the button is held, and crouches: a smaller hurtbox and a slow crawl.
-- A jump keeps the speed it took off with: the player can't steer in the air, but can turn around to face the other way.
+- The player steers freely in the air, as on the ground: left and right move him at full running speed, at once, either way, and with neither held he stops moving sideways. A full jump rises 56 px in 0.32 s, for a snappy arcade feel.
 - Under a low ceiling, the player stays crouched, and can't jump until there is room to stand.
 - Coyote time and a jump buffer: a jump pressed just after leaving a ledge, or just before landing, still counts.
 - One hit kills, except inside the tank. Only the enemies' attacks hurt: touching an enemy is harmless.

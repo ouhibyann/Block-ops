@@ -79,7 +79,7 @@ public class PlayerMovementTests
     [Test]
     public void Step_JumpHeldLonger_JumpsHigher()
     {
-        int[] holds = [0, 3, 6, 9, 60];
+        int[] holds = [0, 2, 4, 6, 60];
 
         var peaks = holds.Select(JumpPeak).ToArray();
 
@@ -135,47 +135,47 @@ public class PlayerMovementTests
         Assert.That(GoesUp(step), Is.EqualTo(jumps));
     }
 
-    [Test]
-    public void Step_TurnAroundInTheAir_KeepsTheTakeOffSpeedAndFacesBack()
+    [TestCase(1f, -1f, -MovementTuning.RunSpeed, Facing.Left)]
+    [TestCase(-1f, 1f, MovementTuning.RunSpeed, Facing.Right)]
+    [TestCase(0f, 1f, MovementTuning.RunSpeed, Facing.Right)]
+    [TestCase(0f, -1f, -MovementTuning.RunSpeed, Facing.Left)]
+    public void Step_SteerInTheAirAfterAJump_FliesAtRunSpeedThatWay(
+        float takeOffX,
+        float moveX,
+        float expectedSpeed,
+        Facing expectedFacing)
     {
-        var takeOff = PlayerMovement.Step(default, PressJump with { MoveX = 1 }, OnTheFloor, Frame);
+        var takeOff = PlayerMovement.Step(default, PressJump with { MoveX = takeOffX }, OnTheFloor, Frame);
+        var rising = InTheAir with { Velocity = takeOff.Velocity };
 
-        var step = PlayerMovement.Step(takeOff.State, new MovementInput { MoveX = -1 }, InTheAir, Frame);
+        var step = PlayerMovement.Step(takeOff.State, new MovementInput { MoveX = moveX }, rising, Frame);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(step.Velocity.X, Is.EqualTo(MovementTuning.RunSpeed));
+            Assert.That(step.Velocity.X, Is.EqualTo(expectedSpeed));
+            Assert.That(step.State.Facing, Is.EqualTo(expectedFacing));
+        }
+    }
+
+    [Test]
+    public void Step_NoInputInTheAir_StopsMovingSidewaysAndKeepsFacing()
+    {
+        var takeOff = PlayerMovement.Step(default, PressJump with { MoveX = -1 }, OnTheFloor, Frame);
+        var rising = InTheAir with { Velocity = takeOff.Velocity };
+
+        var step = PlayerMovement.Step(takeOff.State, default, rising, Frame);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(step.Velocity.X, Is.Zero);
             Assert.That(step.State.Facing, Is.EqualTo(Facing.Left));
         }
     }
 
     [Test]
-    public void Step_PushForwardAfterAStandingJump_DoesNotMove()
+    public void Step_HoldDownAndMoveInTheAir_FliesAtRunSpeed()
     {
-        var takeOff = PlayerMovement.Step(default, PressJump, OnTheFloor, Frame);
-
-        var step = PlayerMovement.Step(takeOff.State, new MovementInput { MoveX = 1 }, InTheAir, Frame);
-
-        Assert.That(step.Velocity.X, Is.Zero);
-    }
-
-    [Test]
-    public void Step_InTheAirAfterHittingAWall_KeepsTheTakeOffSpeed()
-    {
-        var takeOff = PlayerMovement.Step(default, PressJump with { MoveX = 1 }, OnTheFloor, Frame);
-        var againstTheWall = InTheAir with { Velocity = takeOff.Velocity with { X = 0 } };
-
-        var step = PlayerMovement.Step(takeOff.State, new MovementInput { MoveX = 1 }, againstTheWall, Frame);
-
-        Assert.That(step.Velocity.X, Is.EqualTo(MovementTuning.RunSpeed));
-    }
-
-    [Test]
-    public void Step_WalkOffALedge_KeepsTheWalkingSpeed()
-    {
-        var walking = PlayerMovement.Step(default, new MovementInput { MoveX = 1 }, OnTheFloor, Frame).State;
-
-        var step = PlayerMovement.Step(walking, default, InTheAir, Frame);
+        var step = PlayerMovement.Step(default, HoldDown with { MoveX = 1 }, InTheAir, Frame);
 
         Assert.That(step.Velocity.X, Is.EqualTo(MovementTuning.RunSpeed));
     }
@@ -247,8 +247,8 @@ public class PlayerMovementTests
         }
     }
 
-    [TestCase(14, true)]
-    [TestCase(16, false)]
+    [TestCase(11, true)]
+    [TestCase(13, false)]
     public void Step_FallAfterADrop_IgnoresPlatformsOnlyForTheDropTime(int frames, bool droppingThrough)
     {
         var dropped = DropThrough().State;
