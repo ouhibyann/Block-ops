@@ -177,7 +177,44 @@ public class LevelCameraTests
         AssertFloat(player.GlobalPosition.X).IsEqualApprox(levelEnd - PlayerHalfWidth, 0.01);
     }
 
+    [TestCase]
+    public async Task Explosion_ShakesTheViewThenLeavesItStraight()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        arena.AddCamera(arena.AddPlayer(new Vector2(100, arena.FloorY)), FarLevelEnd);
+        await PhysicsFrames.Wait(2);
+
+        arena.Events.RaiseExploded(0);
+        var movedDown = await PhysicsFrames.WaitUntil(() => ViewY(arena) > 0, 5);
+        var movedUp = await PhysicsFrames.WaitUntil(() => ViewY(arena) < 0, 5);
+        await PhysicsFrames.Wait(30);
+
+        AssertBool(movedDown).IsTrue();
+        AssertBool(movedUp).IsTrue();
+        AssertFloat(ViewY(arena)).IsEqual(0);
+    }
+
+    [TestCase]
+    public async Task Explosion_LeavesTheEdgesOfTheScreenStill()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        arena.AddCamera(arena.AddPlayer(new Vector2(100, arena.FloorY)), FarLevelEnd);
+        await PhysicsFrames.Wait(2);
+        var edges = arena.GetScreenRect();
+
+        arena.Events.RaiseExploded(0);
+        var shaken = await PhysicsFrames.WaitUntil(() => ViewY(arena) != 0, 5);
+
+        AssertBool(shaken).IsTrue();
+        AssertObject(arena.GetScreenRect()).IsEqual(edges);
+    }
+
     private static float Width(TestArena arena) => arena.GetViewportRect().Size.X;
+
+    /// <summary>How far down the view is moved, in pixels.</summary>
+    private static float ViewY(TestArena arena) => -arena.GetCanvasTransform().Origin.Y;
 
     /// <summary>
     /// Adds the player and the camera, and runs the player right, as far as the right edge of the screen lets him once

@@ -8,12 +8,15 @@ namespace BlockOps.AssetGen.Art;
 /// The pieces the training ground is built from, of blocks, as <see cref="Scenery"/> builds them. The ground and the
 /// planks are nine-patches, cut by <see cref="Scenery.NinePatch"/>: a piece of either is drawn as wide as its collision
 /// shape, a whole number of <see cref="Tile"/>s, plus <see cref="Scenery.Depth"/> pixels for its right end, and as high
-/// as its collision shape plus as many for its top. The cable repeats along y. The free-standing props are outlined, the
-/// tiles are not.
+/// as its collision shape plus as many for its top, the ground a course of earth more. The cable repeats along y. The
+/// free-standing props are outlined, the tiles are not.
 /// </summary>
 internal static class Props
 {
-    /// <summary>The ground, 32 pixels deep: grass over courses of earth cubes. A nine-patch.</summary>
+    /// <summary>
+    /// The ground: grass over courses of earth cubes, 32 pixels down to the bottom of the screen, and a course more,
+    /// which shows as the screen shakes. A nine-patch.
+    /// </summary>
     public const string GroundPath = "art/props/ground.png";
 
     /// <summary>A wooden crate, 32 pixels square, its origin at its centre.</summary>
@@ -42,7 +45,7 @@ internal static class Props
 
     // The ground is built of cubes this many pixels on a side.
     private const int Cube = 8;
-    private const int GroundHeight = 32;
+    private const int GroundHeight = 32 + Cube;
     private const int PlankHeight = 8;
     private const int DeckHeight = 3;
     private const int PlankWidth = 4;

@@ -10,6 +10,9 @@ public sealed class GameEvents
     /// <summary>A slash of the knife killed an enemy.</summary>
     public event Action? KnifeKill;
 
+    /// <summary>A grenade exploded, and hit all it reaches: it gives the number of enemies it killed, if any.</summary>
+    public event Action<int>? Exploded;
+
     /// <summary>
     /// One grenade killed <see cref="WeaponTuning.GrenadeMultiKillMinimum"/> enemies or more: it gives the number of
     /// kills.
@@ -44,6 +47,8 @@ public sealed class GameEvents
     public event Action<int>? RunTimeChanged;
 
     public void RaiseKnifeKill() => KnifeKill?.Invoke();
+
+    public void RaiseExploded(int kills) => Exploded?.Invoke(kills);
 
     public void RaiseGrenadeMultiKill(int kills) => GrenadeMultiKill?.Invoke(kills);
 

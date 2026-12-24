@@ -1,4 +1,5 @@
 using System;
+using BlockOps.Core.Feel;
 using BlockOps.Core.Level;
 using Godot;
 
@@ -9,7 +10,7 @@ namespace BlockOps.Game;
 /// says, so that the screen shows the way ahead. It stops at the level end, which <see cref="Camera2D.LimitRight"/>
 /// sets, and at each <see cref="LockZone"/> until the zone is cleared. A blinking GO prompt then shows the way on, as
 /// <see cref="GoPrompt"/> says, and beeps as it comes up. Each physics frame, it moves after the player, whom the edges
-/// of the screen stop.
+/// of the screen stop. The explosions of the level make its view shake, as <see cref="ScreenShake"/> says.
 /// </summary>
 public partial class LevelCamera : Camera2D
 {
@@ -18,6 +19,7 @@ public partial class LevelCamera : Camera2D
     private readonly GoPrompt _goPrompt = new();
     private Node2D _go = null!;
     private AudioStreamPlayer _goSound = null!;
+    private ScreenShake _shake = null!;
     private LockZone? _lockedZone;
 
     /// <summary>The player, whom the camera follows. The level scene sets it.</summary>
@@ -31,6 +33,7 @@ public partial class LevelCamera : Camera2D
     {
         _go = GetNode<Node2D>("%Go");
         _goSound = GetNode<AudioStreamPlayer>("%GoSound");
+        _shake = new ScreenShake(Level.EventsOf(this));
     }
 
     public override void _PhysicsProcess(double delta)
@@ -45,6 +48,9 @@ public partial class LevelCamera : Camera2D
 
         var left = ScrollRule.Follow(GlobalPosition.X, Target.GlobalPosition.X, width, stop, (float)delta);
         GlobalPosition = GlobalPosition with { X = left };
+        // In real time: a hit-stop slows the game down, but not the shake.
+        _shake.Step(1f / Engine.PhysicsTicksPerSecond);
+        Offset = new Vector2(0, _shake.Offset);
         // Moves the view now, rather than when Godot reports the move at the end of the physics step.
         ForceUpdateScroll();
         if (zone is not null && left >= zone.Stop)

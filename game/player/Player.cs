@@ -15,9 +15,9 @@ namespace BlockOps.Game;
 /// its <see cref="Knife"/> reaches, if any, or else fires its pistol from the gun of the stance and aim. Apart from
 /// that, it throws a <see cref="Grenade"/> from the hand of the stance when <see cref="GrenadeThrow"/> allows, whatever
 /// the aim. Last, the torso shows the attack or the throw for a moment, or else the gun held along the aim. Each shot,
-/// slash, throw, jump and landing is heard as it happens. The enemies' attacks hit its <see cref="Hurtbox"/>, and one
-/// kills: the body falls dead with a wail, taking no orders, until <see cref="PlayerLife"/> respawns it, to a rising
-/// arpeggio.
+/// slash, throw, jump and landing is heard as it happens, and dust flies from its feet as it jumps and lands. The
+/// enemies' attacks hit its <see cref="Hurtbox"/>, and one kills: the body falls dead with a wail, taking no orders,
+/// until <see cref="PlayerLife"/> respawns it, to a rising arpeggio.
 /// </summary>
 public partial class Player : CharacterBody2D
 {
@@ -48,11 +48,13 @@ public partial class Player : CharacterBody2D
     private Marker2D _upMuzzle = null!;
     private Marker2D _downMuzzle = null!;
     private Marker2D _crouchingMuzzle = null!;
-    private MuzzleFlash _muzzleFlash = null!;
+    private OneShotEffect _muzzleFlash = null!;
     private Marker2D _hand = null!;
     private Marker2D _crouchingHand = null!;
     private BulletPool _bullets = null!;
     private Node2D _thrownGrenades = null!;
+    private OneShotEffect _jumpDust = null!;
+    private OneShotEffect _landDust = null!;
     private PackedScene _grenadeScene = null!;
     private AudioStreamPlayer2D _shotSound = null!;
     private AudioStreamPlayer2D _slashSound = null!;
@@ -119,13 +121,15 @@ public partial class Player : CharacterBody2D
         _upMuzzle = GetNode<Marker2D>("%AimUp/Muzzle");
         _downMuzzle = GetNode<Marker2D>("%AimDown/Muzzle");
         _crouchingMuzzle = GetNode<Marker2D>("%AimCrouching/Muzzle");
-        _muzzleFlash = GetNode<MuzzleFlash>("%MuzzleFlash");
+        _muzzleFlash = GetNode<OneShotEffect>("%MuzzleFlash");
         _hand = GetNode<Marker2D>("%Hand");
         _crouchingHand = GetNode<Marker2D>("%CrouchingHand");
         _bullets = GetNode<BulletPool>("%Bullets");
         _bullets.Fill(Weapon.MaxShotsOnScreen);
         _thrownGrenades = GetNode<Node2D>("%ThrownGrenades");
         _grenadeScene = GD.Load<PackedScene>(Grenade.ScenePath);
+        _jumpDust = GetNode<OneShotEffect>("%JumpDust");
+        _landDust = GetNode<OneShotEffect>("%LandDust");
         _shotSound = GetNode<AudioStreamPlayer2D>("%ShotSound");
         _slashSound = GetNode<AudioStreamPlayer2D>("%SlashSound");
         _throwSound = GetNode<AudioStreamPlayer2D>("%ThrowSound");
@@ -200,6 +204,7 @@ public partial class Player : CharacterBody2D
         }
 
         Velocity = velocity;
+        var feet = GlobalPosition;
         MoveAndSlide();
         var lands = _airborne && IsOnFloor();
         _airborne = !IsOnFloor();
@@ -216,11 +221,13 @@ public partial class Player : CharacterBody2D
             if (step.Jumps)
             {
                 _jumpSound.Play();
+                _jumpDust.ShowAt(feet);
             }
 
             if (lands)
             {
                 _landSound.Play();
+                _landDust.ShowAt(GlobalPosition);
             }
 
             ShowLegs(step.Velocity);
@@ -330,7 +337,7 @@ public partial class Player : CharacterBody2D
             : _forwardMuzzle;
         _bullets.Fire(muzzle.GlobalPosition, Aiming.Direction(Aim, Movement.Facing).ToGodot(), Weapon);
         // The flash turns with the look, which faces the body's way: it points along the aim facing right.
-        _muzzleFlash.Flash(muzzle, Aiming.Direction(Aim, Facing.Right).ToGodot().Angle());
+        _muzzleFlash.ShowAt(muzzle.GlobalPosition, Aiming.Direction(Aim, Facing.Right).ToGodot().Angle());
         _shotSound.Play();
     }
 

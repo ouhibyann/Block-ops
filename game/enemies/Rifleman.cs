@@ -28,7 +28,7 @@ public partial class Rifleman : CharacterBody2D, IEnemy
     private Node2D _look = null!;
     private AnimatedSprite2D _body = null!;
     private Marker2D _muzzle = null!;
-    private MuzzleFlash _muzzleFlash = null!;
+    private OneShotEffect _muzzleFlash = null!;
     private Node2D _alertMark = null!;
     private AnimatedSprite2D _deadLook = null!;
     private BrickBurst _bricks = null!;
@@ -73,7 +73,7 @@ public partial class Rifleman : CharacterBody2D, IEnemy
         _look = GetNode<Node2D>("%Look");
         _body = GetNode<AnimatedSprite2D>("%Body");
         _muzzle = GetNode<Marker2D>("%Muzzle");
-        _muzzleFlash = GetNode<MuzzleFlash>("%MuzzleFlash");
+        _muzzleFlash = GetNode<OneShotEffect>("%MuzzleFlash");
         _alertMark = GetNode<Node2D>("%AlertMark");
         _deadLook = GetNode<AnimatedSprite2D>("%DeadLook");
         _bricks = GetNode<BrickBurst>("%Bricks");
@@ -110,7 +110,7 @@ public partial class Rifleman : CharacterBody2D, IEnemy
         {
             _bullets.Fire(_muzzle.GlobalPosition, new Vector2(FacingSign, 0), Rifle);
             // The flash turns with the look, which faces the Rifleman's way.
-            _muzzleFlash.Flash(_muzzle, 0);
+            _muzzleFlash.ShowAt(_muzzle.GlobalPosition);
             _shotSound.Play();
         }
     }
@@ -167,7 +167,7 @@ public partial class Rifleman : CharacterBody2D, IEnemy
             }
         }
 
-        if (_corpseTimeLeft == 0 && _bullets.Flying == 0)
+        if (_corpseTimeLeft == 0 && _bullets.IsSpent)
         {
             QueueFree();
         }

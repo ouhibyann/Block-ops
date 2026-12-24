@@ -107,7 +107,7 @@ public class RiflemanTests
     }
 
     [TestCase]
-    public async Task Killed_WithItsShotInFlight_VanishesOnceTheShotLands()
+    public async Task Killed_WithItsShotInFlight_VanishesOnceTheSparksOfTheShotDieOut()
     {
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
         var arena = runner.Scene();
@@ -119,9 +119,12 @@ public class RiflemanTests
 
         Kill(rifleman);
         var landed = await PhysicsFrames.WaitUntil(() => player.Life.IsDead, 2 * CorpseFrames);
-        var vanished = await PhysicsFrames.WaitUntil(() => !GodotObject.IsInstanceValid(rifleman), 5);
+        await PhysicsFrames.Wait(3);
+        var sparkling = GodotObject.IsInstanceValid(shot) && shot.Shows;
+        var vanished = await PhysicsFrames.WaitUntil(() => !GodotObject.IsInstanceValid(rifleman), 30);
 
         AssertBool(landed).IsTrue();
+        AssertBool(sparkling).IsTrue();
         AssertBool(vanished).IsTrue();
     }
 

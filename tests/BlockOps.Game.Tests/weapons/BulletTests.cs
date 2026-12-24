@@ -62,8 +62,31 @@ public class BulletTests
         bullet.Fire(new Vector2(16, arena.FloorY - ShotHeight), Vector2.Left, Pistol.ShotSpeed, Pistol.Damage);
         await PhysicsFrames.Wait(10);
 
-        AssertBool(bullet.IsFlying).IsFalse();
-        AssertBool(bullet.Visible).IsFalse();
+        AssertBool(bullet.GetNode<CanvasItem>("%Shot").Visible).IsFalse();
+        AssertBool(bullet.Shows).IsFalse();
+    }
+
+    [TestCase]
+    public async Task Fire_IntoABlock_ThrowsSparksWhereItHitsUntilTheyDieOut()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        const float blockRight = 100;
+        arena.AddBlock(new Rect2(blockRight - 16, arena.FloorY - 32, 16, 32));
+        var bullet = arena.Spawn(NewBullet());
+        var sparks = bullet.GetNode<Node2D>("%Sparks");
+
+        bullet.Fire(new Vector2(150, arena.FloorY - ShotHeight), Vector2.Left, Pistol.ShotSpeed, Pistol.Damage);
+        var sparked = await PhysicsFrames.WaitUntil(() => sparks.Visible, 30);
+        var hitAt = sparks.GlobalPosition;
+        var angle = sparks.GlobalRotation;
+        var diedOut = await PhysicsFrames.WaitUntil(() => !bullet.Shows, 30);
+
+        AssertBool(sparked).IsTrue();
+        AssertVector(hitAt).IsEqualApprox(new Vector2(blockRight, arena.FloorY - ShotHeight), new Vector2(0.1f, 0.1f));
+        // Turned the way of the shot, they fly back from the block.
+        AssertFloat(Mathf.Abs(angle)).IsEqualApprox(Mathf.Pi, 0.01);
+        AssertBool(diedOut).IsTrue();
     }
 
     private static Bullet NewBullet() => GD.Load<PackedScene>(Bullet.ScenePath).Instantiate<Bullet>();

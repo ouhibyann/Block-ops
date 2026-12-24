@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://enemies/Rifleman.cs" id="1_rifleman"]
 [ext_resource type="Script" path="res://weapons/BulletPool.cs" id="2_bullet_pool"]
@@ -11,6 +11,7 @@
 [ext_resource type="AudioStream" path="res://sounds/enemies/rifleman_alert.wav" id="9_alert_sound"]
 [ext_resource type="AudioStream" path="res://sounds/weapons/rifle_shot.wav" id="10_rifle_shot"]
 [ext_resource type="AudioStream" path="res://sounds/enemies/rifleman_death.wav" id="11_death"]
+[ext_resource type="PackedScene" path="res://shared/GroundShadow.tscn" id="12_ground_shadow"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(12, 30)
@@ -38,6 +39,8 @@ shape = SubResource("RectangleShape2D_body")
 
 [node name="Look" type="Node2D" parent="."]
 unique_name_in_owner = true
+
+[node name="Shadow" parent="Look" instance=ExtResource("12_ground_shadow")]
 
 [node name="Body" type="AnimatedSprite2D" parent="Look"]
 unique_name_in_owner = true

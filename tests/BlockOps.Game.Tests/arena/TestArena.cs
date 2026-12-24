@@ -82,6 +82,14 @@ public partial class TestArena : Level
         return camera;
     }
 
+    /// <summary>Adds the clock that freezes the game at each hit-stop of the arena. Without it, nothing does.</summary>
+    public HitStopClock AddHitStopClock()
+    {
+        var clock = new HitStopClock();
+        AddChild(clock);
+        return clock;
+    }
+
     /// <summary>
     /// Adds the HUD, which shows the lives, ammo and grenades of <paramref name="player"/>, added before it, and the run
     /// time and score of the arena.

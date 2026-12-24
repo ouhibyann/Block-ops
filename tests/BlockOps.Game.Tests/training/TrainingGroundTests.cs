@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Threading.Tasks;
+using BlockOps.Core.Feel;
 using BlockOps.Core.Level;
 using GdUnit4;
 using Godot;
@@ -73,5 +74,37 @@ public class TrainingGroundTests
                 AssertFloat(look.Texture.GetHeight()).IsGreaterEqual(screen.Y);
             }
         }
+    }
+
+    [TestCase]
+    public void Load_StartScene_AShakenScreenShowsNoGap()
+    {
+        using var runner = ISceneRunner.Load(Boot.StartScenePath, autoFree: true);
+        var scene = runner.Scene();
+        var shakenBottom = scene.GetViewport().GetVisibleRect().End.Y + FeelTuning.ShakePixels;
+
+        // The backdrop doesn't shake with the view, and the ground reaches far enough below the screen.
+        foreach (var layer in scene.GetNode("Backdrop").GetChildren().OfType<Parallax2D>())
+        {
+            AssertFloat(layer.ScrollScale.Y).IsEqual(0);
+        }
+
+        foreach (var ground in new[] { "Ground", "GroundPastPit" })
+        {
+            AssertFloat(scene.GetNode<Control>($"{ground}/Look").GetGlobalRect().End.Y).IsGreaterEqual(shakenBottom);
+        }
+    }
+
+    [TestCase]
+    public async Task KnifeKill_InTheStartScene_FreezesTheGame()
+    {
+        using var runner = ISceneRunner.Load<Level>(Boot.StartScenePath, autoFree: true);
+        await PhysicsFrames.Wait(2);
+
+        runner.Scene().Events.RaiseKnifeKill();
+        var frozen = await PhysicsFrames.WaitUntil(
+            () => Mathf.IsEqualApprox(Engine.TimeScale, HitStopClock.StoppedSpeed), 3);
+
+        AssertBool(frozen).IsTrue();
     }
 }

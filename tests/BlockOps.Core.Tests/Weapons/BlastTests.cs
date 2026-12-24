@@ -53,7 +53,7 @@ public class BlastTests
 
     [TestCase(0)]
     [TestCase(WeaponTuning.GrenadeMultiKillMinimum - 1)]
-    public void End_FewerKillsThanAMultiKill_RaisesNothing(int kills)
+    public void End_FewerKillsThanAMultiKill_RaisesNoGrenadeMultiKill(int kills)
     {
         var blast = new Blast(Vector2.Zero, _events);
         KillEnemies(blast, kills);
@@ -73,6 +73,20 @@ public class BlastTests
         blast.End();
 
         Assert.That(_multiKills, Is.EqualTo(new[] { kills }));
+    }
+
+    [TestCase(0)]
+    [TestCase(WeaponTuning.GrenadeMultiKillMinimum)]
+    public void End_WhateverTheKills_RaisesExplodedOnceWithThem(int kills)
+    {
+        var explosions = new List<int>();
+        _events.Exploded += explosions.Add;
+        var blast = new Blast(Vector2.Zero, _events);
+        KillEnemies(blast, kills);
+
+        blast.End();
+
+        Assert.That(explosions, Is.EqualTo(new[] { kills }));
     }
 
     [Test]

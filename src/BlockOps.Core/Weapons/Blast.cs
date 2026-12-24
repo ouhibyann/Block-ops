@@ -9,7 +9,8 @@ namespace BlockOps.Core.Weapons;
 /// Explosion of a grenade, in pixels with y pointing down as in Godot. It hits every target within
 /// <see cref="WeaponTuning.GrenadeBlastRadius"/> of its centre, behind blocks too, and counts the enemies that its hits
 /// kill, as <see cref="HitRule.Resolve"/> tells it. Once every target is hit, <see cref="End"/> raises
-/// <see cref="GameEvents.GrenadeMultiKill"/> when they are <see cref="WeaponTuning.GrenadeMultiKillMinimum"/> or more.
+/// <see cref="GameEvents.Exploded"/>, and <see cref="GameEvents.GrenadeMultiKill"/> too when the kills are
+/// <see cref="WeaponTuning.GrenadeMultiKillMinimum"/> or more.
 /// </summary>
 public sealed class Blast
 {
@@ -41,11 +42,12 @@ public sealed class Blast
     }
 
     /// <summary>
-    /// Raises <see cref="GameEvents.GrenadeMultiKill"/> if the blast has killed enough enemies. Call it once, when every
-    /// target in reach has taken its hit.
+    /// Raises <see cref="GameEvents.Exploded"/>, then <see cref="GameEvents.GrenadeMultiKill"/> if the blast has killed
+    /// enough enemies. Call it once, when every target in reach has taken its hit.
     /// </summary>
     public void End()
     {
+        _events.RaiseExploded(Kills);
         if (Kills >= WeaponTuning.GrenadeMultiKillMinimum)
         {
             _events.RaiseGrenadeMultiKill(Kills);

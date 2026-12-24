@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://weapons/MuzzleFlash.cs" id="1_muzzle_flash"]
+[ext_resource type="Script" path="res://shared/OneShotEffect.cs" id="1_one_shot_effect"]
 [ext_resource type="SpriteFrames" path="res://art/weapons/muzzle_flash.tres" id="2_frames"]
 
 [node name="MuzzleFlash" type="AnimatedSprite2D"]
@@ -9,4 +9,4 @@ sprite_frames = ExtResource("2_frames")
 animation = &"flash"
 centered = false
 offset = Vector2(0, -4)
-script = ExtResource("1_muzzle_flash")
+script = ExtResource("1_one_shot_effect")

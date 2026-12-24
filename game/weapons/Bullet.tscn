@@ -1,7 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://weapons/Bullet.cs" id="1_bullet"]
 [ext_resource type="SpriteFrames" path="res://art/weapons/bullets.tres" id="2_frames"]
+[ext_resource type="Script" path="res://shared/OneShotEffect.cs" id="3_one_shot_effect"]
+[ext_resource type="SpriteFrames" path="res://art/effects/sparks.tres" id="4_sparks"]
 
 [node name="Bullet" type="Node2D"]
 top_level = true
@@ -11,3 +13,14 @@ script = ExtResource("1_bullet")
 unique_name_in_owner = true
 sprite_frames = ExtResource("2_frames")
 animation = &"pistol"
+
+[node name="Sparks" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+process_mode = 1
+visible = false
+top_level = true
+sprite_frames = ExtResource("4_sparks")
+animation = &"hit"
+centered = false
+offset = Vector2(-16, -8)
+script = ExtResource("3_one_shot_effect")

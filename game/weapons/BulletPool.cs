@@ -27,6 +27,11 @@ public partial class BulletPool : Node2D
     /// <summary>Number of bullets in flight.</summary>
     public int Flying => _bullets.Count(bullet => bullet.IsFlying);
 
+    /// <summary>
+    /// Whether nothing of any bullet shows, neither in flight nor in the sparks of a hit: the shooter can be freed.
+    /// </summary>
+    public bool IsSpent => !_bullets.Any(bullet => bullet.Shows);
+
     /// <summary>Makes bullets until the pool holds <paramref name="count"/>.</summary>
     public void Fill(int count)
     {

@@ -334,6 +334,31 @@ public class PlayerTests
         AssertArray(thuds.Plays).ContainsExactly("in the air -> on the floor");
     }
 
+    [TestCase]
+    public async Task PressJump_RunningOnTheFloor_RaisesDustWhereHeLeavesItAndWhereHeLands()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var player = await SpawnPlayer(arena, StartX);
+        var jumpDust = player.GetNode<Node2D>("%JumpDust");
+        var landDust = player.GetNode<Node2D>("%LandDust");
+
+        await PhysicsFrames.WaitUntilBetweenSteps();
+        runner.SimulateActionPress(InputActions.MoveRight);
+        runner.SimulateActionPress(InputActions.Jump);
+        await PhysicsFrames.Wait(6);
+        var raisedAsHeLeft = jumpDust.Visible;
+        var landed = await PhysicsFrames.WaitUntil(() => landDust.Visible, 90);
+        var feet = player.GlobalPosition;
+
+        // The dust stays where it is raised, while he runs on.
+        var tolerance = new Vector2(0.5f, 0.5f);
+        AssertBool(raisedAsHeLeft).IsTrue();
+        AssertVector(jumpDust.GlobalPosition).IsEqualApprox(new Vector2(StartX, arena.FloorY), tolerance);
+        AssertBool(landed).IsTrue();
+        AssertVector(landDust.GlobalPosition).IsEqualApprox(feet, tolerance);
+    }
+
     private static Task<Player> SpawnPlayer(TestArena arena, float x) => SpawnPlayer(arena, new Vector2(x, arena.FloorY));
 
     /// <summary>
