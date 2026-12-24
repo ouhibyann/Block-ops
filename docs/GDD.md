@@ -81,7 +81,7 @@ Pickups pop out and fall, are picked up on contact, then blink and disappear aft
 
 | Enemy | Behaviour |
 | --- | --- |
-| Rifleman | The basic foot soldier. It patrols or stands guard, and spots the player within half a screen, ahead or behind. A "!" pops over its head, then it raises its rifle and fires a slow shot straight ahead, which the player can crouch under or jump over. It fires again every 1.6 s while the player stays in sight. |
+| Rifleman | The basic foot soldier. It patrols or stands guard, and spots the player within half a screen, ahead or behind. A "!" pops over its head, then it raises its rifle and fires a slow shot straight ahead, which the player can crouch under or jump over. Then it charges: it runs at him, hops over crates, and fires every 1.6 s, nearer each time. Reinforcements charge as soon as they arrive. |
 | Knife-rusher | Charges, then slashes at close range. |
 | Bazooka trooper | Fires slow rockets, dangerous for the tank. |
 | Paratrooper | Drops in by parachute, vulnerable while falling. |
@@ -140,7 +140,8 @@ One harbor environment across all 8 screens: piers, containers, warehouses, ship
 - Each screen is a separate scene. Reaching its exit loads the next one, with a transition.
 - Each screen starts with a checkpoint. Score, weapon, ammo, grenades, lives and timer carry over to the next screen.
 - The camera follows the player with some look-ahead: he pushes the screen forward once he is a third of the way across it. The camera never scrolls back, and the edges of the screen keep the player on it.
-- In a lock zone, the camera stops until every enemy of the zone is defeated. Then a blinking "GO →" appears, until the screen has scrolled on by a third of its width.
+- Reinforcements run in from the edges of the screen, a few at a time, and the next comes at once when none is left alive.
+- In a lock zone, the camera stops until every enemy of the zone is defeated, reinforcements included. Then a blinking "GO →" appears, until the screen has scrolled on by a third of its width.
 - Crates, walls and barrels break into brick debris. Explosive barrels damage everything around them and can set each other off.
 
 **Mini-boss: armored forklift.** About 40 HP and 2 attacks, and the tank can't run it over. Defeating it opens the exit of screen 5.

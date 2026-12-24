@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using BlockOps.Core.Combat;
 using BlockOps.Core.Enemies;
 using BlockOps.Core.Movement;
@@ -11,17 +12,32 @@ namespace BlockOps.Game;
 /// The basic foot soldier, and the base for every standard enemy. Each physics frame it tells its
 /// <see cref="RiflemanBrain"/> what it perceives, then walks and fires as ordered: one shot straight ahead, at chest
 /// height, from the muzzle of its raised rifle, which flashes and cracks. Its look shows what it does: walking or
-/// standing on patrol, flinching with a "!" and two blips once it spots the player, then raising its rifle to aim, and
-/// firing. The player's attacks hit its <see cref="Hurtbox"/>, and any hit kills it, which scores its points: the body
-/// falls dead with a cry and lies for <see cref="CorpseTime"/>, then breaks up into bricks, and vanishes once its shots
-/// have landed.
+/// standing on patrol, flinching with a "!" and two blips once it spots the player, then raising its rifle to aim, firing,
+/// and running at him. The player's attacks hit its <see cref="Hurtbox"/>, and any hit kills it, which scores its points:
+/// the body falls dead with a cry and lies for <see cref="CorpseTime"/>, then breaks up into bricks, and vanishes once its
+/// shots have landed.
 /// </summary>
 public partial class Rifleman : CharacterBody2D, IEnemy
 {
     public const string ScenePath = "res://enemies/Rifleman.tscn";
 
+    /// <summary>Node group of the living Riflemen.</summary>
+    public static readonly StringName Group = "riflemen";
+
     /// <summary>How long the body lies dead before it vanishes, in seconds.</summary>
     public const float CorpseTime = 1f;
+
+    /// <summary>How far apart they stand, at least, so that each can be seen.</summary>
+    private const float ElbowRoom = 14f;
+
+    /// <summary>How far it falls below the screen before it dies: a pit, or the end of the level.</summary>
+    private const float PitDepth = 48f;
+
+    /// <summary>How far below its feet it looks for ground ahead: any less is a step down.</summary>
+    private const float StepDown = 96f;
+
+    /// <summary>How long it is off the ground before it shows, so that a small bump on its way does not.</summary>
+    private const float HopShowDelay = 0.05f;
 
     private static readonly WeaponStats Rifle = RiflemanTuning.Rifle;
 
@@ -40,6 +56,7 @@ public partial class Rifleman : CharacterBody2D, IEnemy
     private EnemyLife _life = null!;
     private RiflemanBrain _brain = null!;
     private RiflemanOrders _orders;
+    private float _airTime;
     private float _corpseTimeLeft;
 
     public event Action? Defeated;
@@ -57,6 +74,8 @@ public partial class Rifleman : CharacterBody2D, IEnemy
     /// </summary>
     [Export]
     public bool FacesRight { get; set; }
+
+    public bool Assaults { get; set; }
 
     /// <summary>What it is doing, from when it is ready.</summary>
     public RiflemanPhase Phase => _brain.Phase;
@@ -84,8 +103,15 @@ public partial class Rifleman : CharacterBody2D, IEnemy
         _shotSound = GetNode<AudioStreamPlayer2D>("%ShotSound");
         _deathSound = GetNode<AudioStreamPlayer2D>("%DeathSound");
         _life = new EnemyLife(RiflemanTuning.MaxHealth, RiflemanTuning.Points, Level.EventsOf(this));
-        _brain = new RiflemanBrain(GlobalPosition.X, PatrolRange, FacesRight ? Facing.Right : Facing.Left);
+        var facing = FacesRight ? Facing.Right : Facing.Left;
+        _brain = new RiflemanBrain(GlobalPosition.X, PatrolRange, DrawStandOff(), facing);
+        if (Assaults)
+        {
+            _brain.Attack();
+        }
+
         GetNode<Hurtbox>("%Hurtbox").HitTaken += OnHit;
+        AddToGroup(Group);
         ShowPhase();
     }
 
@@ -93,11 +119,16 @@ public partial class Rifleman : CharacterBody2D, IEnemy
     {
         _orders = _brain.Step(Senses(), (float)delta);
         var fallSpeed = Mathf.Min(Velocity.Y + (MovementTuning.Gravity * (float)delta), MovementTuning.MaxFallSpeed);
-        Velocity = new Vector2(_orders.VelocityX, fallSpeed);
+        Velocity = new Vector2(_orders.VelocityX, _orders.Hops ? -RiflemanTuning.HopSpeed : fallSpeed);
         MoveAndSlide();
+        _airTime = IsOnFloor() ? 0 : _airTime + (float)delta;
         if (IsDead)
         {
             Rot((float)delta);
+        }
+        else if (GlobalPosition.Y > this.GetScreenRect().End.Y + PitDepth)
+        {
+            Kill();
         }
 
         ShowPhase();
@@ -122,8 +153,8 @@ public partial class Rifleman : CharacterBody2D, IEnemy
     public void Kill() => OnHit(new Hit(Attack.Shot, int.MaxValue));
 
     /// <summary>
-    /// What it perceives: where it and the player stand, whether the screen shows it, and whether a wall stopped its
-    /// last move forward.
+    /// What it perceives: where it and the player stand, whether the screen shows it, whether it stands on the ground,
+    /// what stops it ahead, a wall or a pit, and whether there is room to stand here.
     /// </summary>
     private RiflemanSenses Senses() => new()
     {
@@ -132,8 +163,34 @@ public partial class Rifleman : CharacterBody2D, IEnemy
             ? player.GlobalPosition.X
             : null,
         OnScreen = this.GetScreenRect().HasPoint(GlobalPosition),
+        OnFloor = IsOnFloor(),
         Blocked = IsOnWall() && GetWallNormal().X * FacingSign < 0,
+        PitAhead = IsOnFloor() && !HasGroundAhead(),
+        Crowded = GetTree().GetNodesInGroup(Group).OfType<Rifleman>().Any(IsCrowdedBy),
     };
+
+    /// <summary>
+    /// Whether <paramref name="other"/> stands level with it or at its heels. Of two in the same place, only one feels
+    /// crowded, and moves on.
+    /// </summary>
+    private bool IsCrowdedBy(Rifleman other)
+    {
+        var ahead = (GlobalPosition.X - other.GlobalPosition.X) * FacingSign;
+        return other.Velocity.X == 0 && ahead < ElbowRoom
+            && (ahead > 0 || (ahead == 0 && other.GetInstanceId() < GetInstanceId()));
+    }
+
+    /// <summary>Whether there is ground to land on just ahead of its body.</summary>
+    private bool HasGroundAhead()
+    {
+        var from = GlobalPosition + new Vector2(FacingSign * 10, -1);
+        var ray = PhysicsRayQueryParameters2D.Create(from, from + new Vector2(0, StepDown), CollisionMask);
+        return GetWorld2D().DirectSpaceState.IntersectRay(ray).Count > 0;
+    }
+
+    private int DrawStandOff() => Level.Of(this) is { } level
+        ? level.Random.Next(RiflemanTuning.MinFirstStandOff, RiflemanTuning.MaxFirstStandOff + 1)
+        : RiflemanTuning.MaxFirstStandOff;
 
     private void OnHit(Hit hit)
     {
@@ -143,6 +200,7 @@ public partial class Rifleman : CharacterBody2D, IEnemy
         }
 
         _brain.Die();
+        RemoveFromGroup(Group);
         // Attacks find hurtboxes with physics queries, which a disabled shape leaves at once.
         _hurtShape.Disabled = true;
         _corpseTimeLeft = CorpseTime;
@@ -199,7 +257,8 @@ public partial class Rifleman : CharacterBody2D, IEnemy
         _alertMark.Visible = phase == RiflemanPhase.Alert;
         if (phase != RiflemanPhase.Dead)
         {
-            _body.ShowAnimation(RiflemanAnimations.Body(phase, walking: _orders.VelocityX != 0));
+            _body.ShowAnimation(
+                RiflemanAnimations.Body(phase, moving: _orders.VelocityX != 0, airborne: _airTime > HopShowDelay));
         }
     }
 }

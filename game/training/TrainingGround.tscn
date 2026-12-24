@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="PackedScene" path="res://player/Player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://training/TargetDummy.tscn" id="2_dummy"]
@@ -20,12 +20,13 @@
 [ext_resource type="Script" path="res://level/HitStopClock.cs" id="18_hit_stop_clock"]
 [ext_resource type="PackedScene" path="res://menus/PauseMenu.tscn" id="19_pause_menu"]
 [ext_resource type="PackedScene" path="res://menus/GameOverScreen.tscn" id="20_game_over"]
+[ext_resource type="Script" path="res://level/Spawner.cs" id="21_spawner"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(896, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground_past_pit"]
-size = Vector2(208, 32)
+size = Vector2(256, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_crates"]
 size = Vector2(32, 32)
@@ -90,15 +91,15 @@ patch_margin_right = 8
 axis_stretch_horizontal = 1
 
 [node name="GroundPastPit" type="StaticBody2D" parent="."]
-position = Vector2(1048, 200)
+position = Vector2(1072, 200)
 
 [node name="Shape" type="CollisionShape2D" parent="GroundPastPit"]
 shape = SubResource("RectangleShape2D_ground_past_pit")
 
 [node name="Look" type="NinePatchRect" parent="GroundPastPit"]
-offset_left = -104.0
+offset_left = -128.0
 offset_top = -24.0
-offset_right = 112.0
+offset_right = 136.0
 offset_bottom = 24.0
 mouse_filter = 2
 texture = ExtResource("9_ground")
@@ -193,6 +194,14 @@ texture = ExtResource("10_crate")
 centered = false
 offset = Vector2(-17, -25)
 
+[node name="FirstRush" type="Node2D" parent="."]
+position = Vector2(0, 184)
+script = ExtResource("21_spawner")
+Enemy = ExtResource("8_rifleman")
+Count = 5
+Interval = 2.0
+MaxAlive = 2
+
 [node name="LockZone" type="Node2D" parent="."]
 position = Vector2(384, 0)
 script = ExtResource("4_lock_zone")
@@ -207,6 +216,24 @@ position = Vector2(304, 184)
 [node name="FarRifleman" parent="LockZone" instance=ExtResource("8_rifleman")]
 position = Vector2(360, 184)
 PatrolRange = 16.0
+
+[node name="Reinforcements" type="Node2D" parent="LockZone"]
+position = Vector2(0, 184)
+script = ExtResource("21_spawner")
+Enemy = ExtResource("8_rifleman")
+Count = 7
+Interval = 1.2
+MaxAlive = 3
+Edges = 2
+
+[node name="LastRush" type="Node2D" parent="."]
+position = Vector2(620, 184)
+script = ExtResource("21_spawner")
+Enemy = ExtResource("8_rifleman")
+Count = 10
+Interval = 1.2
+MaxAlive = 3
+Edges = 2
 
 [node name="Checkpoint" parent="." instance=ExtResource("5_checkpoint")]
 position = Vector2(832, 184)

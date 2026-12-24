@@ -34,18 +34,8 @@ internal static class Trooper
     /// <summary>The legs standing, feet apart.</summary>
     private static readonly (LegPose Near, LegPose Far) Standing = (new(8), new(-8));
 
-    /// <summary>The legs in the air, going up: the near knee tucked up.</summary>
-    private static readonly (LegPose Near, LegPose Far) Jumping = (new(70, 100), new(10, 60));
-
     /// <summary>The legs in the air, coming down: both reaching for the landing.</summary>
     private static readonly (LegPose Near, LegPose Far) Falling = (new(25, 10), new(-20, 30));
-
-    /// <summary>
-    /// One leg through a stride: the foot lands in front, carries the body, pushes off behind, lifts, swings under the
-    /// body and reaches forward. The far leg runs half a stride apart.
-    /// </summary>
-    private static readonly LegPose[] Stride =
-        [new(35, 10), new(10, 15), new(-25, 10), new(-40, 60), new(5, 90), new(50, 70)];
 
     // How the torso holds the pistol, by aim.
     private static readonly Upper AimingForward = new(90, 20);
@@ -55,14 +45,12 @@ internal static class Trooper
 
     public static void AddTo(AssetSet assets)
     {
-        var run = Enumerable.Range(0, Stride.Length)
-            .Select(frame => Legs(Stride[frame], Stride[(frame + (Stride.Length / 2)) % Stride.Length]))
-            .ToList();
+        var run = Soldier.Run.Select(legs => Legs(legs.Near, legs.Far)).ToList();
         var animations = new List<Animation>
         {
             Animation.Of("legs_idle", 1, false, Legs(Standing.Near, Standing.Far)),
             Animation.Of("legs_run", RunSpeed, true, run),
-            Animation.Of("legs_jump", 1, false, Legs(Jumping.Near, Jumping.Far)),
+            Animation.Of("legs_jump", 1, false, Legs(Soldier.Jumping.Near, Soldier.Jumping.Far)),
             Animation.Of("legs_fall", 1, false, Legs(Falling.Near, Falling.Far)),
             Animation.Of("legs_crouch", 1, false, FoldedLegs(0)),
             Animation.Of("legs_crawl", CrawlSpeed, true, FoldedLegs(1), FoldedLegs(0), FoldedLegs(-1), FoldedLegs(0)),
@@ -91,7 +79,7 @@ internal static class Trooper
             "trooper-poses",
             Together(standing, aiming),
             Together(standing, Aiming(Aim.Up, false)),
-            Together(Legs(Jumping.Near, Jumping.Far), Aiming(Aim.Down, false)),
+            Together(Legs(Soldier.Jumping.Near, Soldier.Jumping.Far), Aiming(Aim.Down, false)),
             Together(Legs(Falling.Near, Falling.Far), aiming),
             Together(FoldedLegs(0), CrouchAim(false)),
             Together(FoldedLegs(0), Slashing(true)[1]),

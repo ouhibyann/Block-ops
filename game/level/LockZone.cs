@@ -7,7 +7,8 @@ namespace BlockOps.Game;
 /// <summary>
 /// Stretch of the level where the <see cref="LevelCamera"/> stops until every enemy of the zone is defeated, as
 /// <see cref="ScreenLock"/> says. Its x is where the left edge of the screen stops. Its enemies are the
-/// <see cref="IEnemy"/> nodes under it, at any depth, when it is ready.
+/// <see cref="IEnemy"/> nodes under it, at any depth, when it is ready, and all those that its <see cref="Spawner"/>
+/// nodes bring in.
 /// </summary>
 public partial class LockZone : Node2D
 {
@@ -24,8 +25,15 @@ public partial class LockZone : Node2D
     public override void _Ready()
     {
         AddToGroup(Group);
-        var enemies = FindChildren("*", owned: false).OfType<IEnemy>().ToList();
-        _lock = new ScreenLock(enemies.Count);
+        var nodes = FindChildren("*", owned: false);
+        var enemies = nodes.OfType<IEnemy>().ToList();
+        var spawners = nodes.OfType<Spawner>().ToList();
+        _lock = new ScreenLock(enemies.Count + spawners.Sum(spawner => spawner.Count));
+        foreach (var spawner in spawners)
+        {
+            spawner.EnemyGone += _lock.EnemyDefeated;
+        }
+
         foreach (var enemy in enemies)
         {
             enemy.Defeated += _lock.EnemyDefeated;

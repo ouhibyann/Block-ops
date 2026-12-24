@@ -8,25 +8,32 @@ namespace BlockOps.Core.Enemies;
 /// of its patrol and at walls, or stands guard without a patrol range. It spots the player within
 /// <see cref="RiflemanTuning.SightRange"/>, ahead or behind: it stops, turns to him and shows the alert for
 /// <see cref="RiflemanTuning.AlertTime"/>, unless he gets out of sight meanwhile. It then aims for
-/// <see cref="RiflemanTuning.AimTime"/>, its facing locked, and fires one shot straight ahead. After
-/// <see cref="RiflemanTuning.CooldownTime"/>, turned to the player, it aims again if he is still in sight, or goes back
-/// to its patrol. Off the screen, it waits.
+/// <see cref="RiflemanTuning.AimTime"/>, its facing locked, and fires one shot straight ahead. Off the screen, it waits.
+/// <para>
+/// Once it has fired, or from the start when it is sent <see cref="Attack">at the player</see>, it leaves its post for
+/// the assault, off the screen too: it runs at the player, hops over what blocks its way and stops short of a pit, until
+/// it is near enough, with elbow room. After <see cref="RiflemanTuning.AssaultTime"/>, once on the screen with him in
+/// sight, it stops to aim and fire again. It comes nearer after each shot: whoever stands still ends up surrounded.
+/// </para>
 /// </summary>
 public sealed class RiflemanBrain
 {
     private readonly float _post;
     private readonly float _patrolRange;
+    private float _standOff;
     private float _timeLeft;
 
     /// <summary>
     /// Brain of a Rifleman posted at <paramref name="post"/>, along x, and facing <paramref name="facing"/>. It patrols
-    /// <paramref name="patrolRange"/> pixels to each side of its post, or stands guard there with a range of 0.
+    /// <paramref name="patrolRange"/> pixels to each side of its post, or stands guard there with a range of 0. Its
+    /// assault first brings it <paramref name="standOff"/> pixels from the player.
     /// </summary>
-    public RiflemanBrain(float post, float patrolRange, Facing facing)
+    public RiflemanBrain(float post, float patrolRange, float standOff, Facing facing)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(patrolRange);
         _post = post;
         _patrolRange = patrolRange;
+        _standOff = standOff;
         Facing = facing;
     }
 
@@ -34,10 +41,19 @@ public sealed class RiflemanBrain
 
     public Facing Facing { get; private set; }
 
+    /// <summary>The Rifleman runs at the player from now on, wherever he is, without having to spot him.</summary>
+    public void Attack() => Enter(RiflemanPhase.Assault, RiflemanTuning.AssaultTime);
+
     /// <summary>Decides what the Rifleman does during a physics frame of <paramref name="delta"/> seconds.</summary>
     public RiflemanOrders Step(RiflemanSenses senses, float delta)
     {
-        if (Phase == RiflemanPhase.Dead || !senses.OnScreen)
+        if (!senses.OnScreen && Phase is RiflemanPhase.Aim or RiflemanPhase.Cooldown)
+        {
+            // The screen left it behind: it comes after the player.
+            Attack();
+        }
+
+        if (Phase == RiflemanPhase.Dead || (!senses.OnScreen && Phase != RiflemanPhase.Assault))
         {
             return default;
         }
@@ -48,12 +64,46 @@ public sealed class RiflemanBrain
             RiflemanPhase.Patrol => Patrol(senses, playerX),
             RiflemanPhase.Alert => Alert(senses, playerX, delta),
             RiflemanPhase.Aim => Aim(delta),
-            _ => Cooldown(senses, playerX, delta),
+            RiflemanPhase.Cooldown => Cooldown(delta),
+            _ => Assault(senses, delta),
         };
     }
 
     /// <summary>The Rifleman is killed: it does nothing more.</summary>
     public void Die() => Phase = RiflemanPhase.Dead;
+
+    private RiflemanOrders Assault(RiflemanSenses senses, float delta)
+    {
+        var ready = CountDown(delta);
+        if (senses.PlayerX is not { } x)
+        {
+            return default;
+        }
+
+        var offset = x - senses.X;
+        var distance = Math.Abs(offset);
+        Face(offset);
+        // Against a wall, it hops over rather than shoot at it.
+        if (ready && senses.OnScreen && senses.OnFloor && !senses.Blocked && distance <= RiflemanTuning.SightRange)
+        {
+            Enter(RiflemanPhase.Aim, RiflemanTuning.AimTime);
+            return default;
+        }
+
+        // Off the screen, it comes in however near the player is. In the air, it goes on: it never gives up on a hop.
+        var hasRoom = !senses.Crowded || distance <= RiflemanTuning.MinStandOff;
+        var isNear = senses.OnScreen && distance <= _standOff && hasRoom && !senses.Blocked;
+        if (senses.OnFloor && (isNear || senses.PitAhead))
+        {
+            return default;
+        }
+
+        return new RiflemanOrders
+        {
+            VelocityX = Math.Sign(offset) * RiflemanTuning.AssaultSpeed,
+            Hops = senses.Blocked && senses.OnFloor,
+        };
+    }
 
     private RiflemanOrders Patrol(RiflemanSenses senses, float? playerX)
     {
@@ -71,7 +121,7 @@ public sealed class RiflemanBrain
 
         var offset = senses.X - _post;
         var atEnd = Facing == Facing.Right ? offset >= _patrolRange : offset <= -_patrolRange;
-        if (atEnd || senses.Blocked)
+        if (atEnd || senses.Blocked || senses.PitAhead)
         {
             Facing = Facing == Facing.Right ? Facing.Left : Facing.Right;
         }
@@ -103,29 +153,16 @@ public sealed class RiflemanBrain
             return default;
         }
 
+        _standOff = Math.Max(_standOff - RiflemanTuning.PressOn, RiflemanTuning.MinStandOff);
         Enter(RiflemanPhase.Cooldown, RiflemanTuning.CooldownTime);
         return new RiflemanOrders { Fires = true };
     }
 
-    private RiflemanOrders Cooldown(RiflemanSenses senses, float? playerX, float delta)
+    private RiflemanOrders Cooldown(float delta)
     {
-        if (playerX is { } x)
+        if (CountDown(delta))
         {
-            Face(x - senses.X);
-        }
-
-        if (!CountDown(delta))
-        {
-            return default;
-        }
-
-        if (playerX is null)
-        {
-            Phase = RiflemanPhase.Patrol;
-        }
-        else
-        {
-            Enter(RiflemanPhase.Aim, RiflemanTuning.AimTime);
+            Attack();
         }
 
         return default;
