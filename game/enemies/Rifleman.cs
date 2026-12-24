@@ -116,6 +116,12 @@ public partial class Rifleman : CharacterBody2D, IEnemy
     }
 
     /// <summary>
+    /// Kills it outright, unless it is dead, with a shot that no health withstands: it dies as any killing hit kills
+    /// it, and scores its points.
+    /// </summary>
+    public void Kill() => OnHit(new Hit(Attack.Shot, int.MaxValue));
+
+    /// <summary>
     /// What it perceives: where it and the player stand, whether the screen shows it, and whether a wall stopped its
     /// last move forward.
     /// </summary>

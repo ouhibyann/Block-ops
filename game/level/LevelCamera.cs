@@ -59,6 +59,24 @@ public partial class LevelCamera : Camera2D
         ShowGo(left, width, (float)delta);
     }
 
+    /// <summary>
+    /// Moves the left edge of the screen to <paramref name="left"/> at once, with the GO prompt down, as the debug
+    /// console does to warp. The lock zones it moves past must be cleared first, or it stops at them again. A zone
+    /// that held the screen and is cleared by then puts up no GO; one still locked puts it up once cleared.
+    /// </summary>
+    public void JumpTo(float left)
+    {
+        GlobalPosition = GlobalPosition with { X = left };
+        ForceUpdateScroll();
+        if (_lockedZone?.Phase == LockPhase.Cleared)
+        {
+            _lockedZone = null;
+        }
+
+        _goPrompt.Hide();
+        _go.Visible = false;
+    }
+
     /// <summary>The nearest lock zone not cleared yet, if any: the camera can't scroll past it.</summary>
     private LockZone? NextZone()
     {

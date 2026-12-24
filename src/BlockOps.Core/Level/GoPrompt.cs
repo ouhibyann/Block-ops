@@ -36,4 +36,7 @@ public sealed class GoPrompt
         _time += delta;
         IsUp = IsUp && left < _goneAt;
     }
+
+    /// <summary>Takes the prompt down at once, as the debug console does when it moves the screen elsewhere.</summary>
+    public void Hide() => IsUp = false;
 }

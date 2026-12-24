@@ -232,6 +232,18 @@ public partial class Player : CharacterBody2D
     public void FallIntoPit() => Life.Fall();
 
     /// <summary>
+    /// Moves the feet to <paramref name="feet"/>, on the ground, at once, as the debug console does to warp: the body
+    /// stands there still, with no attack under way, and respawns there after a death or a fall.
+    /// </summary>
+    public void Teleport(Vector2 feet)
+    {
+        PlaceAt(feet, crouching: false);
+        _lastFloor = feet;
+        _lastFloorCrouching = false;
+        LastCheckpoint = feet;
+    }
+
+    /// <summary>
     /// Aims and attacks, and returns the attack made, if any. It runs once the body has moved and turned, and the legs
     /// show where they carry the torso, so the knife reaches from where the body now is and shots leave the gun.
     /// </summary>
@@ -413,6 +425,13 @@ public partial class Player : CharacterBody2D
     /// </summary>
     private void RespawnAt(Vector2 feet, bool crouching)
     {
+        PlaceAt(feet, crouching);
+        _respawnSound.Play();
+    }
+
+    /// <summary>Puts the feet at <paramref name="feet"/>, still, in the stance given, and with no attack under way.</summary>
+    private void PlaceAt(Vector2 feet, bool crouching)
+    {
         GlobalPosition = feet;
         Velocity = Vector2.Zero;
         Movement = new MovementState { Facing = Movement.Facing, IsCrouching = crouching };
@@ -421,7 +440,6 @@ public partial class Player : CharacterBody2D
         _grenadeThrow = default;
         _arms = default;
         _airborne = false;
-        _respawnSound.Play();
     }
 
     /// <summary>

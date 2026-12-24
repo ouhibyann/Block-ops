@@ -272,7 +272,16 @@ Rules for every asset, detailed in the art guide:
 ## Tuning and debugging
 
 - Balance values live in the C# code and in scene properties, which the Godot inspector edits. There are no separate tuning files.
-- A debug console opens with F1 in development builds, and doesn't exist in release builds. Commands: `god`, `give <weapon>`, `ammo`, `grenades <n>`, `lives <n>`, `warp <screen>`, `spawn <enemy>`, `kill_all`, `seed <n>`, `timescale <x>`.
+- A debug console opens with F1 in development builds, at the bottom of the screen, and pauses the game until F1 or Esc closes it. It doesn't exist in release builds. Its commands:
+  - `help` lists the commands;
+  - `god` turns god mode on or off: the enemies' attacks go through the player, but a pit still kills him;
+  - `give <weapon>` hands the player a weapon, and `ammo` refills its ammo;
+  - `grenades <0-20>` and `lives <1-9>` set the player's grenades and lives;
+  - `warp <screen>` takes the player to that screen of the level, past the lock zones before it;
+  - `spawn <enemy>` brings an enemy in, a third of a screen ahead of the player, facing him;
+  - `kill_all` kills every enemy alive, for their points;
+  - `seed` shows the seed that the luck of the level, such as where the cages stand, comes from, and `seed <number>` starts it over from that number, to play a run again with the same luck;
+  - `timescale <0.1-4>` slows the game down or speeds it up.
 
 ## Left out
 

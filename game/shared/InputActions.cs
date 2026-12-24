@@ -16,6 +16,9 @@ public static class InputActions
     public static readonly StringName Special = "special";
     public static readonly StringName Pause = "pause";
 
+    /// <summary>Opens and closes the debug console, in development builds: F1, with no gamepad binding.</summary>
+    public static readonly StringName ToggleConsole = "toggle_console";
+
     public static IReadOnlyList<StringName> All { get; } =
-        [MoveLeft, MoveRight, MoveUp, MoveDown, Jump, Shoot, Grenade, Special, Pause];
+        [MoveLeft, MoveRight, MoveUp, MoveDown, Jump, Shoot, Grenade, Special, Pause, ToggleConsole];
 }

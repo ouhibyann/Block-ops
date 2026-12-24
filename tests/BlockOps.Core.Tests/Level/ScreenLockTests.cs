@@ -108,4 +108,21 @@ public class ScreenLockTests
     {
         Assert.That(() => new ScreenLock(-1), Throws.TypeOf<ArgumentOutOfRangeException>());
     }
+
+    [Test]
+    public void Clear_WithEnemiesLeft_ClearsTheZoneAndIgnoresTheirDefeat()
+    {
+        var screenLock = new ScreenLock(2);
+        screenLock.Lock();
+
+        screenLock.Clear();
+        screenLock.EnemyDefeated();
+        screenLock.Lock();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(screenLock.Phase, Is.EqualTo(LockPhase.Cleared));
+            Assert.That(screenLock.EnemiesLeft, Is.Zero);
+        }
+    }
 }

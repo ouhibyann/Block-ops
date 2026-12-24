@@ -8,6 +8,17 @@ public partial class TestEnemy : Node2D, IEnemy
 {
     public event Action? Defeated;
 
-    /// <summary>Defeats the enemy, as the player's attacks would.</summary>
-    public void Defeat() => Defeated?.Invoke();
+    public bool IsDead { get; private set; }
+
+    /// <summary>Defeats the enemy, as the player's attacks would, unless it is dead.</summary>
+    public void Defeat()
+    {
+        if (!IsDead)
+        {
+            IsDead = true;
+            Defeated?.Invoke();
+        }
+    }
+
+    public void Kill() => Defeat();
 }

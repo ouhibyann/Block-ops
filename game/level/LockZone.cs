@@ -34,4 +34,9 @@ public partial class LockZone : Node2D
 
     /// <summary>The camera reaches the zone: it locks the screen, unless no enemy of the zone is left.</summary>
     public void Lock() => _lock.Lock();
+
+    /// <summary>
+    /// Clears the zone at once, whatever enemies of it are left, as the debug console does to warp past it.
+    /// </summary>
+    public void Clear() => _lock.Clear();
 }

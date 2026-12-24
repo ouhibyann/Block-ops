@@ -8,12 +8,12 @@ namespace BlockOps.Game.Tests;
 public static class GameScenes
 {
     /// <summary>
-    /// The scenes the game makes: the start screen, the level it opens, the ones it adds as it runs, and every scene
-    /// they instance, nested or not, each once.
+    /// The scenes the game makes: the start screen, the level it opens, the console it loads with them, the ones it
+    /// adds as it runs, and every scene they instance, nested or not, each once.
     /// </summary>
     public static List<PackedScene> All() => WithTheScenesTheyInstance(
         Boot.ScenePath, Boot.StartScenePath, Player.ScenePath, Rifleman.ScenePath, Bullet.ScenePath,
-        Grenade.ScenePath);
+        Grenade.ScenePath, DebugConsole.ScenePath);
 
     /// <summary>The scenes at <paramref name="paths"/>, and every scene they instance, nested or not, each once.</summary>
     private static List<PackedScene> WithTheScenesTheyInstance(params string[] paths)

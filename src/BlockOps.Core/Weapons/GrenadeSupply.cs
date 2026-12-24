@@ -46,8 +46,14 @@ public sealed class GrenadeSupply
     /// </summary>
     public void Refill() => SetCount(Math.Max(Count, WeaponTuning.GrenadesAtStart));
 
-    private void SetCount(int count)
+    /// <summary>
+    /// Sets the number of grenades to <paramref name="count"/>, from 0 to <see cref="WeaponTuning.MaxGrenades"/>, as the
+    /// debug console does. A change raises <see cref="GameEvents.GrenadesChanged"/>.
+    /// </summary>
+    public void SetCount(int count)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(count, WeaponTuning.MaxGrenades);
         if (count == Count)
         {
             return;

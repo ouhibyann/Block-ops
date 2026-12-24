@@ -35,8 +35,14 @@ public sealed class PlayerLife
     /// <summary>Whether the player is alive but invulnerable, after a respawn.</summary>
     public bool IsInvulnerable => !IsDead && _invulnerableTimeLeft > 0;
 
-    /// <summary>Whether an attack would kill the player: alive and not invulnerable.</summary>
-    public bool CanBeHit => !IsDead && !IsInvulnerable;
+    /// <summary>
+    /// Whether the enemies' attacks go through the player, as the debug console's <c>god</c> command sets it. A pit
+    /// still kills him.
+    /// </summary>
+    public bool GodMode { get; set; }
+
+    /// <summary>Whether an attack would kill the player: alive, not invulnerable, and not in god mode.</summary>
+    public bool CanBeHit => !IsDead && !IsInvulnerable && !GodMode;
 
     /// <summary>
     /// Whether the body of the invulnerable player is hidden, as it blinks: it shows for
@@ -53,6 +59,29 @@ public sealed class PlayerLife
 
     /// <summary>The player falls into a pit: it kills him, even invulnerable, unless he is already dead.</summary>
     public HitOutcome Fall() => IsDead ? HitOutcome.Ignored : Die(fell: true);
+
+    /// <summary>
+    /// Sets the lives left to <paramref name="lives"/>, at least 1, counting the one being played, as the debug console
+    /// does. A change raises <see cref="GameEvents.LivesChanged"/>. A dead player who has just lost his last life comes
+    /// back with them at the end of the death time.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The game is over.</exception>
+    public void SetLives(int lives)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(lives, 1);
+        if (IsGameOver)
+        {
+            throw new InvalidOperationException("The game is over.");
+        }
+
+        if (lives == Lives)
+        {
+            return;
+        }
+
+        Lives = lives;
+        _events.RaiseLivesChanged(lives);
+    }
 
     /// <summary>
     /// Counts down the death or invulnerable time during a physics frame of <paramref name="delta"/> seconds. At the end

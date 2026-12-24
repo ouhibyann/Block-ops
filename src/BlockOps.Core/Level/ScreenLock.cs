@@ -45,4 +45,14 @@ public sealed class ScreenLock
             Phase = LockPhase.Cleared;
         }
     }
+
+    /// <summary>
+    /// Clears the zone at once, whatever enemies of it are left, as the debug console does to warp past it. It then
+    /// ignores their defeat.
+    /// </summary>
+    public void Clear()
+    {
+        Phase = LockPhase.Cleared;
+        EnemiesLeft = 0;
+    }
 }

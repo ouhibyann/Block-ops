@@ -127,4 +127,38 @@ public class GrenadeSupplyTests
             Assert.That(_changes, Is.Empty);
         }
     }
+
+    [TestCase(0)]
+    [TestCase(WeaponTuning.MaxGrenades)]
+    public void SetCount_WithinTheRange_SetsItAndRaisesGrenadesChanged(int count)
+    {
+        var supply = new GrenadeSupply(_events);
+
+        supply.SetCount(count);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(supply.Count, Is.EqualTo(count));
+            Assert.That(_changes, Is.EqualTo(new[] { count }));
+        }
+    }
+
+    [Test]
+    public void SetCount_TheSameCount_RaisesNothing()
+    {
+        var supply = new GrenadeSupply(_events);
+
+        supply.SetCount(WeaponTuning.GrenadesAtStart);
+
+        Assert.That(_changes, Is.Empty);
+    }
+
+    [TestCase(-1)]
+    [TestCase(WeaponTuning.MaxGrenades + 1)]
+    public void SetCount_OutOfRange_ThrowsArgumentOutOfRange(int count)
+    {
+        var supply = new GrenadeSupply(_events);
+
+        Assert.That(() => supply.SetCount(count), Throws.TypeOf<ArgumentOutOfRangeException>());
+    }
 }

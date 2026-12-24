@@ -201,6 +201,90 @@ public class PlayerLifeTests
         }
     }
 
+    [Test]
+    public void TakeHit_InGodMode_IsIgnored()
+    {
+        _life.GodMode = true;
+
+        var outcome = _life.TakeHit();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(outcome, Is.EqualTo(HitOutcome.Ignored));
+            Assert.That(_life.IsDead, Is.False);
+            Assert.That(_life.CanBeHit, Is.False);
+            Assert.That(_raised, Is.Empty);
+        }
+    }
+
+    [Test]
+    public void Fall_InGodMode_Kills()
+    {
+        _life.GodMode = true;
+
+        var outcome = _life.Fall();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(outcome, Is.EqualTo(HitOutcome.Killed));
+            Assert.That(_life.Lives, Is.EqualTo(LifeTuning.LivesAtStart - 1));
+        }
+    }
+
+    [Test]
+    public void SetLives_AnotherNumber_SetsThemAndRaisesLivesChanged()
+    {
+        _life.SetLives(7);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_life.Lives, Is.EqualTo(7));
+            Assert.That(_raised, Is.EqualTo(new[] { "lives 7" }));
+        }
+    }
+
+    [Test]
+    public void SetLives_TheSameNumber_RaisesNothing()
+    {
+        _life.SetLives(LifeTuning.LivesAtStart);
+
+        Assert.That(_raised, Is.Empty);
+    }
+
+    [TestCase(0)]
+    [TestCase(-1)]
+    public void SetLives_BelowOne_ThrowsArgumentOutOfRange(int lives)
+    {
+        Assert.That(() => _life.SetLives(lives), Throws.TypeOf<ArgumentOutOfRangeException>());
+    }
+
+    [Test]
+    public void SetLives_AfterTheLastLifeIsLostBeforeTheGameIsOver_RespawnsThePlayer()
+    {
+        _life.SetLives(1);
+        _life.TakeHit();
+
+        _life.SetLives(2);
+        var (_, respawn) = StepUntilRespawn();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(respawn, Is.EqualTo(Respawn.OnTheSpot));
+            Assert.That(_life.IsGameOver, Is.False);
+            Assert.That(_life.Lives, Is.EqualTo(2));
+        }
+    }
+
+    [Test]
+    public void SetLives_OnceTheGameIsOver_ThrowsInvalidOperation()
+    {
+        _life.SetLives(1);
+        _life.TakeHit();
+        StepFrames(2 * DeathFrames);
+
+        Assert.That(() => _life.SetLives(3), Throws.InvalidOperationException);
+    }
+
     private static int Frames(float seconds) => (int)MathF.Round(seconds / Frame);
 
     /// <summary>
