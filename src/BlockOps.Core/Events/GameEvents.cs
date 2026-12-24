@@ -22,6 +22,9 @@ public sealed class GameEvents
     /// <summary>The number of grenades of the player changed: it gives the new number.</summary>
     public event Action<int>? GrenadesChanged;
 
+    /// <summary>The player holds another weapon: it gives the new one.</summary>
+    public event Action<WeaponKind>? WeaponChanged;
+
     /// <summary>
     /// The ammunition of the player's weapon changed: it gives the rounds left, or null for a weapon that never runs
     /// out, such as the pistol.
@@ -53,6 +56,8 @@ public sealed class GameEvents
     public void RaiseGrenadeMultiKill(int kills) => GrenadeMultiKill?.Invoke(kills);
 
     public void RaiseGrenadesChanged(int count) => GrenadesChanged?.Invoke(count);
+
+    public void RaiseWeaponChanged(WeaponKind weapon) => WeaponChanged?.Invoke(weapon);
 
     public void RaiseAmmoChanged(int? rounds) => AmmoChanged?.Invoke(rounds);
 

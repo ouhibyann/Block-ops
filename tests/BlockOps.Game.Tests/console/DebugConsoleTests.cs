@@ -149,7 +149,7 @@ public class DebugConsoleTests
         Press(console, Key.Enter);
 
         // The weapons and enemies of the game, which give and spawn take.
-        var help = string.Join(", ", new CommandParser(["pistol"], ["rifleman"]).Help);
+        var help = string.Join(", ", new CommandParser(["pistol", "hmg"], ["rifleman"]).Help);
         AssertArray(console.Log.TakeLast(2).ToArray()).ContainsExactly("> help", help);
         AssertString(Line(console).Text).IsEmpty();
         AssertBool(Line(console).IsEditing()).IsTrue();

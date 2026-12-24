@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://player/Player.cs" id="1_player"]
 [ext_resource type="Script" path="res://weapons/BulletPool.cs" id="2_bullet_pool"]
@@ -15,6 +15,12 @@
 [ext_resource type="PackedScene" path="res://shared/GroundShadow.tscn" id="13_ground_shadow"]
 [ext_resource type="Script" path="res://shared/OneShotEffect.cs" id="14_one_shot_effect"]
 [ext_resource type="SpriteFrames" path="res://art/effects/dust.tres" id="15_dust"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/heavy_shot.wav" id="16_heavy_shot"]
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_heavy_shot"]
+random_pitch = 1.06
+streams_count = 1
+stream_0/stream = ExtResource("16_heavy_shot")
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_standing"]
 size = Vector2(12, 30)
@@ -67,14 +73,14 @@ unique_name_in_owner = true
 sprite_frames = ExtResource("4_trooper")
 animation = &"legs_idle"
 centered = false
-offset = Vector2(-16, -32)
+offset = Vector2(-24, -40)
 
 [node name="Torso" type="AnimatedSprite2D" parent="Look"]
 unique_name_in_owner = true
 sprite_frames = ExtResource("4_trooper")
 animation = &"torso_aim_forward"
 centered = false
-offset = Vector2(-16, -32)
+offset = Vector2(-24, -40)
 
 [node name="AimForward" type="Node2D" parent="Look/Torso"]
 unique_name_in_owner = true
@@ -100,6 +106,30 @@ unique_name_in_owner = true
 [node name="Muzzle" type="Marker2D" parent="Look/Torso/AimCrouching"]
 position = Vector2(11, -6)
 
+[node name="HeavyGun" type="Marker2D" parent="Look/Torso"]
+unique_name_in_owner = true
+position = Vector2(2, -16)
+
+[node name="CrouchingHeavyGun" type="Marker2D" parent="Look/Torso"]
+unique_name_in_owner = true
+position = Vector2(3, -7)
+
+[node name="Casings" type="CPUParticles2D" parent="Look/Torso"]
+unique_name_in_owner = true
+position = Vector2(2, -16)
+emitting = false
+amount = 8
+lifetime = 0.55
+local_coords = false
+direction = Vector2(-0.6, -1)
+spread = 18.0
+gravity = Vector2(0, 520)
+initial_velocity_min = 90.0
+initial_velocity_max = 140.0
+scale_amount_min = 2.0
+scale_amount_max = 2.0
+color = Color(1, 0.8, 0.32, 1)
+
 [node name="Hand" type="Marker2D" parent="Look/Torso"]
 unique_name_in_owner = true
 position = Vector2(-4, -21)
@@ -117,7 +147,7 @@ visible = false
 sprite_frames = ExtResource("4_trooper")
 animation = &"die"
 centered = false
-offset = Vector2(-44, -32)
+offset = Vector2(-44, -40)
 
 [node name="JumpDust" type="AnimatedSprite2D" parent="."]
 unique_name_in_owner = true
@@ -143,6 +173,11 @@ script = ExtResource("14_one_shot_effect")
 unique_name_in_owner = true
 script = ExtResource("2_bullet_pool")
 
+[node name="HeavyBullets" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_bullet_pool")
+ShotLook = &"heavy"
+
 [node name="ThrownGrenades" type="Node2D" parent="."]
 unique_name_in_owner = true
 
@@ -152,6 +187,12 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 stream = ExtResource("6_pistol_shot")
 max_polyphony = 2
+bus = &"SFX"
+
+[node name="HeavyShotSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = SubResource("AudioStreamRandomizer_heavy_shot")
+max_polyphony = 3
 bus = &"SFX"
 
 [node name="SlashSound" type="AudioStreamPlayer2D" parent="Sounds"]

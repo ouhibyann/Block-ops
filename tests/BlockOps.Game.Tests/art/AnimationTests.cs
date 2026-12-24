@@ -30,9 +30,14 @@ public class AnimationTests
             from aim in Enum.GetValues<Aim>()
             from crouching in Both
             select TrooperAnimations.Torso(action, aim, crouching);
+        var heavyTorsoAnimations =
+            from action in Enum.GetValues<ArmsAction>()
+            from angle in Enumerable.Range(-90, 181)
+            from crouching in Both
+            select TrooperAnimations.HeavyTorso(action, angle, crouching);
 
         var missing = Missing(player, "%Legs", Enum.GetValues<LegsPose>().Select(TrooperAnimations.Legs))
-            .Concat(Missing(player, "%Torso", torsoAnimations))
+            .Concat(Missing(player, "%Torso", torsoAnimations.Concat(heavyTorsoAnimations)))
             .Concat(Missing(player, "%DeadLook", [TrooperAnimations.Die]));
 
         AssertNone(missing);
@@ -59,7 +64,9 @@ public class AnimationTests
     {
         var bullet = Instantiate(GD.Load<PackedScene>(Bullet.ScenePath));
         var shotLooks = new[] { Player.ScenePath, Rifleman.ScenePath }
-            .Select(shooter => Instantiate(GD.Load<PackedScene>(shooter)).GetNode<BulletPool>("%Bullets").ShotLook);
+            .Select(shooter => Instantiate(GD.Load<PackedScene>(shooter)))
+            .SelectMany(shooter => shooter.FindChildren("*", owned: false).OfType<BulletPool>())
+            .Select(pool => pool.ShotLook);
 
         AssertNone(Missing(bullet, "%Shot", shotLooks));
     }

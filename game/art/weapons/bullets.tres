@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=5 format=3]
+[gd_resource type="SpriteFrames" load_steps=6 format=3]
 
 [ext_resource type="Texture2D" path="res://art/weapons/bullets.png" id="1_sheet"]
 
@@ -8,11 +8,15 @@ region = Rect2(1, 1, 6, 2)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_1"]
 atlas = ExtResource("1_sheet")
-region = Rect2(1, 5, 6, 6)
+region = Rect2(1, 5, 14, 4)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_2"]
 atlas = ExtResource("1_sheet")
-region = Rect2(9, 5, 6, 6)
+region = Rect2(1, 11, 6, 6)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(9, 11, 6, 6)
 
 [resource]
 animations = [{
@@ -27,9 +31,17 @@ animations = [{
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_1")
+}],
+"loop": false,
+"name": &"heavy",
+"speed": 1.0
 }, {
+"frames": [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3")
 }],
 "loop": true,
 "name": &"rifle",

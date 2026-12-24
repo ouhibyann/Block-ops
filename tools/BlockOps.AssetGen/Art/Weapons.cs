@@ -21,12 +21,12 @@ internal static class Weapons
     public const string GrenadePath = "art/weapons/grenade";
 
     /// <summary>Height of a muzzle flash frame: its origin, the muzzle, is on its left edge, halfway down.</summary>
-    public const int FlashHeight = 8;
+    public const int FlashHeight = 14;
 
     /// <summary>Side of an explosion frame, centred on the blast: twice its reach.</summary>
     public const int ExplosionSize = 64;
 
-    private const int FlashWidth = 10;
+    private const int FlashWidth = 16;
 
     // Side of a frame of the grenade, centred on it: room for its cap however it turns.
     private const int GrenadeSize = 10;
@@ -49,10 +49,15 @@ internal static class Weapons
             BulletsPath,
             [
                 Animation.Of("pistol", 1, false, PistolShot()),
+                Animation.Of("heavy", 1, false, HeavyShot()),
                 Animation.Of("rifle", RifleShotSpeed, true, RifleShot(Ramp.LightTone), RifleShot(Ramp.ShineTone)),
             ]);
         assets.AddSpriteFrames(
-            MuzzleFlashPath, [Animation.Of("flash", FlashSpeed, false, BigFlash(), SmallFlash(), FlashFrame())]);
+            MuzzleFlashPath,
+            [
+                Animation.Of("flash", FlashSpeed, false, BigFlash(), SmallFlash(), FlashFrame()),
+                Animation.Of("heavy", FlashSpeed, false, HeavyFlash(), BigFlash(), FlashFrame()),
+            ]);
         assets.AddSpriteFrames(
             GrenadePath,
             [
@@ -99,6 +104,20 @@ internal static class Weapons
         return shot;
     }
 
+    /// <summary>The heavy gun's shot: a long streak, two blocks thick at its white-hot head, embers at its tail.</summary>
+    private static Canvas HeavyShot()
+    {
+        var shot = new Canvas(14, 4, 7, 2);
+        Scenery.Draw(
+            shot,
+            new Model().Add(
+                Place.Origin,
+                Scenery.Block(-7, 0, 8, 1, (_, u, _, _, _) => new(Palette.FireRamp, Ramp.DarkTone + (u / 3)), depth: 1),
+                Scenery.Block(1, -1, 5, 2, Fire(Ramp.ShineTone), depth: 1)),
+            glows: true);
+        return shot;
+    }
+
     /// <summary>The Rifleman's shot: a cube of fire, embers round a core of the <paramref name="core"/> tone, which pulses.</summary>
     private static Canvas RifleShot(int core)
     {
@@ -134,6 +153,16 @@ internal static class Weapons
         Scenery.Block(8, -1, 1, 2, Fire(Ramp.MidTone), depth: 1),
         Scenery.Block(4, -3, 1, 1, Fire(Ramp.LightTone), depth: 1),
         Scenery.Block(4, 2, 1, 1, Fire(Ramp.LightTone), depth: 1));
+
+    /// <summary>The flash of the heavy gun: a ball of white fire, a long jet and a cross of flames around it.</summary>
+    private static Canvas HeavyFlash() => Flash(
+        Scenery.Block(0, -3, 5, 6, Fire(Ramp.ShineTone), depth: 1),
+        Scenery.Block(5, -2, 6, 4, Fire(Ramp.LightTone), depth: 1),
+        Scenery.Block(11, -1, 4, 2, Fire(Ramp.MidTone), depth: 1),
+        Scenery.Block(3, -6, 3, 3, Fire(Ramp.LightTone), depth: 1),
+        Scenery.Block(3, 3, 3, 3, Fire(Ramp.LightTone), depth: 1),
+        Scenery.Block(8, -5, 2, 2, Fire(Ramp.MidTone), depth: 1),
+        Scenery.Block(8, 3, 2, 2, Fire(Ramp.MidTone), depth: 1));
 
     /// <summary>The flash dying down.</summary>
     private static Canvas SmallFlash() => Flash(

@@ -1,3 +1,4 @@
+using System.Linq;
 using BlockOps.Core.Animation;
 using BlockOps.Core.Weapons;
 using Godot;
@@ -30,6 +31,10 @@ public static class TrooperAnimations
     private static readonly StringName CrouchShoot = "torso_crouch_shoot";
     private static readonly StringName CrouchSlash = "torso_crouch_slash";
     private static readonly StringName CrouchThrow = "torso_crouch_throw";
+    private static readonly StringName HeavyCrouchAim = "torso_heavy_crouch_aim";
+    private static readonly StringName HeavyCrouchShoot = "torso_heavy_crouch_shoot";
+    private static readonly StringName[] HeavyAim = HeavyTorsos("aim");
+    private static readonly StringName[] HeavyShoot = HeavyTorsos("shoot");
 
     public static StringName Legs(LegsPose pose) => pose switch
     {
@@ -54,4 +59,31 @@ public static class TrooperAnimations
         _ when crouching => CrouchAim,
         _ => aim switch { Aim.Up => AimUp, Aim.Down => AimDown, _ => AimForward },
     };
+
+    /// <summary>
+    /// The torso doing <paramref name="action"/> with the heavy machine gun, or else holding it. Standing, the gun points
+    /// <paramref name="gunAngle"/> degrees up from forward, at the nearest angle drawn; crouched, forward only.
+    /// </summary>
+    public static StringName HeavyTorso(ArmsAction action, float gunAngle, bool crouching)
+    {
+        if (action is ArmsAction.Slash or ArmsAction.Throw)
+        {
+            return Torso(action, Aim.Forward, crouching);
+        }
+
+        var shoots = action == ArmsAction.Shoot;
+        if (crouching)
+        {
+            return shoots ? HeavyCrouchShoot : HeavyCrouchAim;
+        }
+
+        return (shoots ? HeavyShoot : HeavyAim)[Mathf.RoundToInt((gunAngle + 90) / TrooperPose.GunAngleStep)];
+    }
+
+    /// <summary>The animations of the heavy gun aiming or shooting, from straight down to straight up.</summary>
+    private static StringName[] HeavyTorsos(string action) =>
+    [
+        .. Enumerable.Range(0, (180 / TrooperPose.GunAngleStep) + 1)
+            .Select(step => new StringName($"torso_heavy_{action}_{(step * TrooperPose.GunAngleStep) - 90}")),
+    ];
 }

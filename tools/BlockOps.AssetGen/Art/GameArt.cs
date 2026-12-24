@@ -25,6 +25,7 @@ internal static class GameArt
         Trooper.AddTo(assets);
         Rifleman.AddTo(assets);
         Weapons.AddTo(assets);
+        Pickups.AddTo(assets);
         Effects.AddTo(assets);
         Props.AddTo(assets);
         Backdrop.AddTo(assets);

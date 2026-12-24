@@ -47,7 +47,7 @@ unique_name_in_owner = true
 sprite_frames = ExtResource("4_rifleman")
 animation = &"idle"
 centered = false
-offset = Vector2(-16, -32)
+offset = Vector2(-24, -40)
 
 [node name="Muzzle" type="Marker2D" parent="Look"]
 unique_name_in_owner = true
@@ -69,7 +69,7 @@ visible = false
 sprite_frames = ExtResource("4_rifleman")
 animation = &"die"
 centered = false
-offset = Vector2(-44, -32)
+offset = Vector2(-44, -40)
 
 [node name="Bricks" parent="DeadLook" instance=ExtResource("7_brick_burst")]
 unique_name_in_owner = true

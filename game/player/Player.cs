@@ -12,12 +12,12 @@ namespace BlockOps.Game;
 /// The player's trooper. Each physics frame it reads the controls, lets <see cref="PlayerMovement"/> decide the
 /// movement, then moves the body and shows its legs, as <see cref="TrooperPose"/> rules, with the torso riding them.
 /// Next, it aims with <see cref="Aiming"/> and attacks when the <see cref="Trigger"/> allows: it slashes the enemies
-/// its <see cref="Knife"/> reaches, if any, or else fires its pistol from the gun of the stance and aim. Apart from
-/// that, it throws a <see cref="Grenade"/> from the hand of the stance when <see cref="GrenadeThrow"/> allows, whatever
-/// the aim. Last, the torso shows the attack or the throw for a moment, or else the gun held along the aim. Each shot,
-/// slash, throw, jump and landing is heard as it happens, and dust flies from its feet as it jumps and lands. The
-/// enemies' attacks hit its <see cref="Hurtbox"/>, and one kills: the body falls dead with a wail, taking no orders,
-/// until <see cref="PlayerLife"/> respawns it, to a rising arpeggio.
+/// its <see cref="Knife"/> reaches, if any, or else fires the <see cref="HeldWeapon"/> in its hands. Apart from that, it
+/// throws a <see cref="Grenade"/> from the hand of the stance when <see cref="GrenadeThrow"/> allows, whatever the aim.
+/// Last, the torso shows the attack or the throw for a moment, or else the gun held along the aim. Each shot, slash,
+/// throw, jump and landing is heard as it happens, and dust flies from its feet as it jumps and lands. The enemies'
+/// attacks hit its <see cref="Hurtbox"/>, and one kills: the body falls dead with a wail, taking no orders, until
+/// <see cref="PlayerLife"/> respawns it, to a rising arpeggio, with nothing but its pistol.
 /// </summary>
 public partial class Player : CharacterBody2D
 {
@@ -32,7 +32,8 @@ public partial class Player : CharacterBody2D
     private const uint PlatformsLayerBit = 1u << (PhysicsLayers.Platforms - 1);
     private const uint EnemyHurtboxesLayerBit = 1u << (PhysicsLayers.EnemyHurtboxes - 1);
 
-    private static readonly WeaponStats Weapon = WeaponTuning.Pistol;
+    private static readonly StringName PistolFlash = "flash";
+    private static readonly StringName HeavyFlash = "heavy";
 
     private readonly List<Hurtbox> _targets = [];
     private CollisionShape2D _standingShape = null!;
@@ -48,15 +49,20 @@ public partial class Player : CharacterBody2D
     private Marker2D _upMuzzle = null!;
     private Marker2D _downMuzzle = null!;
     private Marker2D _crouchingMuzzle = null!;
+    private Marker2D _heavyGun = null!;
+    private Marker2D _crouchingHeavyGun = null!;
+    private CpuParticles2D _casings = null!;
     private OneShotEffect _muzzleFlash = null!;
     private Marker2D _hand = null!;
     private Marker2D _crouchingHand = null!;
     private BulletPool _bullets = null!;
+    private BulletPool _heavyBullets = null!;
     private Node2D _thrownGrenades = null!;
     private OneShotEffect _jumpDust = null!;
     private OneShotEffect _landDust = null!;
     private PackedScene _grenadeScene = null!;
     private AudioStreamPlayer2D _shotSound = null!;
+    private AudioStreamPlayer2D _heavyShotSound = null!;
     private AudioStreamPlayer2D _slashSound = null!;
     private AudioStreamPlayer2D _throwSound = null!;
     private AudioStreamPlayer2D _jumpSound = null!;
@@ -71,6 +77,13 @@ public partial class Player : CharacterBody2D
     private TriggerState _trigger;
     private GrenadeThrowState _grenadeThrow;
     private ArmsState _arms;
+
+    /// <summary>
+    /// Where the gun points, in degrees up from forward: along the aim, or on its way there while an automatic weapon
+    /// fires.
+    /// </summary>
+    private float _gunAngle;
+
     private LegsPose _legsPose;
     private Vector2 _lastFloor;
     private bool _lastFloorCrouching;
@@ -86,6 +99,9 @@ public partial class Player : CharacterBody2D
     /// <see cref="GameEvents.LivesChanged"/>: those of its <see cref="Level"/>, from when the player is ready.
     /// </summary>
     public GameEvents Events { get; private set; } = null!;
+
+    /// <summary>The gun in the player's hands, from when the player is ready.</summary>
+    public HeldWeapon Weapon { get; private set; } = null!;
 
     /// <summary>The player's grenades, from when the player is ready.</summary>
     public GrenadeSupply Grenades { get; private set; } = null!;
@@ -105,6 +121,8 @@ public partial class Player : CharacterBody2D
     /// <summary>Aim after the last physics frame.</summary>
     public Aim Aim { get; private set; }
 
+    private bool HoldsHeavyGun => Weapon.Kind == WeaponKind.HeavyMachineGun;
+
     public override void _Ready()
     {
         AddToGroup(Group);
@@ -121,16 +139,22 @@ public partial class Player : CharacterBody2D
         _upMuzzle = GetNode<Marker2D>("%AimUp/Muzzle");
         _downMuzzle = GetNode<Marker2D>("%AimDown/Muzzle");
         _crouchingMuzzle = GetNode<Marker2D>("%AimCrouching/Muzzle");
+        _heavyGun = GetNode<Marker2D>("%HeavyGun");
+        _crouchingHeavyGun = GetNode<Marker2D>("%CrouchingHeavyGun");
+        _casings = GetNode<CpuParticles2D>("%Casings");
         _muzzleFlash = GetNode<OneShotEffect>("%MuzzleFlash");
         _hand = GetNode<Marker2D>("%Hand");
         _crouchingHand = GetNode<Marker2D>("%CrouchingHand");
         _bullets = GetNode<BulletPool>("%Bullets");
-        _bullets.Fill(Weapon.MaxShotsOnScreen);
+        _bullets.Fill(WeaponTuning.Pistol.MaxShotsOnScreen);
+        _heavyBullets = GetNode<BulletPool>("%HeavyBullets");
+        _heavyBullets.Fill(WeaponTuning.HeavyMachineGun.MaxShotsOnScreen);
         _thrownGrenades = GetNode<Node2D>("%ThrownGrenades");
         _grenadeScene = GD.Load<PackedScene>(Grenade.ScenePath);
         _jumpDust = GetNode<OneShotEffect>("%JumpDust");
         _landDust = GetNode<OneShotEffect>("%LandDust");
         _shotSound = GetNode<AudioStreamPlayer2D>("%ShotSound");
+        _heavyShotSound = GetNode<AudioStreamPlayer2D>("%HeavyShotSound");
         _slashSound = GetNode<AudioStreamPlayer2D>("%SlashSound");
         _throwSound = GetNode<AudioStreamPlayer2D>("%ThrowSound");
         _jumpSound = GetNode<AudioStreamPlayer2D>("%JumpSound");
@@ -138,6 +162,7 @@ public partial class Player : CharacterBody2D
         _deathSound = GetNode<AudioStreamPlayer2D>("%DeathSound");
         _respawnSound = GetNode<AudioStreamPlayer2D>("%RespawnSound");
         Events = Level.EventsOf(this);
+        Weapon = new HeldWeapon(Events);
         Grenades = new GrenadeSupply(Events);
         Life = new PlayerLife(Events, Grenades);
         _hurtbox.HitTaken += _ => Life.TakeHit();
@@ -265,14 +290,21 @@ public partial class Player : CharacterBody2D
     {
         Aim = Aiming.Resolve(
             Input.GetAxis(InputActions.MoveUp, InputActions.MoveDown), IsOnFloor(), Movement.IsCrouching);
+        var pressed = Input.IsActionJustPressed(InputActions.Shoot);
+        var held = Input.IsActionPressed(InputActions.Shoot);
+        // The gun sweeps from one aim to another as it fires on, but the first shot of a press goes where he aims.
+        _gunAngle = held && !pressed && !Movement.IsCrouching
+            ? Aiming.Sweep(_gunAngle, Aim, Weapon.Stats.SweepTime, delta)
+            : Aiming.Angle(Aim);
         FindTargetsInReach();
         var input = new TriggerInput
         {
-            Pressed = Input.IsActionJustPressed(InputActions.Shoot),
+            Pressed = pressed,
+            Held = held,
             EnemyInReach = _targets.Count > 0,
-            ShotsOnScreen = _bullets.Flying,
+            ShotsOnScreen = (HoldsHeavyGun ? _heavyBullets : _bullets).Flying,
         };
-        var trigger = Trigger.Step(_trigger, Weapon, input, delta);
+        var trigger = Trigger.Step(_trigger, Weapon.Stats, input, delta);
         _trigger = trigger.State;
         switch (trigger.Attack)
         {
@@ -327,18 +359,41 @@ public partial class Player : CharacterBody2D
     }
 
     /// <summary>
-    /// Fires a bullet from the gun of the stance and aim, along the aim, with a crack and a flash at the muzzle.
+    /// Fires a round along the gun, or a little astray for one that spreads its shots, with a crack and a flash at the
+    /// muzzle. The last round of a gun leaves the pistol in his hands.
     /// </summary>
     private void Shoot()
     {
-        var muzzle = Movement.IsCrouching ? _crouchingMuzzle
-            : Aim == Aim.Up ? _upMuzzle
-            : Aim == Aim.Down ? _downMuzzle
-            : _forwardMuzzle;
-        _bullets.Fire(muzzle.GlobalPosition, Aiming.Direction(Aim, Movement.Facing).ToGodot(), Weapon);
-        // The flash turns with the look, which faces the body's way: it points along the aim facing right.
-        _muzzleFlash.ShowAt(muzzle.GlobalPosition, Aiming.Direction(Aim, Facing.Right).ToGodot().Angle());
-        _shotSound.Play();
+        var stats = Weapon.Stats;
+        var chance = Level.Of(this)?.Random.NextDouble() ?? 0.5;
+        var stray = (float)((chance * 2) - 1) * stats.Spread;
+        var direction = Aiming.Direction(_gunAngle + stray, Movement.Facing).ToGodot();
+        // The flash turns with the look, which faces the body's way: it points along the gun facing right.
+        var flashAngle = Aiming.Direction(_gunAngle, Facing.Right).ToGodot().Angle();
+        if (HoldsHeavyGun)
+        {
+            var gun = Movement.IsCrouching ? _crouchingHeavyGun : _heavyGun;
+            var barrel = Aiming.Direction(_gunAngle, Movement.Facing).ToGodot() * TrooperPose.HeavyGunReach;
+            var muzzle = gun.GlobalPosition + barrel;
+            _heavyBullets.Fire(muzzle, direction, stats);
+            _muzzleFlash.Animation = HeavyFlash;
+            _muzzleFlash.ShowAt(muzzle, flashAngle);
+            _casings.Position = gun.Position;
+            _heavyShotSound.Play();
+        }
+        else
+        {
+            var muzzle = Movement.IsCrouching ? _crouchingMuzzle
+                : Aim == Aim.Up ? _upMuzzle
+                : Aim == Aim.Down ? _downMuzzle
+                : _forwardMuzzle;
+            _bullets.Fire(muzzle.GlobalPosition, direction, stats);
+            _muzzleFlash.Animation = PistolFlash;
+            _muzzleFlash.ShowAt(muzzle.GlobalPosition, flashAngle);
+            _shotSound.Play();
+        }
+
+        Weapon.UseRound();
     }
 
     /// <summary>
@@ -383,13 +438,19 @@ public partial class Player : CharacterBody2D
 
     /// <summary>
     /// Shows over the legs what the arms do after the <paramref name="attack"/> and the throw of the frame, if any: an
-    /// action shows from its start, even over the same one, for its time; the gun is held along the aim otherwise.
+    /// action shows from its start, even over the same one, for its time; the gun is held along the aim otherwise. The
+    /// heavy gun spits its casings for as long as it fires.
     /// </summary>
     private void ShowTorso(Attack? attack, bool throws, float delta)
     {
         var arms = TrooperPose.Arms(_arms, attack, throws, delta);
         _arms = arms.State;
-        _torso.ShowAnimation(TrooperAnimations.Torso(_arms.Action, Aim, Movement.IsCrouching), arms.Starts);
+        _torso.ShowAnimation(
+            HoldsHeavyGun
+                ? TrooperAnimations.HeavyTorso(_arms.Action, _gunAngle, Movement.IsCrouching)
+                : TrooperAnimations.Torso(_arms.Action, Aim, Movement.IsCrouching),
+            arms.Starts);
+        _casings.Emitting = HoldsHeavyGun && _arms.Action == ArmsAction.Shoot;
     }
 
     /// <summary>Whether the floor under the body is a one-way platform, from the collisions of its last move.</summary>
@@ -435,11 +496,12 @@ public partial class Player : CharacterBody2D
 
     /// <summary>
     /// Brings the body back to life with its feet at <paramref name="feet"/>, still, in the stance given, and with no
-    /// attack under way, to the arpeggio of the respawn.
+    /// attack under way, to the arpeggio of the respawn. The gun he died with is lost: he has his pistol.
     /// </summary>
     private void RespawnAt(Vector2 feet, bool crouching)
     {
         PlaceAt(feet, crouching);
+        Weapon.Drop();
         _respawnSound.Play();
     }
 
@@ -467,6 +529,7 @@ public partial class Player : CharacterBody2D
         {
             _deadLook.ShowAnimation(TrooperAnimations.Die, restart: true);
             _deathSound.Play();
+            _casings.Emitting = false;
         }
 
         _deadLook.Visible = Life.IsDead;

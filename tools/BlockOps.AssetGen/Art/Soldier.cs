@@ -1,4 +1,5 @@
 using BlockOps.AssetGen.Imaging;
+using BlockOps.Core.Animation;
 
 namespace BlockOps.AssetGen.Art;
 
@@ -76,10 +77,14 @@ internal static class Soldier
     /// <summary>From the shoulder to the middle of the fist, where the hand holds things.</summary>
     public const double Reach = 5.5;
 
-    /// <summary>Side of a soldier's frame, in pixels.</summary>
-    public const int Size = 32;
 
-    /// <summary>Where the model's origin goes on a frame: the near sole on the frame's bottom row.</summary>
+    /// <summary>Side of a soldier's frame, in pixels: room for the longest gun, whichever way it points.</summary>
+    public const int Size = 48;
+
+    /// <summary>Row of the origin of a soldier's frame, under his feet: a gun pointing down reaches below them.</summary>
+    public const int OriginY = 40;
+
+    /// <summary>Where the model's origin goes on a frame: the near sole on the row above the frame's origin.</summary>
     public const double FrameX = 0;
 
     public const double FrameY = -2;
@@ -129,6 +134,21 @@ internal static class Soldier
     private static readonly Paint Wood = Toned(Palette.BrownRamp, Ramp.MidTone, (Face.Near, ["33333", "22222", "11111"]));
 
     private static readonly Paint Blade = Paints.Solid(Palette.SteelRamp, Ramp.LightTone);
+
+    private static readonly Paint Receiver =
+        Toned(Palette.GreyRamp, Ramp.MidTone, (Face.Near, ["3333333333", "2222222222", "2222222222", "1111111111"]));
+
+    private static readonly Paint Jacket =
+        Toned(Palette.SteelRamp, Ramp.MidTone, (Face.Near, ["333333333", "202020202", "111111111"]));
+
+    private static readonly Paint Muzzle = Toned(Palette.GreyRamp, Ramp.DarkTone, (Face.Near, ["222", "111", "111", "000"]));
+
+    // The rounds: a band of brass going up into the gun, over the box that it comes from.
+    private static readonly Paint RoundsBox = Toned(Palette.OliveRamp, Ramp.MidTone, (Face.Near, ["33333", "22222", "22222", "11111"]))
+        .With(
+            new Dictionary<char, Texel> { ['b'] = new(Palette.FireRamp, Ramp.LightTone), ['o'] = new(Palette.FireRamp) },
+            ["bobob"],
+            Face.Near);
 
     /// <summary>The legs at each frame of a run, the far one half a stride apart from the near one.</summary>
     public static IReadOnlyList<(LegPose Near, LegPose Far)> Run { get; } =
@@ -204,6 +224,21 @@ internal static class Soldier
     /// <summary>The muzzle of a rifle held as <see cref="Rifle"/> holds it.</summary>
     public static Vector RifleMuzzle(Vector grip, double aim) => Held(grip, aim).Apply(new Vector(9, 1, 0.5));
 
+    /// <summary>
+    /// A heavy machine gun turning about <paramref name="pivot"/>, on its bore, and pointing <paramref name="aim"/>
+    /// degrees up from forward: a dark receiver with a brass-fed box of rounds under it, a vented jacket round the barrel
+    /// and a fat muzzle, <see cref="TrooperPose.HeavyGunReach"/> blocks from the pivot.
+    /// </summary>
+    public static Model HeavyMachineGun(Vector pivot, double aim)
+    {
+        var place = new Place(Turn.Swing(aim), pivot);
+        return new Model()
+            .Add(place, Box.Of(-1, -6, 0, 5, 4, 2, RoundsBox))
+            .Add(place, Box.Of(-5, -5, 0, 2, 3, 1, Wood))
+            .Add(place, Box.Of(3, -1.5, 0, 9, 3, 2, Jacket), Box.Of(12, -2, 0, 3, 4, 2, Muzzle))
+            .Add(place, Box.Of(-7, -2, 0, 10, 4, 2, Receiver), Box.Of(-3, 2, 0, 4, 1, 1, Metal));
+    }
+
     /// <summary>A knife in the fist at <paramref name="grip"/>, its blade pointing <paramref name="aim"/> degrees up from forward.</summary>
     public static Model Knife(Vector grip, double aim) =>
         new Model().Add(Held(grip, aim), Box.Of(1, -0.5, 0, 5, 1, 1, Blade));
@@ -225,8 +260,8 @@ internal static class Soldier
     public static (double X, double Y) OnScreen(Vector point) =>
         (View.Right.Dot(point) + FrameX, View.Down.Dot(point) + FrameY);
 
-    /// <summary>An empty frame of a soldier, <see cref="Size"/> pixels square, its origin in the middle of its bottom edge.</summary>
-    public static Canvas Frame() => new(Size, Size, Size / 2, Size);
+    /// <summary>An empty frame of a soldier, <see cref="Size"/> pixels square, its origin in the middle of row <see cref="OriginY"/>.</summary>
+    public static Canvas Frame() => new(Size, Size, Size / 2, OriginY);
 
     /// <summary>A frame of a soldier, as <see cref="Frame()"/> gives it, with <paramref name="model"/> on it, not outlined.</summary>
     public static Canvas Frame(Model model)
@@ -255,7 +290,7 @@ internal static class Soldier
                 tipped.Add(Place.Origin, drop(index));
             }
 
-            var frame = new Canvas(FallWidth, Size, FallOriginX, Size);
+            var frame = new Canvas(FallWidth, Size, FallOriginX, OriginY);
             frame.Draw(tipped, View, FrameX, FrameY);
             frame.Outline(Palette.Ink);
             return frame;

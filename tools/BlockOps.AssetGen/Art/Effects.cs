@@ -16,6 +16,9 @@ internal static class Effects
     /// <summary>Pieces of a target dummy: its wooden post, its board and the rings on it.</summary>
     public const string DummyDebrisPath = "art/effects/debris_dummy.png";
 
+    /// <summary>Pieces of a weapon crate: its red sides and its steel frame.</summary>
+    public const string CrateDebrisPath = "art/effects/debris_crate.png";
+
     /// <summary>The "!" over an enemy who spots the player.</summary>
     public const string AlertPath = "art/effects/alert.png";
 
@@ -87,6 +90,15 @@ internal static class Effects
                 [Scenery.Block(-2, -1, 4, 3, Ring, depth: 2)],
                 [Scenery.Block(-1, -1, 3, 2, red, depth: 1)],
                 [Scenery.Block(-1, -2, 2, 4, cream, depth: 2)]));
+        var steel = Paints.Solid(Palette.SteelRamp);
+        assets.AddImage(
+            CrateDebrisPath,
+            Debris(
+                [Scenery.Block(-2, -2, 4, 4, red, depth: 1)],
+                [Scenery.Block(-2, -1, 5, 2, red, depth: 1)],
+                [Scenery.Block(-2, -1, 3, 3, red, depth: 1), Scenery.Block(1, -1, 1, 3, steel, depth: 1)],
+                [Scenery.Block(-2, 0, 5, 1, steel, depth: 1)],
+                [Scenery.Block(-1, -2, 2, 4, cream, depth: 1)]));
         assets.AddImage(AlertPath, Alert());
         assets.AddSpriteFrames(
             DustPath, [Animation.Of("jump", DustSpeed, false, JumpDust()), Animation.Of("land", DustSpeed, false, LandDust())]);

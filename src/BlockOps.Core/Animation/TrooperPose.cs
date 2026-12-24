@@ -12,6 +12,14 @@ public static class TrooperPose
     /// <summary>How long a shot shows, in seconds: the gun recoils.</summary>
     public const float ShootShowTime = 0.1f;
 
+    /// <summary>
+    /// Degrees between two of the angles that the heavy gun is drawn at, from straight down to straight up, as it sweeps.
+    /// </summary>
+    public const int GunAngleStep = 30;
+
+    /// <summary>From where the heavy gun turns to its muzzle, in pixels.</summary>
+    public const float HeavyGunReach = 15;
+
     /// <summary>How long a slash shows, in seconds.</summary>
     public const float SlashShowTime = 0.15f;
 
