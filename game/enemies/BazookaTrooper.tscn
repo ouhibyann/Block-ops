@@ -1,0 +1,29 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/FootSoldier.tscn" id="1_foot_soldier"]
+[ext_resource type="Script" path="res://enemies/BazookaTrooper.cs" id="2_bazooka_trooper"]
+[ext_resource type="SpriteFrames" path="res://art/enemies/bazooka_trooper.tres" id="3_frames"]
+[ext_resource type="Texture2D" path="res://art/effects/debris_bazooka_trooper.png" id="4_debris"]
+[ext_resource type="PackedScene" path="res://weapons/MuzzleFlash.tscn" id="5_muzzle_flash"]
+
+[node name="BazookaTrooper" instance=ExtResource("1_foot_soldier")]
+script = ExtResource("2_bazooka_trooper")
+
+[node name="Body" parent="Look"]
+sprite_frames = ExtResource("3_frames")
+animation = &"idle"
+
+[node name="Muzzle" type="Marker2D" parent="Look"]
+unique_name_in_owner = true
+position = Vector2(14, -16)
+
+[node name="MuzzleFlash" parent="Look" instance=ExtResource("5_muzzle_flash")]
+unique_name_in_owner = true
+animation = &"heavy"
+
+[node name="DeadLook" parent="."]
+sprite_frames = ExtResource("3_frames")
+animation = &"die"
+
+[node name="Bricks" parent="DeadLook"]
+texture = ExtResource("4_debris")

@@ -11,4 +11,7 @@ public enum SpawnEdges
 
     /// <summary>Both in turn, the right one first.</summary>
     Both,
+
+    /// <summary>The top edge, anywhere along it but over the player, for enemies who drop in.</summary>
+    Top,
 }

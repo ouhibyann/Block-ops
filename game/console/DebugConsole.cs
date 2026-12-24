@@ -50,15 +50,13 @@ public partial class DebugConsole : CanvasLayer
         ["hmg"] = WeaponKind.HeavyMachineGun,
     };
 
-    /// <summary>The enemies that <c>spawn</c> brings in, by name: each makes one, facing right or not.</summary>
-    private static readonly Dictionary<string, Func<bool, Node2D>> Enemies = new()
+    /// <summary>The scenes of the enemies that <c>spawn</c> brings in, by name.</summary>
+    private static readonly Dictionary<string, string> Enemies = new()
     {
-        ["rifleman"] = facesRight =>
-        {
-            var rifleman = GD.Load<PackedScene>(Rifleman.ScenePath).Instantiate<Rifleman>();
-            rifleman.FacesRight = facesRight;
-            return rifleman;
-        },
+        ["rifleman"] = Rifleman.ScenePath,
+        ["rusher"] = KnifeRusher.ScenePath,
+        ["bazooka"] = BazookaTrooper.ScenePath,
+        ["para"] = Paratrooper.ScenePath,
     };
 
     private readonly CommandParser _parser = new(Weapons.Keys, Enemies.Keys);
@@ -369,7 +367,8 @@ public partial class DebugConsole : CanvasLayer
     {
         var ahead = player.Movement.Facing == Facing.Right ? 1 : -1;
         var feet = player.GlobalPosition + new Vector2(ahead * player.GetViewportRect().Size.X / 3, 0);
-        var body = Enemies[enemy](feet.X < player.GlobalPosition.X);
+        var body = GD.Load<PackedScene>(Enemies[enemy]).Instantiate<FootSoldier>();
+        body.FacesRight = feet.X < player.GlobalPosition.X;
         body.Position = level.ToLocal(feet);
         level.AddChild(body);
         return $"spawned a {enemy}";

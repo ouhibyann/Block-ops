@@ -24,6 +24,9 @@ internal static class GameArt
         assets.Add(new GeneratedText($"{AssetFolders.Art}/README.md", Readme.ReplaceLineEndings("\n")));
         Trooper.AddTo(assets);
         Rifleman.AddTo(assets);
+        KnifeRusher.AddTo(assets);
+        BazookaTrooper.AddTo(assets);
+        Parachute.AddTo(assets);
         Weapons.AddTo(assets);
         Pickups.AddTo(assets);
         Effects.AddTo(assets);

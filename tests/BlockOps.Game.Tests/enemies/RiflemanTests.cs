@@ -31,12 +31,12 @@ public class RiflemanTests
     private const float ShotHeight = 16;
 
     /// <summary>How long a Rifleman shows the alert, in physics frames.</summary>
-    private static int AlertFrames => Frames(RiflemanTuning.AlertTime);
+    private static int AlertFrames => Frames(FootSoldierTuning.AlertTime);
 
     /// <summary>How long a Rifleman aims before it shoots, in physics frames.</summary>
-    private static int AimFrames => Frames(RiflemanTuning.AimTime);
+    private static int AimFrames => Frames(FootSoldierTuning.Rifleman.AimTime);
 
-    private static int CorpseFrames => Frames(Rifleman.CorpseTime);
+    private static int CorpseFrames => Frames(FootSoldier.CorpseTime);
 
     [TestCase]
     public async Task PistolShot_KillsItAndScoresItsPointsOnce()
@@ -58,7 +58,7 @@ public class RiflemanTests
         AssertInt(hitsBehind).IsEqual(0);
         AssertInt(behind.Hits).IsEqual(1);
         AssertInt(defeats).IsEqual(1);
-        AssertInt(arena.Score.Total).IsEqual(RiflemanTuning.Points);
+        AssertInt(arena.Score.Total).IsEqual(FootSoldierTuning.Rifleman.Points);
     }
 
     [TestCase]
@@ -112,7 +112,7 @@ public class RiflemanTests
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
         var arena = runner.Scene();
         // At the edge of its sight, the player stands further than the shot flies during the corpse time.
-        var player = arena.AddPlayer(new Vector2(GuardX - RiflemanTuning.SightRange + 4, arena.FloorY));
+        var player = arena.AddPlayer(new Vector2(GuardX - FootSoldierTuning.SightRange + 4, arena.FloorY));
         var rifleman = arena.AddRifleman(new Vector2(GuardX, arena.FloorY));
         var shot = Shots(rifleman)[0];
         AssertBool(await PhysicsFrames.WaitUntil(() => shot.IsFlying, AlertFrames + AimFrames + 5)).IsTrue();
@@ -146,21 +146,21 @@ public class RiflemanTests
         var killed = await PhysicsFrames.WaitUntil(() => player.Life.IsDead, Frames(1));
 
         // It spots him at once: by its first physics step.
-        var watched = moments.SkipWhile(moment => moment.Phase == RiflemanPhase.Patrol).ToList();
+        var watched = moments.SkipWhile(moment => moment.Phase == FootSoldierPhase.Patrol).ToList();
         AssertInt(moments.Count - watched.Count).IsLessEqual(1);
         AssertArray(Runs(watched.Select(moment => moment.Phase)))
-            .ContainsExactly(RiflemanPhase.Alert, RiflemanPhase.Aim, RiflemanPhase.Cooldown);
-        AssertInt(watched.Count(moment => moment.Phase == RiflemanPhase.Alert))
+            .ContainsExactly(FootSoldierPhase.Alert, FootSoldierPhase.Aim, FootSoldierPhase.Cooldown);
+        AssertInt(watched.Count(moment => moment.Phase == FootSoldierPhase.Alert))
             .IsBetween(AlertFrames - 1, AlertFrames + 1);
-        AssertInt(watched.Count(moment => moment.Phase == RiflemanPhase.Aim)).IsBetween(AimFrames - 1, AimFrames + 1);
+        AssertInt(watched.Count(moment => moment.Phase == FootSoldierPhase.Aim)).IsBetween(AimFrames - 1, AimFrames + 1);
         // The "!" shows while it is alert, and the shot flies once it has aimed. Its body flinches, aims, then fires,
         // each from the step its phase starts.
         AssertArray(watched.Select(moment => moment.AlertShown).ToArray())
-            .ContainsExactly(watched.Select(moment => moment.Phase == RiflemanPhase.Alert).ToArray());
+            .ContainsExactly(watched.Select(moment => moment.Phase == FootSoldierPhase.Alert).ToArray());
         AssertArray(Runs(watched.Select(moment => $"{moment.Phase}: {moment.Look}")))
             .ContainsExactly("Alert: alert", "Aim: aim", "Cooldown: fire");
         AssertArray(watched.Select(moment => moment.ShotFlying).ToArray())
-            .ContainsExactly(watched.Select(moment => moment.Phase == RiflemanPhase.Cooldown).ToArray());
+            .ContainsExactly(watched.Select(moment => moment.Phase == FootSoldierPhase.Cooldown).ToArray());
         AssertBool(killed).IsTrue();
     }
 
@@ -220,9 +220,9 @@ public class RiflemanTests
         arena.AddChild(camera);
         camera.MakeCurrent();
         camera.ForceUpdateScroll();
-        var spotted = await PhysicsFrames.WaitUntil(() => rifleman.Phase == RiflemanPhase.Alert, 10);
+        var spotted = await PhysicsFrames.WaitUntil(() => rifleman.Phase == FootSoldierPhase.Alert, 10);
 
-        AssertArray(phases.Distinct().ToArray()).ContainsExactly(RiflemanPhase.Patrol);
+        AssertArray(phases.Distinct().ToArray()).ContainsExactly(FootSoldierPhase.Patrol);
         AssertFloat(x).IsEqualApprox(OffScreenX, 0.01);
         AssertBool(player.Life.IsDead).IsFalse();
         AssertBool(spotted).IsTrue();
@@ -237,7 +237,7 @@ public class RiflemanTests
         var rifleman = arena.AddRifleman(new Vector2(PostX, arena.FloorY), patrolRange: range);
 
         // Long enough to walk to one end of the patrol, then to the other.
-        var walkFrames = Frames(3 * range / RiflemanTuning.PatrolSpeed);
+        var walkFrames = Frames(3 * range / FootSoldierTuning.PatrolSpeed);
         var xs = await Record(arena, () => rifleman.GlobalPosition.X, walkFrames + 30);
 
         AssertFloat(xs.Min()).IsBetween(PostX - range - 1, PostX - range + 0.5);
@@ -277,6 +277,21 @@ public class RiflemanTests
     }
 
     [TestCase]
+    public async Task Assault_PlayerBehindACrate_ComesOverItAndShootsHim()
+    {
+        const float crateLeft = 140;
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        arena.AddBlock(new Rect2(crateLeft, arena.FloorY - 32, 32, 32));
+        var player = arena.AddPlayer(new Vector2(crateLeft - 20, arena.FloorY));
+        arena.AddRifleman(new Vector2(GuardX, arena.FloorY), assaults: true);
+
+        var killed = await PhysicsFrames.WaitUntil(() => player.Life.IsDead, Frames(8));
+
+        AssertBool(killed).IsTrue();
+    }
+
+    [TestCase]
     public async Task Assault_DropAhead_StopsAtTheEdge()
     {
         const float ledgeLeft = 260;
@@ -289,7 +304,7 @@ public class RiflemanTests
         var rifleman = arena.AddRifleman(new Vector2(ledgeLeft + 50, ledgeY), assaults: true);
 
         // Twice as long as it takes to run to the edge.
-        var xs = await Record(arena, () => rifleman.GlobalPosition.X, Frames(2 * 50 / RiflemanTuning.AssaultSpeed));
+        var xs = await Record(arena, () => rifleman.GlobalPosition.X, Frames(2 * 50 / FootSoldierTuning.Rifleman.AssaultSpeed));
 
         AssertFloat(xs.Min()).IsBetween(ledgeLeft, ledgeLeft + 12);
         AssertBool(rifleman.IsOnFloor()).IsTrue();
@@ -363,5 +378,5 @@ public class RiflemanTests
     }
 
     /// <summary>What a Rifleman does and shows at the start of a physics step.</summary>
-    private readonly record struct Moment(RiflemanPhase Phase, bool AlertShown, string Look, bool ShotFlying);
+    private readonly record struct Moment(FootSoldierPhase Phase, bool AlertShown, string Look, bool ShotFlying);
 }

@@ -43,20 +43,34 @@ public class AnimationTests
         AssertNone(missing);
     }
 
-    [TestCase]
-    public void Rifleman_EveryAnimationItShows_IsInItsFrames()
+    [TestCase(Rifleman.ScenePath)]
+    [TestCase(KnifeRusher.ScenePath)]
+    [TestCase(BazookaTrooper.ScenePath)]
+    [TestCase(Paratrooper.ScenePath)]
+    public void FootSoldier_EveryAnimationItShows_IsInItsFrames(string scenePath)
     {
-        var rifleman = Instantiate(GD.Load<PackedScene>(Rifleman.ScenePath));
+        var soldier = Instantiate(GD.Load<PackedScene>(scenePath));
+
+        // Only the Paratrooper drops in.
         var bodyAnimations =
-            from phase in Enum.GetValues<RiflemanPhase>()
+            from phase in Enum.GetValues<FootSoldierPhase>()
+            where phase != FootSoldierPhase.Descent || soldier is Paratrooper
             from moving in Both
             from airborne in Both
-            select RiflemanAnimations.Body(phase, moving, airborne);
+            select FootSoldierAnimations.Body(phase, moving, airborne);
 
-        var missing = Missing(rifleman, "%Body", bodyAnimations)
-            .Concat(Missing(rifleman, "%DeadLook", [RiflemanAnimations.Die]));
+        var missing = Missing(soldier, "%Body", bodyAnimations)
+            .Concat(Missing(soldier, "%DeadLook", [FootSoldierAnimations.Die]));
 
         AssertNone(missing);
+    }
+
+    [TestCase]
+    public void Parachute_TheHeapItFallsIn_IsInItsFrames()
+    {
+        var paratrooper = Instantiate(GD.Load<PackedScene>(Paratrooper.ScenePath));
+
+        AssertNone(Missing(paratrooper, "%Parachute", [Parachute.Heap]));
     }
 
     [TestCase]

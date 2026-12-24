@@ -1,101 +1,41 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=8 format=3]
 
-[ext_resource type="Script" path="res://enemies/Rifleman.cs" id="1_rifleman"]
-[ext_resource type="Script" path="res://weapons/BulletPool.cs" id="2_bullet_pool"]
-[ext_resource type="Script" path="res://shared/Hurtbox.cs" id="3_hurtbox"]
-[ext_resource type="SpriteFrames" path="res://art/enemies/rifleman.tres" id="4_rifleman"]
-[ext_resource type="Texture2D" path="res://art/effects/alert.png" id="5_alert"]
-[ext_resource type="PackedScene" path="res://weapons/MuzzleFlash.tscn" id="6_muzzle_flash"]
-[ext_resource type="PackedScene" path="res://shared/BrickBurst.tscn" id="7_brick_burst"]
-[ext_resource type="Texture2D" path="res://art/effects/debris_rifleman.png" id="8_debris"]
-[ext_resource type="AudioStream" path="res://sounds/enemies/rifleman_alert.wav" id="9_alert_sound"]
-[ext_resource type="AudioStream" path="res://sounds/weapons/rifle_shot.wav" id="10_rifle_shot"]
-[ext_resource type="AudioStream" path="res://sounds/enemies/rifleman_death.wav" id="11_death"]
-[ext_resource type="PackedScene" path="res://shared/GroundShadow.tscn" id="12_ground_shadow"]
+[ext_resource type="PackedScene" path="res://enemies/FootSoldier.tscn" id="1_foot_soldier"]
+[ext_resource type="Script" path="res://enemies/Rifleman.cs" id="2_rifleman"]
+[ext_resource type="SpriteFrames" path="res://art/enemies/rifleman.tres" id="3_frames"]
+[ext_resource type="Texture2D" path="res://art/effects/debris_rifleman.png" id="4_debris"]
+[ext_resource type="PackedScene" path="res://weapons/MuzzleFlash.tscn" id="5_muzzle_flash"]
+[ext_resource type="Script" path="res://weapons/BulletPool.cs" id="6_bullet_pool"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/rifle_shot.wav" id="7_rifle_shot"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(12, 30)
+[node name="Rifleman" instance=ExtResource("1_foot_soldier")]
+script = ExtResource("2_rifleman")
 
-[node name="Rifleman" type="CharacterBody2D"]
-collision_layer = 0
-collision_mask = 3
-script = ExtResource("1_rifleman")
-
-[node name="Shape" type="CollisionShape2D" parent="."]
-position = Vector2(0, -15)
-shape = SubResource("RectangleShape2D_body")
-
-[node name="Hurtbox" type="Area2D" parent="."]
-unique_name_in_owner = true
-collision_layer = 8
-collision_mask = 0
-monitoring = false
-script = ExtResource("3_hurtbox")
-
-[node name="HurtShape" type="CollisionShape2D" parent="Hurtbox"]
-unique_name_in_owner = true
-position = Vector2(0, -15)
-shape = SubResource("RectangleShape2D_body")
-
-[node name="Look" type="Node2D" parent="."]
-unique_name_in_owner = true
-
-[node name="Shadow" parent="Look" instance=ExtResource("12_ground_shadow")]
-
-[node name="Body" type="AnimatedSprite2D" parent="Look"]
-unique_name_in_owner = true
-sprite_frames = ExtResource("4_rifleman")
+[node name="Body" parent="Look"]
+sprite_frames = ExtResource("3_frames")
 animation = &"idle"
-centered = false
-offset = Vector2(-24, -40)
 
 [node name="Muzzle" type="Marker2D" parent="Look"]
 unique_name_in_owner = true
 position = Vector2(12, -17)
 
-[node name="AlertMark" type="Sprite2D" parent="Look"]
-unique_name_in_owner = true
-visible = false
-position = Vector2(-2, -44)
-texture = ExtResource("5_alert")
-centered = false
-
-[node name="MuzzleFlash" parent="Look" instance=ExtResource("6_muzzle_flash")]
+[node name="MuzzleFlash" parent="Look" instance=ExtResource("5_muzzle_flash")]
 unique_name_in_owner = true
 
-[node name="DeadLook" type="AnimatedSprite2D" parent="."]
-unique_name_in_owner = true
-visible = false
-sprite_frames = ExtResource("4_rifleman")
+[node name="DeadLook" parent="."]
+sprite_frames = ExtResource("3_frames")
 animation = &"die"
-centered = false
-offset = Vector2(-44, -40)
 
-[node name="Bricks" parent="DeadLook" instance=ExtResource("7_brick_burst")]
-unique_name_in_owner = true
-position = Vector2(-21, -6)
-texture = ExtResource("8_debris")
-emission_rect_extents = Vector2(16, 6)
+[node name="Bricks" parent="DeadLook"]
+texture = ExtResource("4_debris")
 
 [node name="Bullets" type="Node2D" parent="."]
 unique_name_in_owner = true
-script = ExtResource("2_bullet_pool")
+script = ExtResource("6_bullet_pool")
 TargetLayers = 16
 ShotLook = &"rifle"
 
-[node name="Sounds" type="Node2D" parent="."]
-
-[node name="AlertSound" type="AudioStreamPlayer2D" parent="Sounds"]
-unique_name_in_owner = true
-stream = ExtResource("9_alert_sound")
-bus = &"SFX"
-
 [node name="ShotSound" type="AudioStreamPlayer2D" parent="Sounds"]
 unique_name_in_owner = true
-stream = ExtResource("10_rifle_shot")
-bus = &"SFX"
-
-[node name="DeathSound" type="AudioStreamPlayer2D" parent="Sounds"]
-unique_name_in_owner = true
-stream = ExtResource("11_death")
+stream = ExtResource("7_rifle_shot")
 bus = &"SFX"

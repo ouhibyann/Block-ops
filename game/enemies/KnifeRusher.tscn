@@ -1,0 +1,32 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/FootSoldier.tscn" id="1_foot_soldier"]
+[ext_resource type="Script" path="res://enemies/KnifeRusher.cs" id="2_knife_rusher"]
+[ext_resource type="SpriteFrames" path="res://art/enemies/knife_rusher.tres" id="3_frames"]
+[ext_resource type="Texture2D" path="res://art/effects/debris_knife_rusher.png" id="4_debris"]
+[ext_resource type="AudioStream" path="res://sounds/enemies/machete_draw.wav" id="5_draw"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/knife_slash.wav" id="6_slash"]
+
+[node name="KnifeRusher" instance=ExtResource("1_foot_soldier")]
+script = ExtResource("2_knife_rusher")
+
+[node name="Body" parent="Look"]
+sprite_frames = ExtResource("3_frames")
+animation = &"idle"
+
+[node name="DeadLook" parent="."]
+sprite_frames = ExtResource("3_frames")
+animation = &"die"
+
+[node name="Bricks" parent="DeadLook"]
+texture = ExtResource("4_debris")
+
+[node name="DrawSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("5_draw")
+bus = &"SFX"
+
+[node name="SlashSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("6_slash")
+bus = &"SFX"

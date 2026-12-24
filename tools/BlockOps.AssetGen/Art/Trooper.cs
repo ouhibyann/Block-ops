@@ -188,7 +188,7 @@ internal static class Trooper
         return
         [
             Torso(new(160, far, lean, 0, crouched), grip => Soldier.Knife(grip, 120)),
-            Torso(new(90, far, lean, 0, crouched), grip => Soldier.Knife(grip, 0), effect: Trail),
+            Torso(new(90, far, lean, 0, crouched), grip => Soldier.Knife(grip, 0), effect: (frame, shoulder) => Soldier.Trail(frame, shoulder, 11)),
             Torso(new(35, far, lean, 0, crouched), grip => Soldier.Knife(grip, -50)),
         ];
     }
@@ -230,18 +230,6 @@ internal static class Trooper
         frame.Outline(Palette.Ink, (x, y) => y >= Math.Floor(waistY) && x >= waistX - 6 && x <= waistX + 2);
         effect?.Invoke(frame, near);
         return frame;
-    }
-
-    /// <summary>The streak of a slash, sweeping down in front of the face, around the <paramref name="shoulder"/>.</summary>
-    private static void Trail(Canvas frame, Vector shoulder)
-    {
-        var (x, y) = Soldier.OnScreen(shoulder);
-        for (var degrees = -40; degrees <= 10; degrees += 2)
-        {
-            var (sin, cos) = Turn.SinCos(degrees);
-            frame[(int)Math.Floor(x + (11 * cos)), (int)Math.Floor(y + (11 * sin))] = Palette.Cream;
-            frame[(int)Math.Floor(x + (12 * cos)), (int)Math.Floor(y + (12 * sin))] = Palette.White;
-        }
     }
 
     /// <summary>The legs and the torso on one frame, the torso <paramref name="bob"/> rows down, as the game shows them.</summary>

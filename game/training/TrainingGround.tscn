@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="PackedScene" path="res://player/Player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://training/TargetDummy.tscn" id="2_dummy"]
@@ -22,6 +22,9 @@
 [ext_resource type="PackedScene" path="res://menus/GameOverScreen.tscn" id="20_game_over"]
 [ext_resource type="Script" path="res://level/Spawner.cs" id="21_spawner"]
 [ext_resource type="PackedScene" path="res://pickups/WeaponCrate.tscn" id="22_weapon_crate"]
+[ext_resource type="PackedScene" path="res://enemies/KnifeRusher.tscn" id="23_rusher"]
+[ext_resource type="PackedScene" path="res://enemies/BazookaTrooper.tscn" id="24_bazooka"]
+[ext_resource type="PackedScene" path="res://enemies/Paratrooper.tscn" id="25_paratrooper"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(896, 32)
@@ -198,9 +201,9 @@ offset = Vector2(-17, -25)
 [node name="FirstRush" type="Node2D" parent="."]
 position = Vector2(0, 184)
 script = ExtResource("21_spawner")
-Enemy = ExtResource("8_rifleman")
-Count = 5
-Interval = 2.0
+Enemies = [ExtResource("8_rifleman"), ExtResource("8_rifleman"), ExtResource("23_rusher")]
+Count = 6
+Interval = 1.8
 MaxAlive = 2
 
 [node name="LockZone" type="Node2D" parent="."]
@@ -221,20 +224,38 @@ PatrolRange = 16.0
 [node name="Reinforcements" type="Node2D" parent="LockZone"]
 position = Vector2(0, 184)
 script = ExtResource("21_spawner")
-Enemy = ExtResource("8_rifleman")
+Enemies = [ExtResource("23_rusher"), ExtResource("8_rifleman"), ExtResource("8_rifleman")]
 Count = 7
-Interval = 1.2
+Interval = 1.4
 MaxAlive = 3
 Edges = 2
 
-[node name="LastRush" type="Node2D" parent="."]
-position = Vector2(620, 184)
+[node name="Paratroopers" type="Node2D" parent="LockZone"]
+position = Vector2(0, 184)
 script = ExtResource("21_spawner")
-Enemy = ExtResource("8_rifleman")
-Count = 10
-Interval = 1.2
+Enemies = [ExtResource("25_paratrooper")]
+Count = 4
+Interval = 3.0
+MaxAlive = 2
+Edges = 3
+
+[node name="LastRush" type="Node2D" parent="."]
+position = Vector2(470, 184)
+script = ExtResource("21_spawner")
+Enemies = [ExtResource("8_rifleman"), ExtResource("23_rusher"), ExtResource("24_bazooka"), ExtResource("23_rusher")]
+Count = 12
+Interval = 1.4
 MaxAlive = 3
 Edges = 2
+
+[node name="LastDrop" type="Node2D" parent="."]
+position = Vector2(700, 184)
+script = ExtResource("21_spawner")
+Enemies = [ExtResource("25_paratrooper")]
+Count = 4
+Interval = 3.5
+MaxAlive = 1
+Edges = 3
 
 [node name="Checkpoint" parent="." instance=ExtResource("5_checkpoint")]
 position = Vector2(832, 184)

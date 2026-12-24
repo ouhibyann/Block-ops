@@ -1,0 +1,30 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/Rifleman.tscn" id="1_rifleman"]
+[ext_resource type="Script" path="res://enemies/Paratrooper.cs" id="2_paratrooper"]
+[ext_resource type="SpriteFrames" path="res://art/enemies/paratrooper.tres" id="3_frames"]
+[ext_resource type="Texture2D" path="res://art/effects/debris_paratrooper.png" id="4_debris"]
+[ext_resource type="Script" path="res://enemies/Parachute.cs" id="5_parachute"]
+[ext_resource type="SpriteFrames" path="res://art/enemies/parachute.tres" id="6_parachute_frames"]
+
+[node name="Paratrooper" instance=ExtResource("1_rifleman")]
+script = ExtResource("2_paratrooper")
+
+[node name="Body" parent="Look"]
+sprite_frames = ExtResource("3_frames")
+
+[node name="DeadLook" parent="."]
+sprite_frames = ExtResource("3_frames")
+
+[node name="Bricks" parent="DeadLook"]
+texture = ExtResource("4_debris")
+
+[node name="Parachute" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+z_index = -1
+centered = false
+offset = Vector2(-36, -76)
+sprite_frames = ExtResource("6_parachute_frames")
+animation = &"open"
+autoplay = "open"
+script = ExtResource("5_parachute")

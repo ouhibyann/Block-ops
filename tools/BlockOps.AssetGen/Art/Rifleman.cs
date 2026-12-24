@@ -1,6 +1,7 @@
 using BlockOps.AssetGen.Godot;
 using BlockOps.AssetGen.Imaging;
 using BlockOps.AssetGen.Output;
+using static BlockOps.AssetGen.Art.FootSoldierMoves;
 
 namespace BlockOps.AssetGen.Art;
 
@@ -9,40 +10,18 @@ namespace BlockOps.AssetGen.Art;
 /// a tan uniform, with a rifle. One sprite shows his whole body. On patrol, he walks or stands breathing, his rifle held
 /// low; once he spots the player, he flinches, then raises his rifle to aim, fires it, the rifle kicking back, and
 /// lowers it. On the assault, he runs bent forward, his rifle across his chest, and hops with his knees up. Killed, he
-/// tips over and drops his rifle.
+/// tips over and drops his rifle. The Paratrooper is a Rifleman in a brown jacket, who also hangs under his parachute.
 /// </summary>
 internal static class Rifleman
 {
     /// <summary>The SpriteFrames resource, without its extension.</summary>
     public const string Path = "art/enemies/rifleman";
 
-    // Speeds, in frames a second. The walk matches his patrol speed: a foot on the ground keeps still.
-    private const double IdleSpeed = 2;
-    private const double WalkSpeed = 7;
-    private const double RunSpeed = 12;
-    private const double AlertSpeed = 8;
-    private const double AimSpeed = 10;
-    private const double FireSpeed = 10;
-    private const double DieSpeed = 12;
+    /// <summary>The Paratrooper's SpriteFrames resource, without its extension.</summary>
+    public const string ParatrooperPath = "art/enemies/paratrooper";
 
-    /// <summary>How far he bends forward on the run, in degrees.</summary>
-    private const double RunLean = 20;
-
-    private static readonly Kit Kit = Soldier.Rifleman;
-
-    /// <summary>Rows the upper body rides up by at each frame of <c>walk</c>: up as a foot passes under it.</summary>
-    private static readonly int[] WalkBob = [0, -1, 0, 0, -1, 0];
-
-    /// <summary>Rows the upper body rides up by at each frame of <c>run</c>: up as he pushes off.</summary>
-    private static readonly int[] RunBob = [0, 0, -1, 0, 0, -1];
-
-    /// <summary>
-    /// One leg through a step: the foot sets down in front, carries the body back, lifts behind and swings through. The
-    /// far leg walks half a step apart.
-    /// </summary>
-    private static readonly LegPose[] Step = [new(20, 5), new(5, 5), new(-12, 5), new(-20, 30), new(0, 45), new(15, 20)];
-
-    private static readonly (LegPose Near, LegPose Far) Standing = (new(5), new(-5));
+    /// <summary>Speed of his legs dangling, in frames a second.</summary>
+    private const double HangSpeed = 3;
 
     /// <summary>The rifle held low across the body, pointing at the ground ahead.</summary>
     private static readonly Hold Lowered = new(40, -35);
@@ -65,36 +44,64 @@ internal static class Rifleman
 
     public static void AddTo(AssetSet assets)
     {
-        var lowered = Body(Standing, Lowered);
-        var halfRaised = Body(Standing, HalfRaised);
-        var raised = Body(Standing, Raised);
-        var walk = Enumerable.Range(0, Step.Length)
-            .Select(frame => Body((Step[frame], Step[(frame + (Step.Length / 2)) % Step.Length]), Lowered, WalkBob[frame]));
+        assets.AddSpriteFrames(Path, Animations(Soldier.Rifleman));
         assets.AddSpriteFrames(
-            Path,
+            ParatrooperPath,
             [
-                Animation.Of("idle", IdleSpeed, true, lowered, Body(Standing, Lowered, 1)),
-                Animation.Of("walk", WalkSpeed, true, walk),
                 Animation.Of(
-                    "run",
-                    RunSpeed,
-                    true,
-                    Soldier.Run.Select((legs, frame) => Body(legs, Carried[frame], RunBob[frame], lean: RunLean))),
-                Animation.Of("hop", 1, false, Body(Soldier.Jumping, High, lean: RunLean / 2)),
-                Animation.Of("alert", AlertSpeed, false, Body(Standing, Startled, -1), lowered),
-                Animation.Of("aim", AimSpeed, false, halfRaised, raised),
-                new Animation(
-                    "fire",
-                    FireSpeed,
-                    false,
-                    [
-                        new Frame(Body(Standing, Raised, kick: true)),
-                        new Frame(raised, 2),
-                        new Frame(halfRaised),
-                        new Frame(lowered),
-                    ]),
-                Animation.Of("die", DieSpeed, false, Soldier.Fall(Soldier.Jolted(Kit), DroppedRifle)),
+                    "hang", HangSpeed, true, Hanging(new(15, 15), new(-5, 30)), Hanging(new(5, 30), new(5, 15))),
+                .. Animations(Soldier.Paratrooper),
             ]);
+    }
+
+    private static IReadOnlyList<Animation> Animations(Kit kit)
+    {
+        var lowered = Body(kit, Standing, Lowered);
+        var halfRaised = Body(kit, Standing, HalfRaised);
+        var raised = Body(kit, Standing, Raised);
+        return
+        [
+            Animation.Of("idle", IdleSpeed, true, lowered, Body(kit, Standing, Lowered, 1)),
+            Animation.Of(
+                "walk", WalkSpeed, true, Walk.Select((legs, frame) => Body(kit, legs, Lowered, WalkBob[frame]))),
+            Animation.Of(
+                "run",
+                RunSpeed,
+                true,
+                Soldier.Run.Select((legs, frame) => Body(kit, legs, Carried[frame], RunBob[frame], lean: RunLean))),
+            Animation.Of("hop", 1, false, Body(kit, Soldier.Jumping, High, lean: RunLean / 2)),
+            Animation.Of("alert", AlertSpeed, false, Body(kit, Standing, Startled, -1), lowered),
+            Animation.Of("aim", ActionSpeed, false, halfRaised, raised),
+            new Animation(
+                "fire",
+                ActionSpeed,
+                false,
+                [
+                    new Frame(Body(kit, Standing, Raised, kick: true)),
+                    new Frame(raised, 2),
+                    new Frame(halfRaised),
+                    new Frame(lowered),
+                ]),
+            Animation.Of("die", DieSpeed, false, Soldier.Fall(Soldier.Jolted(kit), DroppedRifle)),
+        ];
+    }
+
+    /// <summary>
+    /// The body hanging under a parachute, outlined: both arms up at its lines, the rifle slung across the chest, the
+    /// legs dangling.
+    /// </summary>
+    private static Canvas Hanging(LegPose near, LegPose far)
+    {
+        var kit = Soldier.Paratrooper;
+        var chest = Soldier.Chest();
+        var frame = Soldier.Frame(new Model()
+            .Add(Place.Origin, Soldier.Arm(kit, Soldier.Shoulder(chest, false), 160, -1))
+            .Add(Place.Origin, Soldier.Body(kit, chest))
+            .Add(Place.Origin, Soldier.Legs(kit, near, far))
+            .Add(Place.Origin, Soldier.Rifle(new Vector(1, 12, 2.5), -50))
+            .Add(Place.Origin, Soldier.Arm(kit, Soldier.Shoulder(chest, true), 195)));
+        frame.Outline(Palette.Ink);
+        return frame;
     }
 
     /// <summary>
@@ -104,17 +111,17 @@ internal static class Rifleman
     /// is where the scene's marker fires the shots from.
     /// </summary>
     private static Canvas Body(
-        (LegPose Near, LegPose Far) legs, Hold hold, int bob = 0, bool kick = false, double lean = 0)
+        Kit kit, (LegPose Near, LegPose Far) legs, Hold hold, int bob = 0, bool kick = false, double lean = 0)
     {
         var chest = Soldier.Chest(lean, hipY: Soldier.HipHeight - bob);
         var back = kick ? new Vector(-1, 0, 0) : default;
         var near = Soldier.Shoulder(chest, true) + back;
         var grip = Soldier.Hand(near, hold.Arm);
         var model = new Model()
-            .Add(Place.Origin, Soldier.Arm(Kit, Soldier.Shoulder(chest, false) + back, 20 + (2 * lean), -1))
-            .Add(Place.Origin, Soldier.Body(Kit, chest))
-            .Add(Place.Origin, Soldier.Legs(Kit, legs.Near, legs.Far))
-            .Add(Place.Origin, Soldier.Arm(Kit, near, hold.Arm))
+            .Add(Place.Origin, Soldier.Arm(kit, Soldier.Shoulder(chest, false) + back, 20 + (2 * lean), -1))
+            .Add(Place.Origin, Soldier.Body(kit, chest))
+            .Add(Place.Origin, Soldier.Legs(kit, legs.Near, legs.Far))
+            .Add(Place.Origin, Soldier.Arm(kit, near, hold.Arm))
             .Add(Place.Origin, Soldier.Rifle(grip, hold.Aim));
         var frame = Soldier.Frame(model);
         frame.Outline(Palette.Ink);
