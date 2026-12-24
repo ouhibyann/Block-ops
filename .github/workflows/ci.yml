@@ -114,6 +114,13 @@ jobs:
       - name: Set up Godot
         uses: ./.github/actions/setup-godot
 
+      # Now and then, Godot crashes as it imports a project for the first time, which fails every
+      # in-engine test. Imported here, with a second try, the game is ready for them.
+      - name: Import the game
+        run: |
+          dotnet build game
+          "$GODOT_BIN" --headless --path game --import || "$GODOT_BIN" --headless --path game --import
+
       # TreatNoTestsAsError is set here rather than in the .runsettings files, so that a filtered run
       # of the whole solution still passes when one of the projects has no matching test.
       - name: Run tests
