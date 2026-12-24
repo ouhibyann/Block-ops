@@ -1,0 +1,123 @@
+using BlockOps.AssetGen.Imaging;
+using BlockOps.AssetGen.Output;
+
+namespace BlockOps.AssetGen.Art;
+
+/// <summary>
+/// The pictures of the heads-up display, built of blocks and outlined in ink so that they stand out from the level
+/// behind them: the trooper's head beside the lives left, the weapon in hand beside its ammunition, a grenade beside the
+/// grenades left, and the sign that sends the player on.
+/// </summary>
+internal static class Hud
+{
+    /// <summary>The lives left: the trooper's head, looking right.</summary>
+    public const string LifePath = "art/hud/life.png";
+
+    /// <summary>The weapon in hand when it is the pistol, pointing right.</summary>
+    public const string PistolPath = "art/hud/pistol.png";
+
+    /// <summary>The grenades left: the grenade the trooper throws.</summary>
+    public const string GrenadePath = "art/hud/grenade.png";
+
+    /// <summary>The sign that sends the player on once the way ahead opens: GO, and an arrow pointing right.</summary>
+    public const string GoPath = "art/hud/go.png";
+
+    /// <summary>How many times larger than the font the sign's letters are.</summary>
+    private const int SignScale = 2;
+
+    // The sign's spacing and its arrow, in the sign's pixels.
+    private const int LetterGap = 2;
+    private const int ArrowGap = 3;
+    private const int ShaftLength = 6;
+    private const int ShaftWidth = 6;
+    private const int HeadLength = 7;
+
+    // How far back the sign's strokes reach, in blocks.
+    private const int SignDepth = 2;
+
+    // Seed of the grain of the pistol's grip.
+    private const int GripSeed = 51;
+
+    public static void AddTo(AssetSet assets)
+    {
+        assets.AddImage(LifePath, Life());
+        assets.AddImage(PistolPath, Pistol());
+        assets.AddImage(GrenadePath, Weapons.Grenade().Cropped());
+        assets.AddImage(GoPath, Go());
+    }
+
+    /// <summary>The trooper's head, built as the soldiers' is, looking right: the helmet, its brim jutting out, over the face.</summary>
+    private static Canvas Life()
+    {
+        var life = new Canvas(Soldier.Size, Soldier.Size, Soldier.Size / 2, Soldier.Size / 2);
+        life.Draw(new Model().Add(Place.Origin, Soldier.Head(Soldier.Trooper)), Soldier.View);
+        life.Outline(Palette.Ink);
+        return life.Cropped();
+    }
+
+    /// <summary>The pistol: a steel slide over a trigger guard and a wooden grip that slants back.</summary>
+    private static Canvas Pistol()
+    {
+        var guard = Paints.Solid(Palette.GreyRamp);
+        var grip = Paints.Mottled(Palette.BrownRamp, GripSeed);
+        var pistol = new Canvas(Soldier.Size, Soldier.Size, Soldier.Size / 2, Soldier.Size / 2);
+        Scenery.Draw(
+            pistol,
+            new Model()
+                .Add(Place.Origin, Scenery.Block(0, 0, 11, 3, Paints.Solid(Palette.SteelRamp), depth: 1))
+                .Add(Place.Origin, Scenery.Block(4, 4, 3, 1, guard, depth: 1), Scenery.Block(6, 3, 1, 1, guard, depth: 1))
+                .Add(Place.Origin, Scenery.Block(1, 3, 3, 2, grip, depth: 1), Scenery.Block(0, 5, 3, 2, grip, depth: 1)));
+        pistol.Outline(Palette.Ink);
+        return pistol.Cropped();
+    }
+
+    /// <summary>
+    /// The sign: GO in the letters of the font, larger, then an arrow pointing right, each stroke a block of yellow fire
+    /// reaching back, white-hot on top and orange at its side, outlined in ink. Unlike the font's, the letters' holes are
+    /// large enough to leave open.
+    /// </summary>
+    private static Canvas Go()
+    {
+        var g = Lettering.Strokes('G', Palette.Yellow).Enlarged(SignScale);
+        var o = Lettering.Strokes('O', Palette.Yellow).Enlarged(SignScale);
+        var arrowX = g.Width + LetterGap + o.Width + ArrowGap;
+        var height = g.Height;
+        var strokes = new Canvas(arrowX + ShaftLength + HeadLength, height);
+        strokes.Draw(g);
+        strokes.Draw(o, g.Width + LetterGap, 0);
+        var shaft = (height - ShaftWidth) / 2;
+        strokes.Fill(arrowX, shaft, ShaftLength, ShaftWidth, Palette.Yellow);
+        for (var column = 0; column < HeadLength; column++)
+        {
+            strokes.Fill(arrowX + ShaftLength + column, column, 1, height - (2 * column), Palette.Yellow);
+        }
+
+        // A block for each run of pixels along a row of the strokes, all one part, so that no edge parts them.
+        var glow = Paints.Solid(Palette.FireRamp, Ramp.LightTone);
+        var blocks = new List<Box>();
+        for (var y = 0; y < height; y++)
+        {
+            var x = 0;
+            while (x < strokes.Width)
+            {
+                var start = x;
+                while (x < strokes.Width && !strokes[x, y].IsClear)
+                {
+                    x++;
+                }
+
+                if (x > start)
+                {
+                    blocks.Add(Scenery.Block(start, y, x - start, 1, glow, depth: SignDepth));
+                }
+
+                x++;
+            }
+        }
+
+        var sign = new Canvas(strokes.Width + SignDepth + 2, height + SignDepth + 2, 1, SignDepth + 1);
+        Scenery.Draw(sign, new Model().Add(Place.Origin, blocks), glows: true);
+        sign.Outline(Palette.Ink, corners: true);
+        return sign;
+    }
+}

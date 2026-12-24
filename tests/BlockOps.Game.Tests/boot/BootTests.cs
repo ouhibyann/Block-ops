@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
@@ -9,13 +10,11 @@ namespace BlockOps.Game.Tests;
 [RequireGodotRuntime]
 public class BootTests
 {
-    private const string ScenePath = "res://boot/Boot.tscn";
-
     [TestCase]
     public void Ready_ShowsTheProjectVersion()
     {
         // Loading the scene adds it to the tree, which runs _Ready.
-        using var runner = ISceneRunner.Load<Boot>(ScenePath, autoFree: true);
+        using var runner = ISceneRunner.Load<Boot>(Boot.ScenePath, autoFree: true);
 
         var version = ProjectSettings.GetSetting("application/config/version").AsString();
         AssertString(runner.Scene().GetNode<Label>("%Version").Text).IsEqual($"v{version}");
@@ -24,22 +23,21 @@ public class BootTests
     [TestCase(Timeout = 2000)]
     public async Task PressJump_OpensTheStartScene()
     {
-        using var runner = ISceneRunner.Load<Boot>(ScenePath, autoFree: true);
-        var tree = runner.Scene().GetTree();
-        // The runner shows the scene in its own viewport, so the change has no current scene to replace.
-        AssertObject(tree.CurrentScene).IsNull();
-        var sceneChanged = tree.ToSignal(tree, SceneTree.SignalName.SceneChanged);
+        await AssertPressOpensTheStartScene(runner => runner.SimulateActionPress(InputActions.Jump));
+    }
 
-        runner.SimulateActionPress(InputActions.Jump);
-        await sceneChanged;
+    [TestCase(Timeout = 2000)]
+    public async Task PressSpace_OpensTheStartScene()
+    {
+        await AssertPressOpensTheStartScene(runner => runner.SimulateKeyPress(Key.Space));
+    }
 
-        try
-        {
-            AssertString(tree.CurrentScene.SceneFilePath).IsEqual(Boot.StartScenePath);
-        }
-        finally
-        {
-            tree.UnloadCurrentScene();
-        }
+    private static async Task AssertPressOpensTheStartScene(Action<ISceneRunner> press)
+    {
+        using var runner = ISceneRunner.Load<Boot>(Boot.ScenePath, autoFree: true);
+
+        var opened = await SceneChange.PathAfter(() => press(runner));
+
+        AssertString(opened).IsEqual(Boot.StartScenePath);
     }
 }

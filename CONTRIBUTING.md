@@ -23,7 +23,7 @@ A pull request is ready to merge when:
 
 ## Tests
 
-Every gameplay change ships with tests. One command runs both suites:
+Every gameplay change ships with tests. One command runs the three suites:
 
 ```sh
 dotnet test BlockOps.sln
@@ -35,6 +35,7 @@ dotnet test BlockOps.sln
 | --- | --- | --- |
 | `tests/BlockOps.Core.Tests` | NUnit 5, NSubstitute | Game rules in `src/BlockOps.Core`: unit tests, and simulation tests that wire several Core systems together with the engine ports (`IClock`, `IRandom`, `ISaveStorage`) faked or substituted. |
 | `tests/BlockOps.Game.Tests` | gdUnit4Net | Behaviour that needs Godot: scenes, nodes, physics, input through the scene runner. |
+| `tests/BlockOps.AssetGen.Tests` | NUnit 5 | The art and sound generator in `tools/BlockOps.AssetGen`, including the check that `game/art/` and `game/sounds/` hold what it makes. See [Art and sound](#art-and-sound). |
 
 Prefer a Core test whenever the behaviour can be checked without Godot: Core tests run in milliseconds, in-engine tests start Godot.
 
@@ -61,8 +62,12 @@ Use NSubstitute to force an outcome, e.g. a critical hit: `random.Next(0, 100).R
 
 - Mark the class `[TestSuite]`, and add `[RequireGodotRuntime]` when its tests touch scenes, nodes or resources. Without it a test runs in plain .NET.
 - gdUnit4 mounts `game/` into the test project, so game scenes load from their usual `res://` path: `ISceneRunner.Load<Boot>("res://boot/Boot.tscn", autoFree: true)`. A test file must not have the same path as a game file.
-- `TestArena` (`res://arena/TestArena.tscn`) is a floor with a spawn point for physics tests: `arena.Spawn(body)`, or `arena.Spawn(body, position)`, then `await PhysicsFrames.Wait(60)` for one second of physics. `arena.AddBlock(rect)` and `arena.AddPlatform(rect)` add a solid block or a one-way platform, and `arena.AddTargetDummy(feet)` a target that counts the hits it takes. `arena.AddTargetDummy(feet, maxHealth)` adds one that hits break for a while.
-- `await PhysicsFrames.Wait(n)` returns at the start of the nth next physics step, before any node processes it.
+- `TestArena` (`res://arena/TestArena.tscn`) is a floor with a spawn point for physics tests: `arena.Spawn(body)`, or `arena.Spawn(body, position)`, then `await PhysicsFrames.Wait(60)` for one second of physics. `arena.AddBlock(rect)` and `arena.AddPlatform(rect)` add a solid block or a one-way platform, and `arena.AddTargetDummy(feet)` a target that counts the hits it takes. `arena.AddTargetDummy(feet, maxHealth)` adds one that hits break for a while. `arena.AddPlayer(feet)` adds the player's trooper, `arena.AddPit(rect)` a pit and `arena.AddCheckpoint(feet)` the game's checkpoint, flag and chime included, where a respawned player's feet land. `arena.AddRifleman(feet, facesRight, patrolRange)` adds a Rifleman, and `arena.AddHud(player)` the HUD, which shows the player's values and the arena's run time and score. The arena is a `Level`: `arena.Events`, `arena.Score` and `arena.RunTimer` are the events, the score and the run timer of everything in it.
+- Without a camera, the screen of the arena stays at x = 0. `arena.AddCamera(player, levelEnd)` adds the level camera, which follows the player up to the level end. `arena.AddLockZone(stop, enemies)` adds a lock zone that holds `TestEnemy` stand-ins: `enemy.Defeat()` defeats one.
+- The test project has the game's screen, 384 × 216 pixels: its `project.godot` repeats the `[display]` settings of `game/project.godot`. Change both together.
+- `await PhysicsFrames.Wait(n)` returns at the start of the nth next physics step, before any node processes it. `await PhysicsFrames.WaitUntil(condition, maxCount)` waits step by step until the condition holds, for `maxCount` steps at most, and returns whether it holds: assert on that result.
+- To check when a sound plays, log its sound player before the action: `var cracks = SoundLog.Add(arena, player.GetNode("%ShotSound"), cue)`. The cue describes the state that the sound goes with, such as `() => bullets.Flying > 0 ? "fired" : "unfired"`. At the end of each physics step, after every other node, the log adds to `Plays` an entry for each new play of the sound: the cue before and after the step of the sound. `AssertArray(cracks.Plays).ContainsExactly("unfired -> fired")` checks that the sound played once, in the step that fired, and `IsEmpty()` that it didn't play. Each play counts, even one that cuts the last one short.
+- Godot catches the exceptions that node callbacks such as `_PhysicsProcess` throw, and only logs them. To make them fail a test, mark the test or its class `[GodotExceptionMonitor]`.
 - Simulate the controls with the scene runner: `runner.SimulateKeyPress(Key.Right)`, or `runner.SimulateActionPress(InputActions.Jump)`. The runner releases them when it is disposed. It has no gamepad stick: parse an `InputEventJoypadMotion` with `Input.ParseInputEvent`, call `Input.FlushBufferedEvents()`, and centre the stick again in a `finally` block.
 - Godot gives a press made during a physics step to the next step. So an action pressed after `PhysicsFrames.Wait` is held from the step that starts, but just pressed (`Input.IsActionJustPressed`) only from the step after. A player's presses arrive between two steps and count from the same step both ways: to press like a player, first `await PhysicsFrames.WaitUntilBetweenSteps()`.
 - The scene tree changes scenes at the end of a frame. To check a scene change, await `SceneTree.SignalName.SceneChanged`, and unload the new scene in a `finally` block.
@@ -77,7 +82,7 @@ Use NSubstitute to force an outcome, e.g. a critical hit: `random.Next(0, 100).R
 
 ### Tests in CI
 
-The Tests check runs both suites headless on Linux, with the Godot version of the projects. It fails when:
+The Tests check runs the three suites headless on Linux, with the Godot version of the projects. It fails when:
 
 - a test fails, or no test runs;
 - a test is skipped: fix or delete an ignored test rather than leaving it. In-engine tests are also skipped when Godot cannot run C#;
@@ -91,6 +96,36 @@ To browse the coverage locally, build the HTML report from the `coverage.cobertu
 dotnet tool restore
 dotnet reportgenerator -reports:<path of coverage.cobertura.xml> -targetdir:coverage -reporttypes:HtmlInline
 ```
+
+## Art and sound
+
+The art and the sounds are made by code: `tools/BlockOps.AssetGen` draws the sprites of the game into `game/art/`, as PNG sprite sheets and the `SpriteFrames` resources (`.tres`) that cut them into animations, and synthesises its sound effects into `game/sounds/`, as WAV files. Don't edit these files, in Godot or elsewhere: a test fails when they differ from what the generator makes. To change the art or the sounds, change the generator, then run it and import its files into Godot, from the repository root:
+
+```sh
+dotnet run --project tools/BlockOps.AssetGen
+"$GODOT_BIN" --headless --path game --import
+```
+
+- The generator writes the files that are missing or changed, and deletes those it no longer makes. The import converts the images and the sounds for Godot, and writes an `.import` file next to each new one. Commit the files that the generator wrote and their `.import` files together.
+- `dotnet run --project tools/BlockOps.AssetGen -- --check` lists the files that differ from what the generator makes, without changing them, and fails if any does.
+- `dotnet run --project tools/BlockOps.AssetGen -- --preview <folder>` writes each animation as a strip of its frames, six times larger, to look at the art outside the game.
+- The in-engine `AnimationTests` and `SoundTests` go through the scenes that `GameScenes` lists: the level that the game starts on, the scenes that it adds as it runs, and every scene that these instance. Add to it each new level, and each scene that the game adds as it runs.
+
+### Art
+
+- Draw with the colours of `Palette` only: a test fails on any other. Follow the art rules of the [game design document](docs/GDD.md#art-and-audio): no toy-brick brand name, no minifigure silhouette.
+- Draw guns with their muzzles on the scene's `Muzzle` markers, and the throwing hand on its `Hand` markers: shots and grenades start there.
+- Name each animation that a script plays through the constants of its scene, such as `TrooperAnimations`. The in-engine `AnimationTests` check that each animation the scripts play, and each one the scenes start on, exists: Godot only logs an error and shows another one. Add a test there when a script plays animations from a new set of frames.
+
+### Sound
+
+- Each sound effect is a `Sound`, made in the generator's `Sounds/` folder: one or more voices, each a square, saw, triangle, sine or noise wave, slid in pitch, shaped by an envelope and filtered. `Synth` renders them the way the sfxr family of game-sound makers does, into 16-bit mono WAV files at 44.1 kHz.
+- The `Peak` of a sound sets how loud it plays against the others: the explosion is the loudest, then the prompts and the deaths, and the sounds heard all the time, the shots, the steps and the hits, are the quietest. A held tone sounds louder than a hit of the same peak, so give it a lower one. A test fails when a sound clips.
+- The synthesiser makes the same bytes on Windows and Linux, so that the check passes on both: it only adds, multiplies, divides and rounds, and calls `PortableMath` for sines and powers of two. Don't call `Math.Sin`, `Math.Pow`, `Math.Exp` or the like there: their last bits differ between the two.
+- Godot imports the sounds uncompressed, as the generator made them: the `[importer_defaults]` of `game/project.godot` replace its lossy default, QOA, with PCM. They only apply to a file imported for the first time: to reimport a file with them, delete its `.import` file first.
+- Scenes play their sounds through sound players with a unique name ending in `Sound`, such as `%ShotSound`, on the `SFX` bus. An `AudioStreamPlayer2D` plays from where it stands, panned across the screen. A sound of the screen itself, such as the beeps of the GO prompt, plays through an `AudioStreamPlayer`. `game/default_bus_layout.tres` sends the `SFX` and `Music` buses into `Master`, whose limiter keeps the sounds that play together from clipping.
+- A sound player plays one sound at a time: playing it again cuts the last one short. Raise its `max_polyphony` when its sound lasts longer than the time between two plays, as for the pistol's shots. A sound also stops when its player is freed: a node that frees itself must outlive its sounds, as the grenade waits for its boom to die away.
+- `SoundTests` check that every sound player of the game's scenes plays a sound on the `SFX` bus, and that every sound of `game/sounds/` is played by one of them. To check when a sound plays, use a `SoundLog`: see [In-engine tests](#in-engine-tests).
 
 ## Exporting
 
@@ -142,6 +177,7 @@ git tag -a v0.1.0 -m "Block Ops 0.1.0"
 git push origin v0.1.0
 ```
 
+- Each finished milestone is the next minor version, from `v0.1.0` for M1. A release between two milestones is the next patch.
 - With a suffix, such as `v0.2.0-alpha` or `v1.0.0-rc.1`, the release is a pre-release.
 - Only commits of main are released: the Publish job fails when the tag points elsewhere.
 - The notes start with download instructions, then list the pull requests merged since the previous release, grouped by their `type:` label (`.github/release.yml`). Pull requests without one go under Other changes. Edit the notes on GitHub if needed.

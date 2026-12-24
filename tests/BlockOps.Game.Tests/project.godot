@@ -14,6 +14,15 @@ config/name="Block Ops Tests"
 config/description="In-engine tests. gdUnit4 mounts the game project at test runtime; settings read at engine start come from here."
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 
+[display]
+
+window/size/viewport_width=384
+window/size/viewport_height=216
+window/size/window_width_override=1152
+window/size/window_height_override=648
+window/stretch/mode="viewport"
+window/stretch/scale_mode="integer"
+
 [dotnet]
 
 project/assembly_name="BlockOps.Game.Tests"

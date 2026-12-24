@@ -5,7 +5,7 @@ This document records the design decisions taken at the project kick-off and det
 ## Overview
 
 - **Genre:** a 2D side-scrolling run-and-gun. The player runs, jumps and shoots through a mission of foot soldiers, a mini-boss and a boss.
-- **Look:** brick-built pixel art, where everything breaks into bricks.
+- **Look:** pixel art built from chunky blocks, where everything breaks into blocks.
 - **Content of v1.0:** Mission 1, Harbor: 8 screens ending with a boss, plus a bonus level.
 - **Players:** one.
 - **Platforms:** Windows x64 (portable zip, optional installer) and Linux x64 (tar.gz).
@@ -16,7 +16,7 @@ Design goals:
 - The feel of a classic arcade run-and-gun: one-hit deaths, heavy weapons with limited ammo, grenades and a vehicle.
 - Points matter: medals and career points unlock outfits and a bonus level, all visible in the menus before they are unlocked.
 - A cohesive mission: one environment across all the screens.
-- An original look: our own brick troopers and animals, with no name or design taken from other games or toys.
+- An original look: our own blocky troopers and animals, with no name or design taken from other games or toys.
 
 ## Controls
 
@@ -25,25 +25,27 @@ Design goals:
 | Move | ← → or A D | Left stick or D-pad |
 | Aim up | ↑ or W | Up |
 | Crouch, or aim down while airborne | ↓ or S | Down |
-| Jump | Z or K | Bottom face button (A, Cross) |
+| Jump | Space, Z or K | Bottom face button (A, Cross) |
 | Shoot, or knife at close range | X or J | Left face button (X, Square) |
 | Grenade | C or L | Right face button (B, Circle) |
 | Special: leave the tank | V or I | Top face button (Y, Triangle) |
 | Pause | Esc or P | Start |
 
-- The keyboard has two layouts: the arrows with Z X C V, or W A S D with K J L I.
+- The keyboard has two layouts: the arrows with Z X C V, or W A S D with K J L I. Space jumps in both.
+- Keys go by their place on the keyboard, whatever its layout: on an AZERTY keyboard, W A S D are Z Q S D, and Z is W.
 - Down + jump drops through a one-way platform.
 - The bindings can be changed in the options.
 
 ## Player
 
 - Runs left and right, jumps higher the longer the button is held, and crouches: a smaller hurtbox and a slow crawl.
-- A jump keeps the speed it took off with: the player can't steer in the air, but can turn around to face the other way.
+- The player steers freely in the air, as on the ground: left and right move him at full running speed, at once, either way, and with neither held he stops moving sideways. A full jump rises 56 px in 0.32 s, for a snappy arcade feel.
 - Under a low ceiling, the player stays crouched, and can't jump until there is room to stand.
 - Coyote time and a jump buffer: a jump pressed just after leaving a ledge, or just before landing, still counts.
-- One hit kills, except inside the tank.
+- One hit kills, except inside the tank. Only the enemies' attacks hurt: touching an enemy is harmless.
 - 3 lives at the start, and food adds one, up to 9.
-- After a death, the player respawns on the spot, or at the last checkpoint after a fall into a pit, and blinks for 2 s, invulnerable.
+- After a death, the body lies still for 1 s. The player then respawns where the body last stood on the ground, or at the last checkpoint after a fall into a pit, and blinks for 2 s, invulnerable: the enemies' attacks go through, but a pit still kills.
+- Respawning tops the grenades up to 10. A player with more keeps them all.
 - Losing the last life ends the game, unless a continue is left: see [Modes](#modes).
 
 ## Weapons
@@ -56,7 +58,7 @@ Design goals:
 | Flamethrower (F) | 50 fuel units | A continuous short stream with damage over time. It uses fuel only while firing. |
 | Rocket Launcher (R) | 30 rockets | Slow rockets with light homing on the nearest enemy ahead, and splash damage. Strong against vehicles and bosses. |
 | Knife | – | Replaces the shot when an enemy is within reach: within 6 px in front of the body, at body height, in any stance or aim, even in the air. Each slash deals 1 damage, which kills a standard enemy and damages a special one. Up to 4 slashes a second, whatever the bullets on screen. |
-| Grenades | 10 at the start | Thrown in an arc, they bounce, then explode after a fuse, damaging everything around. |
+| Grenades | 10 at the start, up to 20 | Each press throws one forward, at most 2 a second, with any number in the air. They all follow the same arc, whatever the aim or the player's speed, even in the air: from a standing player, a grenade lands about 96 px ahead. It bounces off the scenery and explodes 1 s after the throw, or at once when it touches an enemy. The blast deals 3 damage to every enemy with any part within 32 px of its centre, even behind cover, and never hurts the player. With no grenade left, a press does nothing. |
 
 - The player aims forward, up, or down while airborne, and also shoots forward while crouched.
 - Holding shoot doesn't attack again. Each attack delays the next, slash or shot: by 0.25 s after a slash, by the weapon's fire interval after a shot. A press that comes too soon, or with too many bullets on screen, isn't lost: it attacks as soon as it can, if that's within 0.1 s.
@@ -67,7 +69,7 @@ Design goals:
 ## Pickups
 
 - Weapon crates: H, S, F and R.
-- Ammo box: refills the current weapon and adds 5 grenades.
+- Ammo box: refills the current weapon and adds 5 grenades, up to 20.
 - Food: +1 life, up to 9 lives. Beyond that, it gives points.
 - Point items.
 
@@ -79,7 +81,7 @@ Pickups pop out and fall, are picked up on contact, then blink and disappear aft
 
 | Enemy | Behaviour |
 | --- | --- |
-| Rifleman | The basic foot soldier: patrols, spots the player, then shoots at a readable rate. |
+| Rifleman | The basic foot soldier. It patrols or stands guard, and spots the player within half a screen, ahead or behind. A "!" pops over its head, then it raises its rifle and fires a slow shot straight ahead, which the player can crouch under or jump over. It fires again every 1.6 s while the player stays in sight. |
 | Knife-rusher | Charges, then slashes at close range. |
 | Bazooka trooper | Fires slow rockets, dangerous for the tank. |
 | Paratrooper | Drops in by parachute, vulnerable while falling. |
@@ -92,7 +94,7 @@ Pickups pop out and fall, are picked up on contact, then blink and disappear aft
 | Grenadier | 3 | Lobs grenades in an arc. |
 | Heavy Gunner | 8 | Fires minigun bursts after a visible wind-up. |
 
-Every enemy shows a readable tell before it attacks. The mini-boss and the boss are described with [Mission 1](#mission-1-harbor).
+Every enemy shows a readable tell before it attacks, and the enemies' bullets are red-orange, unlike the player's. The mini-boss and the boss are described with [Mission 1](#mission-1-harbor).
 
 ## Caged animals
 
@@ -137,8 +139,8 @@ One harbor environment across all 8 screens: piers, containers, warehouses, ship
 
 - Each screen is a separate scene. Reaching its exit loads the next one, with a transition.
 - Each screen starts with a checkpoint. Score, weapon, ammo, grenades, lives and timer carry over to the next screen.
-- The camera follows the player with some look-ahead, never scrolls back, and keeps the player on screen.
-- In a lock zone, the camera stops until every enemy of the zone is defeated. Then a blinking "GO →" appears.
+- The camera follows the player with some look-ahead: he pushes the screen forward once he is a third of the way across it. The camera never scrolls back, and the edges of the screen keep the player on it.
+- In a lock zone, the camera stops until every enemy of the zone is defeated. Then a blinking "GO →" appears, until the screen has scrolled on by a third of its width.
 - Crates, walls and barrels break into brick debris. Explosive barrels damage everything around them and can set each other off.
 
 **Mini-boss: armored forklift.** About 40 HP and 2 attacks, and the tank can't run it over. Defeating it opens the exit of screen 5.
@@ -152,7 +154,7 @@ One harbor environment across all 8 screens: piers, containers, warehouses, ship
 
 ## Score
 
-- Each enemy type is worth a set number of points.
+- Each enemy type is worth a set number of points: 100 for a Rifleman.
 - Style bonuses: roadkill, knife kill, and grenade multi-kill, when one grenade kills 3 or more enemies. The multi-kill bonus grows with the number of kills.
 - Every bonus shows a floating "+points".
 - Bluebirds, point items, and food beyond 9 lives also give points.
@@ -252,12 +254,13 @@ The game saves the best medals and scores, career points, challenge progress, un
 
 ## Art and audio
 
-- Brick-built pixel art: studded bricks and plates for the ground, props and vehicles, and everything breaks into bricks.
-- Our own chunky, square-headed brick troopers.
-- 384×216 base resolution, scaled by whole numbers (×5 for 1080p), 16×16 tiles, characters of about 24×32 pixels, and a 32-colour palette with glossy stud highlights.
-- Placeholder art first, so gameplay never waits for art. A generator draws the geometric brick sprites from code.
-- Game feel: a short hit-stop on kills, screen shake on explosions (it can be turned off), brick debris, muzzle and damage flashes.
+- Blocky pixel art: shaded cubes and boxes for the ground, the trees, the props and the vehicles, and everything breaks into blocks.
+- Our own chunky troopers, with square heads.
+- 384×216 base resolution, scaled by whole numbers (×5 for 1080p), 16×16 tiles, characters of about 24×32 pixels, and one palette shared by every sprite.
+- Each feature ships with its art and its sounds. A generator draws every sprite from code, with one palette, and synthesises every sound effect, so the style stays consistent, and a change of style remakes everything at once.
+- Game feel: a short hit-stop on knife kills, on blasts that kill and on the death of the player, screen shake on explosions (it can be turned off), dust, sparks, debris, muzzle and damage flashes.
 - Sound effects for each weapon, explosions, pickups, cages, animals and menus, and music for the title, the mission, the boss and the tally. Master, music and effects volumes are set separately.
+- The sound effects are those of the old arcade and console sound chips: square, saw and triangle waves and noise, sliding in pitch, short and punchy. Each one tells what happened, from where it happened on the screen: a crack for each shot, a whoosh for the knife, a boom for each explosion, a double blip when an enemy spots you, a cry as an enemy falls, a clatter as a body breaks into bricks, a chime as you reach a checkpoint, two beeps as GO comes up. The explosions are the loudest, then the prompts and the deaths, and the sounds heard all the time, the shots, the steps and the hits, are the quietest.
 
 Rules for every asset, detailed in the art guide:
 
@@ -269,7 +272,16 @@ Rules for every asset, detailed in the art guide:
 ## Tuning and debugging
 
 - Balance values live in the C# code and in scene properties, which the Godot inspector edits. There are no separate tuning files.
-- A debug console opens with F1 in development builds, and doesn't exist in release builds. Commands: `god`, `give <weapon>`, `ammo`, `grenades <n>`, `lives <n>`, `warp <screen>`, `spawn <enemy>`, `kill_all`, `seed <n>`, `timescale <x>`.
+- A debug console opens with F1 in development builds, at the bottom of the screen, and pauses the game until F1 or Esc closes it. It doesn't exist in release builds. Its commands:
+  - `help` lists the commands;
+  - `god` turns god mode on or off: the enemies' attacks go through the player, but a pit still kills him;
+  - `give <weapon>` hands the player a weapon, and `ammo` refills its ammo;
+  - `grenades <0-20>` and `lives <1-9>` set the player's grenades and lives;
+  - `warp <screen>` takes the player to that screen of the level, past the lock zones before it;
+  - `spawn <enemy>` brings an enemy in, a third of a screen ahead of the player, facing him;
+  - `kill_all` kills every enemy alive, for their points;
+  - `seed` shows the seed that the luck of the level, such as where the cages stand, comes from, and `seed <number>` starts it over from that number, to play a run again with the same luck;
+  - `timescale <0.1-4>` slows the game down or speeds it up.
 
 ## Left out
 

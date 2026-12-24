@@ -1,0 +1,40 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://shared/BrickBurst.cs" id="1_brick_burst"]
+[ext_resource type="AudioStream" path="res://sounds/level/bricks.wav" id="2_clatter"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_cells"]
+particles_animation = true
+particles_anim_h_frames = 5
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="Gradient" id="Gradient_fade"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[node name="BrickBurst" type="CPUParticles2D"]
+z_index = -1
+material = SubResource("CanvasItemMaterial_cells")
+emitting = false
+amount = 8
+lifetime = 0.7
+one_shot = true
+explosiveness = 1.0
+emission_shape = 3
+emission_rect_extents = Vector2(8, 4)
+direction = Vector2(0, -1)
+spread = 60.0
+gravity = Vector2(0, 400)
+initial_velocity_min = 60.0
+initial_velocity_max = 120.0
+angular_velocity_min = -360.0
+angular_velocity_max = 360.0
+color_ramp = SubResource("Gradient_fade")
+anim_offset_max = 1.0
+script = ExtResource("1_brick_burst")
+
+[node name="ClatterSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("2_clatter")
+bus = &"SFX"

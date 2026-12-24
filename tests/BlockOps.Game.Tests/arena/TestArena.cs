@@ -4,9 +4,9 @@ namespace BlockOps.Game.Tests;
 
 /// <summary>
 /// Endless flat floor with a spawn point, for in-engine tests of bodies that move and collide. Tests add the blocks
-/// and platforms they need.
+/// and platforms they need. As a <see cref="Level"/>, it holds the events and the score of what they add.
 /// </summary>
-public partial class TestArena : Node2D
+public partial class TestArena : Level
 {
     public const string ScenePath = "res://arena/TestArena.tscn";
 
@@ -43,6 +43,102 @@ public partial class TestArena : Node2D
         return Spawn(dummy, feet);
     }
 
+    /// <summary>Adds the player's trooper, with the feet at <paramref name="feet"/>.</summary>
+    public Player AddPlayer(Vector2 feet) =>
+        Spawn(GD.Load<PackedScene>(Player.ScenePath).Instantiate<Player>(), feet);
+
+    /// <summary>
+    /// Adds a Rifleman with its feet at <paramref name="feet"/>, facing left unless <paramref name="facesRight"/>. It
+    /// patrols <paramref name="patrolRange"/> pixels to each side of there, or stands guard with none.
+    /// </summary>
+    public Rifleman AddRifleman(Vector2 feet, bool facesRight = false, float patrolRange = 0)
+    {
+        var rifleman = GD.Load<PackedScene>(Rifleman.ScenePath).Instantiate<Rifleman>();
+        rifleman.FacesRight = facesRight;
+        rifleman.PatrolRange = patrolRange;
+        return Spawn(rifleman, feet);
+    }
+
+    /// <summary>Adds a pit covering <paramref name="area"/>: the player who falls in dies.</summary>
+    public Pit AddPit(Rect2 area) => AddArea(new Pit(), area);
+
+    /// <summary>
+    /// Adds a checkpoint with its origin at <paramref name="feet"/>, where a respawned player's feet land: a band up
+    /// from there, which the player passes standing or jumping.
+    /// </summary>
+    public Checkpoint AddCheckpoint(Vector2 feet) =>
+        Spawn(GD.Load<PackedScene>(Checkpoint.ScenePath).Instantiate<Checkpoint>(), feet);
+
+    /// <summary>
+    /// Adds the level camera, which follows <paramref name="player"/> and stops with the right edge of the screen at
+    /// <paramref name="levelEnd"/>. Without it, the screen stays where the arena starts.
+    /// </summary>
+    public LevelCamera AddCamera(Player player, int levelEnd)
+    {
+        var camera = GD.Load<PackedScene>(LevelCamera.ScenePath).Instantiate<LevelCamera>();
+        camera.Target = player;
+        camera.LimitRight = levelEnd;
+        AddChild(camera);
+        return camera;
+    }
+
+    /// <summary>Adds the clock that freezes the game at each hit-stop of the arena. Without it, nothing does.</summary>
+    public HitStopClock AddHitStopClock()
+    {
+        var clock = new HitStopClock();
+        AddChild(clock);
+        return clock;
+    }
+
+    /// <summary>
+    /// Adds the HUD, which shows the lives, ammo and grenades of <paramref name="player"/>, added before it, and the run
+    /// time and score of the arena.
+    /// </summary>
+    public Hud AddHud(Player player)
+    {
+        var hud = GD.Load<PackedScene>(Hud.ScenePath).Instantiate<Hud>();
+        hud.Player = player;
+        AddChild(hud);
+        return hud;
+    }
+
+    /// <summary>Adds the pause menu.</summary>
+    public PauseMenu AddPauseMenu()
+    {
+        var menu = GD.Load<PackedScene>(PauseMenu.ScenePath).Instantiate<PauseMenu>();
+        AddChild(menu);
+        return menu;
+    }
+
+    /// <summary>
+    /// Adds the game over screen of <paramref name="player"/>, added before it, who can go on
+    /// <paramref name="continues"/> times.
+    /// </summary>
+    public GameOverScreen AddGameOverScreen(Player player, int continues)
+    {
+        var screen = GD.Load<PackedScene>(GameOverScreen.ScenePath).Instantiate<GameOverScreen>();
+        screen.Player = player;
+        screen.Continues = continues;
+        AddChild(screen);
+        return screen;
+    }
+
+    /// <summary>
+    /// Adds a lock zone, which stops the left edge of the screen at <paramref name="stop"/> until every one of the
+    /// <paramref name="enemies"/> is defeated.
+    /// </summary>
+    public LockZone AddLockZone(float stop, params TestEnemy[] enemies)
+    {
+        var zone = new LockZone { Position = new Vector2(stop, 0) };
+        foreach (var enemy in enemies)
+        {
+            zone.AddChild(enemy);
+        }
+
+        AddChild(zone);
+        return zone;
+    }
+
     private StaticBody2D AddBody(Rect2 area, int layer, bool oneWay)
     {
         var body = new StaticBody2D { Position = area.GetCenter(), CollisionLayer = 0 };
@@ -54,5 +150,17 @@ public partial class TestArena : Node2D
         });
         AddChild(body);
         return body;
+    }
+
+    /// <summary>
+    /// Adds <paramref name="zone"/> with its origin at the centre of <paramref name="area"/>, which its shape covers.
+    /// </summary>
+    private TArea AddArea<TArea>(TArea zone, Rect2 area)
+        where TArea : Area2D
+    {
+        zone.Position = area.GetCenter();
+        zone.AddChild(new CollisionShape2D { Shape = new RectangleShape2D { Size = area.Size } });
+        AddChild(zone);
+        return zone;
     }
 }

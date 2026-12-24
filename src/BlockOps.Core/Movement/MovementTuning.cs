@@ -18,8 +18,8 @@ public static class MovementTuning
     /// <summary>Height of a tapped jump.</summary>
     public const float MinJumpHeight = 16f;
 
-    /// <summary>Time from the take-off to the apex of a held jump.</summary>
-    public const float JumpTimeToApex = 0.4f;
+    /// <summary>Time from the take-off to the apex of a held jump: short, for a snappy arcade jump.</summary>
+    public const float JumpTimeToApex = 0.32f;
 
     public const float Gravity = 2 * JumpHeight / (JumpTimeToApex * JumpTimeToApex);
 
@@ -38,8 +38,8 @@ public static class MovementTuning
     public const float JumpBufferTime = 0.1f;
 
     /// <summary>
-    /// How long the player ignores one-way platforms after down + jump. The player falls about 23 pixels meanwhile, so
+    /// How long the player ignores one-way platforms after down + jump. The player falls about 24 pixels meanwhile, so
     /// a platform closer than that below is skipped too.
     /// </summary>
-    public const float DropThroughTime = 0.25f;
+    public const float DropThroughTime = 0.2f;
 }

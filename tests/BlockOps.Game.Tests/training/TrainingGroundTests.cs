@@ -1,5 +1,9 @@
+using System.Linq;
 using System.Threading.Tasks;
+using BlockOps.Core.Feel;
+using BlockOps.Core.Level;
 using GdUnit4;
+using Godot;
 using static GdUnit4.Assertions;
 
 namespace BlockOps.Game.Tests;
@@ -17,5 +21,100 @@ public class TrainingGroundTests
         await PhysicsFrames.Wait(30);
 
         AssertBool(player.IsOnFloor()).IsTrue();
+    }
+
+    [TestCase]
+    public async Task Load_StartScene_TheCameraFollowsThePlayer()
+    {
+        using var runner = ISceneRunner.Load(Boot.StartScenePath, autoFree: true);
+        var scene = runner.Scene();
+        var player = scene.GetNode<Player>("%Player");
+        var camera = scene.GetNode<LevelCamera>("%LevelCamera");
+        await PhysicsFrames.Wait(2);
+
+        // Past the scroll line, clear of the scenery.
+        player.GlobalPosition = player.GlobalPosition with { X = 250 };
+        await PhysicsFrames.Wait(60);
+
+        var line = scene.GetViewport().GetVisibleRect().Size.X * CameraTuning.ScrollLine;
+        AssertFloat(camera.GlobalPosition.X).IsEqualApprox(player.GlobalPosition.X - line, 0.01);
+    }
+
+    [TestCase]
+    public void Load_StartScene_TheHudShowsThePlayer()
+    {
+        using var runner = ISceneRunner.Load(Boot.StartScenePath, autoFree: true);
+        var scene = runner.Scene();
+
+        AssertObject(scene.GetNode<Hud>("%Hud").Player).IsSame(scene.GetNode<Player>("%Player"));
+    }
+
+    [TestCase]
+    public void Load_StartScene_ThePlayerCanPauseAndContinue()
+    {
+        using var runner = ISceneRunner.Load(Boot.StartScenePath, autoFree: true);
+        var scene = runner.Scene();
+
+        AssertObject(scene.GetNodeOrNull<PauseMenu>("%PauseMenu")).IsNotNull();
+        AssertObject(scene.GetNode<GameOverScreen>("%GameOverScreen").Player).IsSame(scene.GetNode<Player>("%Player"));
+    }
+
+    [TestCase]
+    public void Load_StartScene_TheBackdropCoversTheScreenAndScrollsSlowerTheFartherBack()
+    {
+        using var runner = ISceneRunner.Load(Boot.StartScenePath, autoFree: true);
+        var scene = runner.Scene();
+        var screen = scene.GetViewport().GetVisibleRect().Size;
+        var layers = scene.GetNode("Backdrop").GetChildren().OfType<Parallax2D>().ToList();
+
+        AssertInt(layers.Count).IsGreater(0);
+        var fartherScroll = 0f;
+        foreach (var layer in layers)
+        {
+            // Each layer is drawn over the one before, so it must be nearer: it scrolls faster, but slower than the level.
+            AssertFloat(layer.ScrollScale.X).IsGreater(fartherScroll).IsLess(1);
+            fartherScroll = layer.ScrollScale.X;
+            AssertFloat(layer.RepeatSize.X).IsGreaterEqual(screen.X);
+            foreach (var look in layer.GetChildren().OfType<Sprite2D>())
+            {
+                // From the layer's top-left, a picture as wide as the repeat and as high as the screen leaves no gap.
+                AssertBool(look.Centered).IsFalse();
+                AssertVector(look.Position).IsEqual(Vector2.Zero);
+                AssertFloat(look.Texture.GetWidth()).IsGreaterEqual(layer.RepeatSize.X);
+                AssertFloat(look.Texture.GetHeight()).IsGreaterEqual(screen.Y);
+            }
+        }
+    }
+
+    [TestCase]
+    public void Load_StartScene_AShakenScreenShowsNoGap()
+    {
+        using var runner = ISceneRunner.Load(Boot.StartScenePath, autoFree: true);
+        var scene = runner.Scene();
+        var shakenBottom = scene.GetViewport().GetVisibleRect().End.Y + FeelTuning.ShakePixels;
+
+        // The backdrop doesn't shake with the view, and the ground reaches far enough below the screen.
+        foreach (var layer in scene.GetNode("Backdrop").GetChildren().OfType<Parallax2D>())
+        {
+            AssertFloat(layer.ScrollScale.Y).IsEqual(0);
+        }
+
+        foreach (var ground in new[] { "Ground", "GroundPastPit" })
+        {
+            AssertFloat(scene.GetNode<Control>($"{ground}/Look").GetGlobalRect().End.Y).IsGreaterEqual(shakenBottom);
+        }
+    }
+
+    [TestCase]
+    public async Task KnifeKill_InTheStartScene_FreezesTheGame()
+    {
+        using var runner = ISceneRunner.Load<Level>(Boot.StartScenePath, autoFree: true);
+        await PhysicsFrames.Wait(2);
+
+        runner.Scene().Events.RaiseKnifeKill();
+        var frozen = await PhysicsFrames.WaitUntil(
+            () => Mathf.IsEqualApprox(Engine.TimeScale, HitStopClock.StoppedSpeed), 3);
+
+        AssertBool(frozen).IsTrue();
     }
 }

@@ -1,0 +1,138 @@
+using BlockOps.AssetGen.Audio;
+using BlockOps.AssetGen.Output;
+
+namespace BlockOps.AssetGen.Sounds;
+
+/// <summary>The weapons: the pistol, the Rifleman's rifle, the knife and the grenade.</summary>
+internal static class WeaponSounds
+{
+    private const string Folder = AssetFolders.Sounds + "/weapons";
+
+    public static void AddTo(AssetSet assets)
+    {
+        assets.AddSound($"{Folder}/pistol_shot.wav", PistolShot());
+        assets.AddSound($"{Folder}/rifle_shot.wav", RifleShot());
+        assets.AddSound($"{Folder}/knife_slash.wav", KnifeSlash());
+        assets.AddSound($"{Folder}/grenade_throw.wav", GrenadeThrow());
+        assets.AddSound($"{Folder}/grenade_bounce.wav", GrenadeBounce());
+        assets.AddSound($"{Folder}/explosion.wav", Explosion());
+    }
+
+    /// <summary>A bright crack, which dulls as it fades, over a short zap that drops fast.</summary>
+    private static Sound PistolShot() => new(
+        0.5,
+        new Voice(Wave.Noise, 1800)
+        {
+            Hold = 0.01,
+            Punch = 1,
+            Release = 0.16,
+            ReleaseCurve = 3,
+            LowPass = 8000,
+            LowPassSlide = -12,
+        },
+        new Voice(Wave.Square, 900)
+        {
+            Slide = -14,
+            MinPitch = 120,
+            Hold = 0.02,
+            Punch = 0.5,
+            Release = 0.1,
+            ReleaseCurve = 2,
+            Volume = 0.5,
+        });
+
+    /// <summary>Lower and longer than the pistol, so that the player tells the enemy's shots from his own.</summary>
+    private static Sound RifleShot() => new(
+        0.55,
+        new Voice(Wave.Noise, 900)
+        {
+            Hold = 0.015,
+            Punch = 1,
+            Release = 0.22,
+            ReleaseCurve = 3,
+            LowPass = 6000,
+            LowPassSlide = -8,
+        },
+        new Voice(Wave.Saw, 420)
+        {
+            Slide = -9,
+            MinPitch = 60,
+            Hold = 0.02,
+            Punch = 0.5,
+            Release = 0.15,
+            ReleaseCurve = 2,
+            Volume = 0.5,
+        });
+
+    /// <summary>A whoosh that brightens as the blade sweeps, then the thin ring of steel.</summary>
+    private static Sound KnifeSlash() => new(
+        0.4,
+        new Voice(Wave.Noise, 4000)
+        {
+            Attack = 0.04,
+            Hold = 0.02,
+            Release = 0.1,
+            ReleaseCurve = 2,
+            LowPass = 2000,
+            LowPassSlide = 8,
+            HighPass = 1500,
+        },
+        new Voice(Wave.Square, 2400)
+        {
+            Duty = 0.25,
+            Delay = 0.03,
+            Hold = 0.01,
+            Release = 0.09,
+            ReleaseCurve = 2,
+            Volume = 0.25,
+        });
+
+    /// <summary>The click of the pin, then the grenade whooshing away.</summary>
+    private static Sound GrenadeThrow() => new(
+        0.35,
+        new Voice(Wave.Square, 3000) { Hold = 0.004, Release = 0.012, Volume = 0.5 },
+        new Voice(Wave.Noise, 2000)
+        {
+            Delay = 0.03,
+            Attack = 0.08,
+            Hold = 0.02,
+            Release = 0.1,
+            ReleaseCurve = 2,
+            LowPass = 1200,
+            LowPassSlide = 6,
+            HighPass = 300,
+        });
+
+    /// <summary>A hollow tok and a tick, as the grenade knocks on the ground or a wall.</summary>
+    private static Sound GrenadeBounce() => new(
+        0.4,
+        new Voice(Wave.Triangle, 520) { Slide = -6, Hold = 0.005, Punch = 0.5, Release = 0.07, ReleaseCurve = 2 },
+        new Voice(Wave.Noise, 3000) { Hold = 0.003, Release = 0.02, ReleaseCurve = 2, Volume = 0.4 });
+
+    /// <summary>
+    /// The loudest sound of the game: a crack, a deep thump that drops, and a roar of low noise that rumbles away as
+    /// it darkens.
+    /// </summary>
+    private static Sound Explosion() => new(
+        0.85,
+        new Voice(Wave.Noise, 260)
+        {
+            Hold = 0.05,
+            Punch = 1,
+            Release = 0.8,
+            ReleaseCurve = 2,
+            LowPass = 3000,
+            LowPassSlide = -2.5,
+        },
+        new Voice(Wave.Sine, 110)
+        {
+            Slide = -3,
+            MinPitch = 35,
+            Hold = 0.03,
+            Punch = 0.5,
+            Release = 0.4,
+            ReleaseCurve = 2,
+            Volume = 0.8,
+        },
+        new Voice(Wave.Noise, 2500) { Hold = 0.01, Release = 0.08, ReleaseCurve = 3, Volume = 0.6 });
+}

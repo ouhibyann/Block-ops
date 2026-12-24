@@ -43,7 +43,7 @@ public class KnifeSimulationTests
             trigger = step.State;
             if (step.Attack == Attack.Knife)
             {
-                HitRule.Resolve(health, Attack.Knife, WeaponTuning.KnifeDamage, events);
+                HitRule.Resolve(health, new Hit(Attack.Knife, WeaponTuning.KnifeDamage), events);
             }
         }
 

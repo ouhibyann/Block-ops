@@ -1,6 +1,8 @@
+using System.Numerics;
+
 namespace BlockOps.Core.Weapons;
 
-/// <summary>Starting values of the weapons, in pixels and seconds.</summary>
+/// <summary>Starting values of the weapons, in pixels and seconds, with y pointing down as in Godot.</summary>
 public static class WeaponTuning
 {
     /// <summary>
@@ -26,4 +28,48 @@ public static class WeaponTuning
 
     /// <summary>Hit points that a slash takes: it kills a standard enemy, which has 1.</summary>
     public const int KnifeDamage = 1;
+
+    /// <summary>Grenades that the player holds at the start.</summary>
+    public const int GrenadesAtStart = 10;
+
+    /// <summary>Most grenades that the player holds: those picked up past it are lost.</summary>
+    public const int MaxGrenades = 20;
+
+    /// <summary>Shortest time between two throws. Any number of grenades can be in the air.</summary>
+    public const float GrenadeThrowInterval = 0.5f;
+
+    /// <summary>
+    /// Velocity of a grenade thrown to the right, whatever the aim. It rises about 26 pixels, and from a standing
+    /// player's hand, lands about 96 pixels ahead on flat ground.
+    /// </summary>
+    public static readonly Vector2 GrenadeThrowVelocity = new(144f, -198f);
+
+    public const float GrenadeGravity = 700f;
+
+    /// <summary>Share of its speed into a surface that a grenade bounces back with.</summary>
+    public const float GrenadeRestitution = 0.4f;
+
+    /// <summary>Share of its speed along a surface that a grenade keeps at each bounce.</summary>
+    public const float GrenadeFriction = 0.7f;
+
+    /// <summary>A grenade that would bounce back slower than this rests against the surface instead.</summary>
+    public const float GrenadeRestSpeed = 30f;
+
+    /// <summary>
+    /// Slowest speed into a surface at which a grenade knocks against it, with a sound. A grenade resting on the floor,
+    /// which its gravity pulls into the floor at every frame, stays quiet.
+    /// </summary>
+    public const float GrenadeKnockSpeed = 40f;
+
+    /// <summary>Time from the throw to the explosion, unless the grenade touches an enemy before.</summary>
+    public const float GrenadeFuseTime = 1f;
+
+    /// <summary>Hit points that a blast takes: it kills a Grenadier, which has 3.</summary>
+    public const int GrenadeDamage = 3;
+
+    /// <summary>A blast hits the targets within this distance of its centre: see <see cref="Blast"/>.</summary>
+    public const float GrenadeBlastRadius = 32f;
+
+    /// <summary>Fewest kills of one grenade that make a multi-kill.</summary>
+    public const int GrenadeMultiKillMinimum = 3;
 }

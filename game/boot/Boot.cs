@@ -5,6 +5,8 @@ namespace BlockOps.Game;
 /// <summary>Temporary start screen: proves the project boots, shows the build version and starts on jump.</summary>
 public partial class Boot : Control
 {
+    public const string ScenePath = "res://boot/Boot.tscn";
+
     /// <summary>Scene that pressing jump opens.</summary>
     public const string StartScenePath = "res://training/TrainingGround.tscn";
 

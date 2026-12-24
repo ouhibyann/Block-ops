@@ -13,9 +13,6 @@ public readonly record struct MovementState
     /// <summary>The body climbs from a jump, which releasing the button cuts short.</summary>
     public bool IsRising { get; init; }
 
-    /// <summary>Horizontal speed kept in the air: the speed at take-off, from a jump or a walk off a ledge.</summary>
-    public float AirSpeedX { get; init; }
-
     /// <summary>Time left to jump after leaving the floor.</summary>
     public float CoyoteTimeLeft { get; init; }
 

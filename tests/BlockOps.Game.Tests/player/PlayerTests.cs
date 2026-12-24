@@ -219,6 +219,146 @@ public class PlayerTests
         AssertShot(shot, Vector2.Down);
     }
 
+    [TestCase]
+    public async Task PressGrenade_Standing_ThrowsOneForwardFromTheHand()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var player = await SpawnPlayer(runner.Scene(), StartX);
+
+        var thrown = await ThrowGrenade(runner, player, "%Hand");
+
+        AssertThrow(thrown, Facing.Right);
+        AssertInt(player.Grenades.Count).IsEqual(WeaponTuning.GrenadesAtStart - 1);
+    }
+
+    [TestCase]
+    public async Task PressGrenade_TurningLeftWhileCrouched_ThrowsLeftFromTheLowHand()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var player = await SpawnPlayer(runner.Scene(), StartX);
+        runner.SimulateActionPress(InputActions.MoveDown);
+        await PhysicsFrames.Wait(2);
+
+        await PhysicsFrames.WaitUntilBetweenSteps();
+        runner.SimulateActionPress(InputActions.MoveLeft);
+        var thrown = await ThrowGrenade(runner, player, "%CrouchingHand");
+
+        AssertThrow(thrown, Facing.Left);
+    }
+
+    [TestCase]
+    [GodotExceptionMonitor]
+    public async Task PressGrenade_WithNoneLeft_ThrowsNothing()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var player = await SpawnPlayer(runner.Scene(), StartX);
+        while (player.Grenades.Count > 0)
+        {
+            player.Grenades.Take();
+        }
+
+        runner.SimulateActionPress(InputActions.Grenade);
+        await PhysicsFrames.Wait(10);
+
+        AssertInt(player.GetNode("%ThrownGrenades").GetChildCount()).IsEqual(0);
+    }
+
+    [TestCase]
+    public async Task PressShoot_Standing_CracksAsItFires()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var player = await SpawnPlayer(arena, StartX);
+        var bullets = player.GetNode<BulletPool>("%Bullets");
+        var cracks = SoundLog.Add(arena, player.GetNode("%ShotSound"), () => bullets.Flying > 0 ? "fired" : "unfired");
+        var swishes = SoundLog.Add(arena, player.GetNode("%SlashSound"));
+
+        runner.SimulateActionPress(InputActions.Shoot);
+        await PhysicsFrames.Wait(10);
+
+        AssertArray(cracks.Plays).ContainsExactly("unfired -> fired");
+        AssertArray(swishes.Plays).IsEmpty();
+    }
+
+    [TestCase]
+    public async Task PressShoot_NextToATarget_SwishesWithoutACrack()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var dummy = AddTargetDummyAhead(arena, gap: 4);
+        var player = await SpawnPlayer(arena, StartX);
+        var swishes = SoundLog.Add(arena, player.GetNode("%SlashSound"), () => dummy.Hits > 0 ? "slashed" : "whole");
+        var cracks = SoundLog.Add(arena, player.GetNode("%ShotSound"));
+
+        runner.SimulateActionPress(InputActions.Shoot);
+        await PhysicsFrames.Wait(10);
+
+        AssertArray(swishes.Plays).ContainsExactly("whole -> slashed");
+        AssertArray(cracks.Plays).IsEmpty();
+    }
+
+    [TestCase]
+    public async Task PressGrenade_Standing_ThrowsItWithAWhoosh()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var player = await SpawnPlayer(arena, StartX);
+        var thrown = player.GetNode("%ThrownGrenades");
+        var whooshes = SoundLog.Add(
+            arena, player.GetNode("%ThrowSound"), () => thrown.GetChildCount() > 0 ? "thrown" : "in hand");
+
+        runner.SimulateActionPress(InputActions.Grenade);
+        await PhysicsFrames.Wait(10);
+
+        AssertArray(whooshes.Plays).ContainsExactly("in hand -> thrown");
+    }
+
+    [TestCase]
+    public async Task PressJump_OnTheFloor_BlipsAsHeLeavesItAndThudsAsHeLands()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        // Logged from his first step: coming to stand where he starts is no landing.
+        var player = arena.AddPlayer(new Vector2(StartX, arena.FloorY));
+        var footing = () => player.IsOnFloor() ? "on the floor" : "in the air";
+        var blips = SoundLog.Add(arena, player.GetNode("%JumpSound"), footing);
+        var thuds = SoundLog.Add(arena, player.GetNode("%LandSound"), footing);
+        await PhysicsFrames.Wait(2);
+
+        runner.SimulateActionPress(InputActions.Jump);
+        await PhysicsFrames.Wait(10);
+        runner.SimulateActionRelease(InputActions.Jump);
+        await PhysicsFrames.Wait(60);
+
+        AssertArray(blips.Plays).ContainsExactly("on the floor -> in the air");
+        AssertArray(thuds.Plays).ContainsExactly("in the air -> on the floor");
+    }
+
+    [TestCase]
+    public async Task PressJump_RunningOnTheFloor_RaisesDustWhereHeLeavesItAndWhereHeLands()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var player = await SpawnPlayer(arena, StartX);
+        var jumpDust = player.GetNode<Node2D>("%JumpDust");
+        var landDust = player.GetNode<Node2D>("%LandDust");
+
+        await PhysicsFrames.WaitUntilBetweenSteps();
+        runner.SimulateActionPress(InputActions.MoveRight);
+        runner.SimulateActionPress(InputActions.Jump);
+        await PhysicsFrames.Wait(6);
+        var raisedAsHeLeft = jumpDust.Visible;
+        var landed = await PhysicsFrames.WaitUntil(() => landDust.Visible, 90);
+        var feet = player.GlobalPosition;
+
+        // The dust stays where it is raised, while he runs on.
+        var tolerance = new Vector2(0.5f, 0.5f);
+        AssertBool(raisedAsHeLeft).IsTrue();
+        AssertVector(jumpDust.GlobalPosition).IsEqualApprox(new Vector2(StartX, arena.FloorY), tolerance);
+        AssertBool(landed).IsTrue();
+        AssertVector(landDust.GlobalPosition).IsEqualApprox(feet, tolerance);
+    }
+
     private static Task<Player> SpawnPlayer(TestArena arena, float x) => SpawnPlayer(arena, new Vector2(x, arena.FloorY));
 
     /// <summary>
@@ -230,7 +370,7 @@ public class PlayerTests
 
     private static async Task<Player> SpawnPlayer(TestArena arena, Vector2 feet)
     {
-        var player = arena.Spawn(GD.Load<PackedScene>(Player.ScenePath).Instantiate<Player>(), feet);
+        var player = arena.AddPlayer(feet);
         await PhysicsFrames.Wait(2);
         return player;
     }
@@ -255,6 +395,27 @@ public class PlayerTests
         var tolerance = new Vector2(0.01f, 0.01f);
         AssertVector(shot.Bullet.Origin).IsEqualApprox(shot.Muzzle, tolerance);
         AssertVector((shot.Bullet.GlobalPosition - shot.Bullet.Origin).Normalized()).IsEqualApprox(direction, tolerance);
+    }
+
+    /// <summary>
+    /// Presses grenade, and returns the grenade it throws, a step after the throw, with where the hand at
+    /// <paramref name="handPath"/> was at the end of the step of the throw.
+    /// </summary>
+    private static async Task<(Grenade Grenade, Vector2 Hand)> ThrowGrenade(
+        ISceneRunner runner, Player player, string handPath)
+    {
+        runner.SimulateActionPress(InputActions.Grenade);
+        await PhysicsFrames.Wait(2);
+        var hand = player.GetNode<Marker2D>(handPath).GlobalPosition;
+        await PhysicsFrames.Wait(1);
+        var grenade = player.GetNode("%ThrownGrenades").GetChildren().OfType<Grenade>().Single();
+        return (grenade, hand);
+    }
+
+    private static void AssertThrow((Grenade Grenade, Vector2 Hand) thrown, Facing facing)
+    {
+        AssertVector(thrown.Grenade.Origin).IsEqualApprox(thrown.Hand, new Vector2(0.01f, 0.01f));
+        AssertFloat(thrown.Grenade.Velocity.X).IsEqualApprox(GrenadeFlight.ThrowVelocity(facing).X, 0.01);
     }
 
     /// <summary>Tilts the left stick of a gamepad horizontally, as the scene runner simulates keys and mouse only.</summary>

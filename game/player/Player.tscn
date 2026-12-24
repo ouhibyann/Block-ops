@@ -1,7 +1,20 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://player/Player.cs" id="1_player"]
 [ext_resource type="Script" path="res://weapons/BulletPool.cs" id="2_bullet_pool"]
+[ext_resource type="Script" path="res://shared/Hurtbox.cs" id="3_hurtbox"]
+[ext_resource type="SpriteFrames" path="res://art/trooper/trooper.tres" id="4_trooper"]
+[ext_resource type="PackedScene" path="res://weapons/MuzzleFlash.tscn" id="5_muzzle_flash"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/pistol_shot.wav" id="6_pistol_shot"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/knife_slash.wav" id="7_knife_slash"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/grenade_throw.wav" id="8_grenade_throw"]
+[ext_resource type="AudioStream" path="res://sounds/trooper/jump.wav" id="9_jump"]
+[ext_resource type="AudioStream" path="res://sounds/trooper/land.wav" id="10_land"]
+[ext_resource type="AudioStream" path="res://sounds/trooper/death.wav" id="11_death"]
+[ext_resource type="AudioStream" path="res://sounds/trooper/respawn.wav" id="12_respawn"]
+[ext_resource type="PackedScene" path="res://shared/GroundShadow.tscn" id="13_ground_shadow"]
+[ext_resource type="Script" path="res://shared/OneShotEffect.cs" id="14_one_shot_effect"]
+[ext_resource type="SpriteFrames" path="res://art/effects/dust.tres" id="15_dust"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_standing"]
 size = Vector2(12, 30)
@@ -25,134 +38,148 @@ position = Vector2(0, -7)
 shape = SubResource("RectangleShape2D_crouching")
 disabled = true
 
+[node name="Hurtbox" type="Area2D" parent="."]
+unique_name_in_owner = true
+collision_layer = 16
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_hurtbox")
+
+[node name="StandingHurtShape" type="CollisionShape2D" parent="Hurtbox"]
+unique_name_in_owner = true
+position = Vector2(0, -15)
+shape = SubResource("RectangleShape2D_standing")
+
+[node name="CrouchingHurtShape" type="CollisionShape2D" parent="Hurtbox"]
+unique_name_in_owner = true
+position = Vector2(0, -7)
+shape = SubResource("RectangleShape2D_crouching")
+disabled = true
+
 [node name="Look" type="Node2D" parent="."]
 unique_name_in_owner = true
 
-[node name="StandingLook" type="Node2D" parent="Look"]
+[node name="Shadow" parent="Look" instance=ExtResource("13_ground_shadow")]
 unique_name_in_owner = true
 
-[node name="Legs" type="Polygon2D" parent="Look/StandingLook"]
-color = Color(0.22, 0.27, 0.17, 1)
-polygon = PackedVector2Array(-5, -10, 5, -10, 5, 0, 1, 0, 1, -4, -1, -4, -1, 0, -5, 0)
+[node name="Legs" type="AnimatedSprite2D" parent="Look"]
+unique_name_in_owner = true
+sprite_frames = ExtResource("4_trooper")
+animation = &"legs_idle"
+centered = false
+offset = Vector2(-16, -32)
 
-[node name="Torso" type="Polygon2D" parent="Look/StandingLook"]
-color = Color(0.33, 0.42, 0.24, 1)
-polygon = PackedVector2Array(-6, -21, 6, -21, 6, -10, -6, -10)
+[node name="Torso" type="AnimatedSprite2D" parent="Look"]
+unique_name_in_owner = true
+sprite_frames = ExtResource("4_trooper")
+animation = &"torso_aim_forward"
+centered = false
+offset = Vector2(-16, -32)
 
-[node name="Belt" type="Polygon2D" parent="Look/StandingLook"]
-color = Color(0.16, 0.14, 0.11, 1)
-polygon = PackedVector2Array(-6, -12, 6, -12, 6, -10, -6, -10)
-
-[node name="Face" type="Polygon2D" parent="Look/StandingLook"]
-color = Color(0.88, 0.71, 0.53, 1)
-polygon = PackedVector2Array(-5, -27, 5, -27, 5, -21, -5, -21)
-
-[node name="Visor" type="Polygon2D" parent="Look/StandingLook"]
-color = Color(0.1, 0.12, 0.16, 1)
-polygon = PackedVector2Array(1, -25, 5, -25, 5, -23, 1, -23)
-
-[node name="Helmet" type="Polygon2D" parent="Look/StandingLook"]
-color = Color(0.27, 0.35, 0.2, 1)
-polygon = PackedVector2Array(-6, -30, 6, -30, 6, -27, -6, -27)
-
-[node name="AimForward" type="Node2D" parent="Look/StandingLook"]
+[node name="AimForward" type="Node2D" parent="Look/Torso"]
 unique_name_in_owner = true
 
-[node name="Gun" type="Polygon2D" parent="Look/StandingLook/AimForward"]
-color = Color(0.2, 0.2, 0.22, 1)
-polygon = PackedVector2Array(3, -17, 12, -17, 12, -14, 3, -14)
+[node name="Muzzle" type="Marker2D" parent="Look/Torso/AimForward"]
+position = Vector2(12, -17)
 
-[node name="Muzzle" type="Marker2D" parent="Look/StandingLook/AimForward"]
-position = Vector2(12, -16)
-
-[node name="AimUp" type="Node2D" parent="Look/StandingLook"]
+[node name="AimUp" type="Node2D" parent="Look/Torso"]
 unique_name_in_owner = true
-visible = false
 
-[node name="Gun" type="Polygon2D" parent="Look/StandingLook/AimUp"]
-color = Color(0.2, 0.2, 0.22, 1)
-polygon = PackedVector2Array(5, -30, 8, -30, 8, -21, 5, -21)
+[node name="Muzzle" type="Marker2D" parent="Look/Torso/AimUp"]
+position = Vector2(-3, -29)
 
-[node name="Muzzle" type="Marker2D" parent="Look/StandingLook/AimUp"]
-position = Vector2(7, -30)
-
-[node name="AimDown" type="Node2D" parent="Look/StandingLook"]
+[node name="AimDown" type="Node2D" parent="Look/Torso"]
 unique_name_in_owner = true
-visible = false
 
-[node name="Gun" type="Polygon2D" parent="Look/StandingLook/AimDown"]
-color = Color(0.2, 0.2, 0.22, 1)
-polygon = PackedVector2Array(5, -12, 8, -12, 8, -3, 5, -3)
+[node name="Muzzle" type="Marker2D" parent="Look/Torso/AimDown"]
+position = Vector2(3, -3)
 
-[node name="Muzzle" type="Marker2D" parent="Look/StandingLook/AimDown"]
-position = Vector2(7, -3)
+[node name="AimCrouching" type="Node2D" parent="Look/Torso"]
+unique_name_in_owner = true
 
-[node name="Slash" type="Node2D" parent="Look/StandingLook"]
+[node name="Muzzle" type="Marker2D" parent="Look/Torso/AimCrouching"]
+position = Vector2(11, -6)
+
+[node name="Hand" type="Marker2D" parent="Look/Torso"]
+unique_name_in_owner = true
+position = Vector2(-4, -21)
+
+[node name="CrouchingHand" type="Marker2D" parent="Look/Torso"]
+unique_name_in_owner = true
+position = Vector2(-3, -12)
+
+[node name="MuzzleFlash" parent="Look/Torso" instance=ExtResource("5_muzzle_flash")]
+unique_name_in_owner = true
+
+[node name="DeadLook" type="AnimatedSprite2D" parent="."]
 unique_name_in_owner = true
 visible = false
+sprite_frames = ExtResource("4_trooper")
+animation = &"die"
+centered = false
+offset = Vector2(-44, -32)
 
-[node name="Swoosh" type="Polygon2D" parent="Look/StandingLook/Slash"]
-color = Color(1, 1, 1, 0.6)
-polygon = PackedVector2Array(4, -28, 10, -25, 13, -18, 12, -10, 7, -4, 9, -10, 10, -18, 8, -23)
-
-[node name="Handle" type="Polygon2D" parent="Look/StandingLook/Slash"]
-color = Color(0.16, 0.14, 0.11, 1)
-polygon = PackedVector2Array(3, -17, 6, -17, 6, -15, 3, -15)
-
-[node name="Blade" type="Polygon2D" parent="Look/StandingLook/Slash"]
-color = Color(0.8, 0.82, 0.85, 1)
-polygon = PackedVector2Array(6, -17, 12, -16, 6, -15)
-
-[node name="CrouchingLook" type="Node2D" parent="Look"]
+[node name="JumpDust" type="AnimatedSprite2D" parent="."]
 unique_name_in_owner = true
 visible = false
+top_level = true
+sprite_frames = ExtResource("15_dust")
+animation = &"jump"
+centered = false
+offset = Vector2(-24, -14)
+script = ExtResource("14_one_shot_effect")
 
-[node name="Legs" type="Polygon2D" parent="Look/CrouchingLook"]
-color = Color(0.22, 0.27, 0.17, 1)
-polygon = PackedVector2Array(-6, -3, 6, -3, 6, 0, -6, 0)
-
-[node name="Torso" type="Polygon2D" parent="Look/CrouchingLook"]
-color = Color(0.33, 0.42, 0.24, 1)
-polygon = PackedVector2Array(-6, -7, 6, -7, 6, -3, -6, -3)
-
-[node name="AimCrouching" type="Node2D" parent="Look/CrouchingLook"]
-unique_name_in_owner = true
-
-[node name="Gun" type="Polygon2D" parent="Look/CrouchingLook/AimCrouching"]
-color = Color(0.2, 0.2, 0.22, 1)
-polygon = PackedVector2Array(3, -7, 12, -7, 12, -4, 3, -4)
-
-[node name="Muzzle" type="Marker2D" parent="Look/CrouchingLook/AimCrouching"]
-position = Vector2(12, -6)
-
-[node name="Face" type="Polygon2D" parent="Look/CrouchingLook"]
-color = Color(0.88, 0.71, 0.53, 1)
-polygon = PackedVector2Array(-5, -11, 5, -11, 5, -7, -5, -7)
-
-[node name="Visor" type="Polygon2D" parent="Look/CrouchingLook"]
-color = Color(0.1, 0.12, 0.16, 1)
-polygon = PackedVector2Array(1, -10, 5, -10, 5, -8, 1, -8)
-
-[node name="Helmet" type="Polygon2D" parent="Look/CrouchingLook"]
-color = Color(0.27, 0.35, 0.2, 1)
-polygon = PackedVector2Array(-6, -14, 6, -14, 6, -11, -6, -11)
-
-[node name="CrouchingSlash" type="Node2D" parent="Look/CrouchingLook"]
+[node name="LandDust" type="AnimatedSprite2D" parent="."]
 unique_name_in_owner = true
 visible = false
-
-[node name="Swoosh" type="Polygon2D" parent="Look/CrouchingLook/CrouchingSlash"]
-color = Color(1, 1, 1, 0.6)
-polygon = PackedVector2Array(5, -13, 9, -11, 12, -7, 11, -3, 8, -1, 9, -4, 10, -7, 7, -10)
-
-[node name="Handle" type="Polygon2D" parent="Look/CrouchingLook/CrouchingSlash"]
-color = Color(0.16, 0.14, 0.11, 1)
-polygon = PackedVector2Array(3, -7, 6, -7, 6, -5, 3, -5)
-
-[node name="Blade" type="Polygon2D" parent="Look/CrouchingLook/CrouchingSlash"]
-color = Color(0.8, 0.82, 0.85, 1)
-polygon = PackedVector2Array(6, -7, 12, -6, 6, -5)
+top_level = true
+sprite_frames = ExtResource("15_dust")
+animation = &"land"
+centered = false
+offset = Vector2(-24, -14)
+script = ExtResource("14_one_shot_effect")
 
 [node name="Bullets" type="Node2D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("2_bullet_pool")
+
+[node name="ThrownGrenades" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Sounds" type="Node2D" parent="."]
+
+[node name="ShotSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("6_pistol_shot")
+max_polyphony = 2
+bus = &"SFX"
+
+[node name="SlashSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("7_knife_slash")
+bus = &"SFX"
+
+[node name="ThrowSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("8_grenade_throw")
+bus = &"SFX"
+
+[node name="JumpSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("9_jump")
+bus = &"SFX"
+
+[node name="LandSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("10_land")
+bus = &"SFX"
+
+[node name="DeathSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("11_death")
+bus = &"SFX"
+
+[node name="RespawnSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("12_respawn")
+bus = &"SFX"

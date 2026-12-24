@@ -7,15 +7,21 @@ namespace BlockOps.Core.Combat;
 public static class HitRule
 {
     /// <summary>
-    /// Takes <paramref name="damage"/> from the <paramref name="health"/> of an enemy that <paramref name="attack"/>
-    /// hits, and raises <see cref="GameEvents.KnifeKill"/> when a slash kills it.
+    /// Takes the damage of <paramref name="hit"/> from the <paramref name="health"/> of an enemy, and keeps track of the
+    /// style kills: it raises <see cref="GameEvents.KnifeKill"/> when a slash kills the enemy, and counts a kill by a
+    /// grenade towards the multi-kill of its <see cref="Blast"/>.
     /// </summary>
-    public static HitOutcome Resolve(Health health, Attack attack, int damage, GameEvents events)
+    public static HitOutcome Resolve(Health health, Hit hit, GameEvents events)
     {
-        var outcome = health.TakeHit(damage);
-        if (outcome == HitOutcome.Killed && attack == Attack.Knife)
+        var outcome = health.TakeHit(hit.Damage);
+        if (outcome == HitOutcome.Killed)
         {
-            events.RaiseKnifeKill();
+            if (hit.Attack == Attack.Knife)
+            {
+                events.RaiseKnifeKill();
+            }
+
+            hit.Blast?.CountKill();
         }
 
         return outcome;
