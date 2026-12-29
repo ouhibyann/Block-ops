@@ -33,6 +33,7 @@ internal static class GameArt
         Weapons.AddTo(assets);
         Pickups.AddTo(assets);
         Animals.AddTo(assets);
+        Tank.AddTo(assets);
         Effects.AddTo(assets);
         Props.AddTo(assets);
         Backdrop.AddTo(assets);

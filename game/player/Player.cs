@@ -115,6 +115,9 @@ public partial class Player : CharacterBody2D
     /// <summary>The player's lives, from when the player is ready.</summary>
     public PlayerLife Life { get; private set; } = null!;
 
+    /// <summary>While aboard, the body follows the tank for the camera, pickups and checkpoints.</summary>
+    public MiniTank? Vehicle { get; private set; }
+
     /// <summary>
     /// Where the feet respawn after a fall into a pit: at the last <see cref="Checkpoint"/> passed, or else where the
     /// player was when ready.
@@ -200,6 +203,19 @@ public partial class Player : CharacterBody2D
                 break;
         }
 
+        if (Vehicle is { } tank)
+        {
+            GlobalPosition = tank.GlobalPosition;
+            Movement = new MovementState { Facing = tank.Drive.Facing };
+            if (tank.IsOnFloor())
+            {
+                _lastFloor = GlobalPosition;
+                _lastFloorCrouching = false;
+            }
+
+            return;
+        }
+
         // A dead body takes no orders: it falls along its arc, then lies still.
         var input = Life.IsDead ? default : new MovementInput
         {
@@ -269,10 +285,40 @@ public partial class Player : CharacterBody2D
     }
 
     /// <summary>
-    /// The player falls into a pit: it kills him, even invulnerable, and he respawns at <see cref="LastCheckpoint"/>. The
-    /// pit calls it as the body enters, during the physics flush: it must not change any shape.
+    /// A pit costs a tank or, on foot, a life even while blinking. The pit calls this during the physics flush:
+    /// the tank waits until the next step to change shapes and eject the driver.
     /// </summary>
-    public void FallIntoPit() => Life.Fall();
+    public void FallIntoPit()
+    {
+        if (Vehicle is { } tank)
+        {
+            tank.Sink();
+        }
+        else
+        {
+            Life.Fall();
+        }
+    }
+
+    internal void Ride(MiniTank tank)
+    {
+        Vehicle = tank;
+        _hurtbox.CollisionLayer = 0;
+        _casings.Emitting = false;
+        _flame.Hide();
+        _look.Hide();
+        SetStance(crouching: false);
+        Velocity = Vector2.Zero;
+    }
+
+    internal void Eject(Vector2 feet)
+    {
+        Vehicle = null;
+        PlaceAt(feet, crouching: false);
+        Velocity = Vector2.Up * MovementTuning.JumpSpeed;
+        _airborne = true;
+        ShowLife();
+    }
 
     /// <summary>
     /// Moves the feet to <paramref name="feet"/>, on the ground, at once, as the debug console does to warp: the body
@@ -280,6 +326,12 @@ public partial class Player : CharacterBody2D
     /// </summary>
     public void Teleport(Vector2 feet)
     {
+        if (Vehicle is { } tank)
+        {
+            tank.GlobalPosition = feet;
+            tank.Velocity = Vector2.Zero;
+        }
+
         PlaceAt(feet, crouching: false);
         _lastFloor = feet;
         _lastFloorCrouching = false;

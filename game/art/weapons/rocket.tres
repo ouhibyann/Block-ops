@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=6 format=3]
+[gd_resource type="SpriteFrames" load_steps=7 format=3]
 
 [ext_resource type="Texture2D" path="res://art/weapons/rocket.png" id="1_sheet"]
 
@@ -17,6 +17,10 @@ region = Rect2(1, 17, 36, 14)
 [sub_resource type="AtlasTexture" id="AtlasTexture_3"]
 atlas = ExtResource("1_sheet")
 region = Rect2(39, 17, 36, 14)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4"]
+atlas = ExtResource("1_sheet")
+region = Rect2(1, 33, 36, 14)
 
 [resource]
 animations = [{
@@ -41,4 +45,12 @@ animations = [{
 "loop": true,
 "name": &"guided",
 "speed": 16.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4")
+}],
+"loop": false,
+"name": &"shell",
+"speed": 1.0
 }]

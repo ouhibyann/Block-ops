@@ -1,4 +1,4 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="PackedScene" path="res://player/Player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://training/TargetDummy.tscn" id="2_dummy"]
@@ -29,6 +29,7 @@
 [ext_resource type="PackedScene" path="res://enemies/Grenadier.tscn" id="29_grenadier"]
 [ext_resource type="PackedScene" path="res://enemies/HeavyGunner.tscn" id="30_gunner"]
 [ext_resource type="Script" path="res://animals/CageSpots.cs" id="31_cages"]
+[ext_resource type="PackedScene" path="res://vehicle/MiniTank.tscn" id="32_tank"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(896, 32)
@@ -347,6 +348,9 @@ Spots = PackedVector2Array(44, 184, 216, 184, 308, 184)
 position = Vector2(1920, 0)
 script = ExtResource("31_cages")
 Spots = PackedVector2Array(56, 184, 166, 136, 352, 184)
+
+[node name="MiniTank" parent="." instance=ExtResource("32_tank")]
+position = Vector2(448, 184)
 
 [node name="FirstRush" type="Node2D" parent="."]
 position = Vector2(0, 184)

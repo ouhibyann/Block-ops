@@ -86,6 +86,7 @@ internal static class Weapons
             [
                 Animation.Of("fly", RocketSpeed, true, Rocket(4), Rocket(8)),
                 Animation.Of("guided", RocketSpeed, true, Rocket(4, guided: true), Rocket(8, guided: true)),
+                Animation.Of("shell", 1, false, Shell()),
             ]);
         assets.AddSpriteFrames(
             GrenadePath,
@@ -141,6 +142,18 @@ internal static class Weapons
             Soldier.View);
         grenade.Outline(Palette.Ink);
         return grenade;
+    }
+
+    private static Canvas Shell()
+    {
+        var shell = new Canvas(RocketWidth, RocketHeight, RocketWidth / 2, RocketHeight / 2);
+        Scenery.Draw(
+            shell,
+            new Model()
+                .Add(Place.Origin, Scenery.Block(-6, -2, 9, 5, Paints.Solid(Palette.GoldRamp), depth: 2))
+                .Add(Place.Origin, Scenery.Block(3, -1, 3, 3, Paints.Solid(Palette.SteelRamp), depth: 1)));
+        shell.Outline(Palette.Ink);
+        return shell;
     }
 
     /// <summary>A widening jet: tongues of orange roll forward round a yellow core, scattering sparks.</summary>

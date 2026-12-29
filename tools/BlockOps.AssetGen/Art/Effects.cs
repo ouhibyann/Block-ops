@@ -180,6 +180,15 @@ internal static class Effects
         assets.AddImage(ShotgunCrateDebrisPath, CrateDebris(Paints.Solid(Palette.TurfRamp)));
         assets.AddImage("art/effects/debris_crate_f.png", CrateDebris(Paints.Solid(Palette.FireRamp)));
         assets.AddImage("art/effects/debris_crate_r.png", CrateDebris(Paints.Solid(Palette.SkyRamp)));
+        var olive = Paints.Solid(Palette.OliveRamp);
+        assets.AddImage(
+            "art/effects/debris_tank.png",
+            Debris(
+                [Scenery.Block(-2, -2, 4, 4, olive, depth: 1)],
+                [Scenery.Block(-2, -1, 4, 3, olive, depth: 2), Scenery.Block(-1, -2, 2, 1, red, depth: 1)],
+                [Scenery.Block(-2, -2, 4, 4, grey, depth: 1), Scenery.Block(-1, -1, 2, 2, steel, recess: -1, depth: 1)],
+                [Scenery.Block(-2, -1, 5, 2, steel, depth: 1)],
+                [Scenery.Block(-1, -1, 3, 2, olive, depth: 1)]));
         var gold = Paints.Solid(Palette.FireRamp, Ramp.LightTone);
         var white = Paints.Solid(Palette.FireRamp, Ramp.ShineTone);
         assets.AddImage(

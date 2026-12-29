@@ -59,13 +59,25 @@ public partial class Explosion : Node2D
         }
 
         blast.End();
-        _blast.Visible = true;
-        _blast.Play();
-        _blastSound.Play();
+        Ignite();
         if (!hitsEnemies)
         {
             HitPlayer();
         }
+    }
+
+    /// <summary>A destroyed hull bursts without dealing a second hit to anything touching it.</summary>
+    public void Wreck(GameEvents events)
+    {
+        events.RaiseExploded(0);
+        Ignite();
+    }
+
+    private void Ignite()
+    {
+        _blast.Visible = true;
+        _blast.Play();
+        _blastSound.Play();
     }
 
     /// <summary>

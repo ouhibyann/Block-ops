@@ -1,5 +1,6 @@
 using System.Linq;
 using BlockOps.Core.Events;
+using BlockOps.Core.Vehicles;
 using BlockOps.Core.Weapons;
 using Godot;
 
@@ -30,7 +31,14 @@ public partial class Rocket : Node2D
     private Vector2 _rayStart;
     private Vector2 _direction;
     private float _speed;
-    private bool _friendly;
+    private Flight _flight;
+
+    private enum Flight
+    {
+        Bazooka,
+        Guided,
+        Shell,
+    }
 
     /// <summary>Whether it has exploded. It frees itself once its explosion is over, seen and heard.</summary>
     public bool HasExploded { get; private set; }
@@ -64,17 +72,21 @@ public partial class Rocket : Node2D
     }
 
     /// <summary>Fires a rocket for the player. It belongs to the level and outlives the weapon.</summary>
-    public static void Fire(Node shooter, Vector2 origin, Vector2 direction, float barrel)
+    public static void Fire(Node shooter, Vector2 origin, Vector2 direction, float barrel, bool shell = false)
     {
         var rocket = GD.Load<PackedScene>(ScenePath).Instantiate<Rocket>();
         (Level.Of(shooter) ?? shooter.GetParent()).AddChild(rocket);
-        rocket._friendly = true;
-        rocket.AddToGroup(PlayerRockets);
+        rocket._flight = shell ? Flight.Shell : Flight.Guided;
+        if (!shell)
+        {
+            rocket.AddToGroup(PlayerRockets);
+        }
+
         rocket._hurtShape.Disabled = true;
         rocket._ray.CollisionMask = (1u << (PhysicsLayers.World - 1)) | (1u << (PhysicsLayers.EnemyHurtboxes - 1));
-        rocket._speed = WeaponTuning.RocketLauncher.ShotSpeed;
-        rocket._look.Play("guided");
-        rocket._launchSound.PitchScale = 1.2f;
+        rocket._speed = shell ? TankDrive.ShellSpeed : WeaponTuning.RocketLauncher.ShotSpeed;
+        rocket._look.Play(shell ? "shell" : "guided");
+        rocket._launchSound.PitchScale = shell ? 0.7f : 1.2f;
         rocket.Start(origin, direction, Level.EventsOf(shooter), barrel);
     }
 
@@ -92,7 +104,7 @@ public partial class Rocket : Node2D
     public override void _PhysicsProcess(double delta)
     {
         var screen = this.GetScreenRect();
-        if (_friendly)
+        if (_flight == Flight.Guided)
         {
             var targets = GetTree().GetNodesInGroup(FootSoldier.Group).OfType<FootSoldier>()
                 .Where(soldier => screen.HasPoint(soldier.GlobalPosition))
@@ -103,7 +115,7 @@ public partial class Rocket : Node2D
             _direction = RocketFlight.Steer(position, heading, target, (float)delta).ToGodot();
             PointAlongFlight();
         }
-        else
+        else if (_flight == Flight.Bazooka)
         {
             _speed = Mathf.Min(_speed + (WeaponTuning.RocketAcceleration * (float)delta), WeaponTuning.RocketTopSpeed);
         }
@@ -151,11 +163,12 @@ public partial class Rocket : Node2D
         _hurtShape.Disabled = true;
         _look.Visible = false;
         _smoke.Emitting = false;
-        if (_friendly)
+        if (_flight == Flight.Guided)
         {
             RemoveFromGroup(PlayerRockets);
         }
 
-        _explosion.Burst(_events, hitsEnemies: _friendly || shotDown, source: _friendly ? Attack.Rocket : Attack.Grenade);
+        var friendly = _flight != Flight.Bazooka;
+        _explosion.Burst(_events, hitsEnemies: friendly || shotDown, source: friendly ? Attack.Rocket : Attack.Grenade);
     }
 }

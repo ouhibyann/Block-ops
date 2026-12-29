@@ -99,6 +99,10 @@ public partial class TestArena : Level
     public Checkpoint AddCheckpoint(Vector2 feet) =>
         Spawn(GD.Load<PackedScene>(Checkpoint.ScenePath).Instantiate<Checkpoint>(), feet);
 
+    /// <summary>Adds the parked tank, waiting for a driver.</summary>
+    public MiniTank AddTank(Vector2 feet) =>
+        Spawn(GD.Load<PackedScene>(MiniTank.ScenePath).Instantiate<MiniTank>(), feet);
+
     /// <summary>Adds a pickup of <paramref name="kind"/>, which waits at <paramref name="feet"/>.</summary>
     public Pickup AddPickup(PickupKind kind, Vector2 feet)
     {
