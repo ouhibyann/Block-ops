@@ -80,6 +80,7 @@ internal static class Weapons
                 Animation.Of("heavy", FlashSpeed, false, HeavyFlash(), BigFlash(), FlashFrame()),
             ]);
         assets.AddSpriteFrames(BuckshotPath, [Animation.Of("blast", BuckshotSpeed, false, Buckshot())]);
+        assets.AddSpriteFrames("art/weapons/flame", [Animation.Of("burn", 20, true, Enumerable.Range(0, 6).Select(Flame))]);
         assets.AddSpriteFrames(RocketPath, [Animation.Of("fly", RocketSpeed, true, Rocket(4), Rocket(8))]);
         assets.AddSpriteFrames(
             GrenadePath,
@@ -135,6 +136,39 @@ internal static class Weapons
             Soldier.View);
         grenade.Outline(Palette.Ink);
         return grenade;
+    }
+
+    /// <summary>A widening jet: tongues of orange roll forward round a yellow core, scattering sparks.</summary>
+    private static Canvas Flame(int frame)
+    {
+        const int length = WeaponTuning.FlameLength;
+        var canvas = new Canvas(length, 24, 0, 12);
+        var fire = new Model();
+        for (var x = 0; x < length; x += 4)
+        {
+            var wave = ((x / 4) + 6 - frame) % 6;
+            var width = Math.Min(4, length - x - 1);
+            var radius = Math.Min(7, 2 + (x / 6)) - Math.Max(0, (x - 48) / 3);
+            var top = radius + Scenery.Pick(36, wave, 0, 3);
+            var bottom = radius + Scenery.Pick(36, wave, 1, 3);
+            fire.Add(Place.Origin, Scenery.Block(x, -top, width, top + bottom, Fire(Ramp.DarkTone), depth: 1));
+            var heat = x < 32 ? Ramp.ShineTone : x < 52 ? Ramp.LightTone : Ramp.MidTone;
+            fire.Add(Place.Origin, Scenery.Block(
+                x, 1 - top, width, top + bottom - 3, Fire(Ramp.MidTone), recess: -0.25, depth: 1));
+            var core = Math.Max(1, radius - 3);
+            fire.Add(Place.Origin, Scenery.Block(
+                x, -core + (wave % 3) - 1, width, 2 * core, Fire(heat), recess: -0.5, depth: 1));
+        }
+
+        for (var i = 0; i < 9; i++)
+        {
+            var x = 16 + (((i * 11) + (frame * 7)) % 42);
+            var y = (i % 2 == 0 ? 1 : -1) * (5 + (x / 11));
+            fire.Add(Place.Origin, Scenery.Block(x, y, 2, 1, Fire(Ramp.LightTone), depth: 1));
+        }
+
+        Scenery.Draw(canvas, fire, glows: true);
+        return canvas;
     }
 
     /// <summary>The trooper's pistol shot: a rod of fire a block thick, orange at its tail and white-hot at its head.</summary>

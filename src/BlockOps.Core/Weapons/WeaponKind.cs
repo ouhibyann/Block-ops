@@ -11,4 +11,7 @@ public enum WeaponKind
 
     /// <summary>The shotgun, from the crates marked S.</summary>
     Shotgun,
+
+    /// <summary>The flamethrower, from the crates marked F.</summary>
+    Flamethrower,
 }

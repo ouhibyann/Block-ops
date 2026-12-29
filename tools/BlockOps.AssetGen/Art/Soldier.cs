@@ -362,6 +362,19 @@ internal static class Soldier
             .Add(place, Box.Of(6 - pump, -3, 0, 5, 3, 3, Pump));
     }
 
+    /// <summary>A flamethrower with twin fuel bottles, a shrouded nozzle and a pilot light.</summary>
+    public static Model Flamethrower(Vector pivot, double aim)
+    {
+        var place = new Place(Turn.Swing(aim), pivot);
+        var fuel = Paints.Solid(Palette.RedRamp);
+        return new Model()
+            .Add(place, Box.Of(-6, -6, 0, 3, 6, 2, fuel), Box.Of(-2, -6, 0, 3, 6, 2, fuel))
+            .Add(place, Box.Of(-6, -5, 2, 7, 1, 1, Metal))
+            .Add(place, Box.Of(-7, -1, 0, 11, 3, 2, Receiver), Box.Of(4, -1, 0, 7, 2, 2, Metal))
+            .Add(place, Box.Of(10, -2, 0, 4, 4, 2, Jacket), Box.Of(14, -1, 0, 1, 2, 2, Muzzle))
+            .Add(place, Box.Of(14, -2, 1, 2, 1, 1, Paints.Solid(Palette.FireRamp, Ramp.LightTone)));
+    }
+
     /// <summary>A knife in the fist at <paramref name="grip"/>, its blade pointing <paramref name="aim"/> degrees up from forward.</summary>
     public static Model Knife(Vector grip, double aim) =>
         new Model().Add(Held(grip, aim), Box.Of(1, -0.5, 0, 5, 1, 1, Blade));

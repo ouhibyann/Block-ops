@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using BlockOps.Core.Events;
 using BlockOps.Core.Scoring;
 using BlockOps.Core.Weapons;
@@ -19,9 +22,7 @@ public partial class Hud : CanvasLayer
 
     private GameEvents _events = null!;
     private Label _lives = null!;
-    private CanvasItem _pistol = null!;
-    private CanvasItem _heavyMachineGun = null!;
-    private CanvasItem _shotgun = null!;
+    private Dictionary<WeaponKind, CanvasItem> _weapons = null!;
     private Label _ammo = null!;
     private Label _grenades = null!;
     private Label _runTime = null!;
@@ -35,9 +36,7 @@ public partial class Hud : CanvasLayer
     {
         // Before subscribing, so that an event raised before _Ready finds the labels.
         _lives = GetNode<Label>("%Lives");
-        _pistol = GetNode<CanvasItem>("%Pistol");
-        _heavyMachineGun = GetNode<CanvasItem>("%HeavyMachineGun");
-        _shotgun = GetNode<CanvasItem>("%Shotgun");
+        _weapons = Enum.GetValues<WeaponKind>().ToDictionary(kind => kind, kind => GetNode<CanvasItem>($"%{kind}"));
         _ammo = GetNode<Label>("%Ammo");
         _grenades = GetNode<Label>("%Grenades");
         _runTime = GetNode<Label>("%RunTime");
@@ -86,9 +85,10 @@ public partial class Hud : CanvasLayer
 
     private void ShowWeapon(WeaponKind kind)
     {
-        _pistol.Visible = kind == WeaponKind.Pistol;
-        _heavyMachineGun.Visible = kind == WeaponKind.HeavyMachineGun;
-        _shotgun.Visible = kind == WeaponKind.Shotgun;
+        foreach (var (weapon, icon) in _weapons)
+        {
+            icon.Visible = weapon == kind;
+        }
     }
 
     private void ShowAmmo(int? rounds) => _ammo.Text = rounds?.ToString(CultureInfo.InvariantCulture) ?? Unlimited;

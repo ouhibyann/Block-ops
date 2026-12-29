@@ -91,6 +91,7 @@ internal static class Trooper
 
         animations.Add(Animation.Of("torso_shotgun_crouch_aim", 1, false, ShotgunAiming(0, true)));
         animations.Add(TorsoAction("torso_shotgun_crouch_shoot", TrooperPose.PumpShowTime, ShotgunBlast(0, true)));
+        AddLongGun(animations, "flame", Soldier.Flamethrower, kick: 1);
         animations.Add(TorsoAction("torso_slash", TrooperPose.SlashShowTime, Slashing(false)));
         animations.Add(TorsoAction("torso_throw", TrooperPose.ThrowShowTime, Throwing(false)));
         animations.Add(Animation.Of("torso_crouch_aim", 1, false, CrouchAim(false)));
@@ -133,6 +134,27 @@ internal static class Trooper
         assets.AddPreview(
             "trooper-run",
             [.. run.Select((legs, frame) => Together(legs, aiming, TrooperPose.TorsoOffset(LegsPose.Run, frame)))]);
+    }
+
+    private static void AddLongGun(List<Animation> animations, string name, Func<Vector, double, Model> gun, double kick)
+    {
+        foreach (var aim in Enum.GetValues<Aim>())
+        {
+            var angle = AngleOf(aim);
+            var suffix = aim.ToString().ToLowerInvariant();
+            Add(HeavyHold(angle), HeavyPivot, angle, $"aim_{suffix}", $"shoot_{suffix}");
+        }
+
+        Add(CrouchHeavyHold, CrouchHeavyPivot, 0, "crouch_aim", "crouch_shoot");
+
+        void Add(Upper hold, Vector pivot, double angle, string ready, string shot)
+        {
+            var back = Kick(angle) * kick;
+            var still = Torso(hold, _ => gun(pivot, angle));
+            var fired = Torso(hold, _ => gun(pivot + back, angle), back * 0.5);
+            animations.Add(Animation.Of($"torso_{name}_{ready}", 1, false, still));
+            animations.Add(TorsoAction($"torso_{name}_{shot}", TrooperPose.ShootShowTime, fired, still));
+        }
     }
 
     /// <summary>An action of the torso, played once, its frames lasting as long as the trooper shows the action.</summary>

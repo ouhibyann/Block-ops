@@ -16,6 +16,7 @@ internal static class WeaponSounds
         assets.AddSound($"{Folder}/pistol_shot.wav", PistolShot());
         assets.AddSound($"{Folder}/heavy_shot.wav", HeavyShot());
         assets.AddSound($"{Folder}/shotgun_blast.wav", ShotgunBlast());
+        assets.AddSound($"{Folder}/flame.wav", Flame());
         assets.AddSound($"{Folder}/pick_up.wav", PickUp());
         assets.AddSound($"{Folder}/rifle_shot.wav", RifleShot());
         assets.AddSound($"{Folder}/rocket_launch.wav", RocketLaunch());
@@ -47,6 +48,12 @@ internal static class WeaponSounds
             ReleaseCurve = 2,
             Volume = 0.5,
         });
+
+    /// <summary>Overlapping breaths of noise, with a lower rumble under the hiss of the jet.</summary>
+    private static Sound Flame() => new(
+        0.42,
+        new Voice(Wave.Noise, 2100) { Attack = 0.02, Hold = 0.07, Release = 0.1, LowPass = 2600, LowPassSlide = -3 },
+        new Voice(Wave.Noise, 240) { Hold = 0.07, Release = 0.11, LowPass = 570, Volume = 0.8 });
 
     /// <summary>A dry crack over a thump, both short: fifteen a second make a hammering, not a roar.</summary>
     private static Sound HeavyShot() => new(

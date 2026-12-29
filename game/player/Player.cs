@@ -55,6 +55,7 @@ public partial class Player : CharacterBody2D
     private CpuParticles2D _casings = null!;
     private OneShotEffect _muzzleFlash = null!;
     private OneShotEffect _buckshot = null!;
+    private FlameJet _flame = null!;
     private CpuParticles2D _shells = null!;
     private Marker2D _hand = null!;
     private Marker2D _crouchingHand = null!;
@@ -148,6 +149,7 @@ public partial class Player : CharacterBody2D
         _casings = GetNode<CpuParticles2D>("%Casings");
         _muzzleFlash = GetNode<OneShotEffect>("%MuzzleFlash");
         _buckshot = GetNode<OneShotEffect>("%Buckshot");
+        _flame = GetNode<FlameJet>("%Flame");
         _shells = GetNode<CpuParticles2D>("%Shells");
         _hand = GetNode<Marker2D>("%Hand");
         _crouchingHand = GetNode<Marker2D>("%CrouchingHand");
@@ -307,12 +309,30 @@ public partial class Player : CharacterBody2D
             ShotsOnScreen = Weapon.Kind switch
             {
                 WeaponKind.HeavyMachineGun => _heavyBullets.Flying,
-                WeaponKind.Shotgun => 0,
+                WeaponKind.Shotgun or WeaponKind.Flamethrower => 0,
                 _ => _bullets.Flying,
             },
         };
         var trigger = Trigger.Step(_trigger, Weapon.Stats, input, delta);
         _trigger = trigger.State;
+        if (Weapon.Kind == WeaponKind.Flamethrower && held && trigger.Attack != Attack.Knife)
+        {
+            var pulse = trigger.Attack == Attack.Shot;
+            if (pulse || _flame.Visible)
+            {
+                var gun = Movement.IsCrouching ? _crouchingHeavyGun : _heavyGun;
+                _flame.Spray(gun.GlobalPosition, GunDirection(), pulse);
+            }
+
+            if (pulse)
+            {
+                Weapon.UseRound();
+            }
+
+            return trigger.Attack;
+        }
+
+        _flame.Hide();
         switch (trigger.Attack)
         {
             case Attack.Knife:
@@ -343,22 +363,8 @@ public partial class Player : CharacterBody2D
             hurtbox => !Knife.Reaches(body, Movement.Facing, hurtbox.GlobalBounds.ToRectangleF()));
     }
 
-    /// <summary>Lists the enemy hurtboxes that <paramref name="query"/> finds.</summary>
-    private void FindHurtboxes(PhysicsShapeQueryParameters2D query)
-    {
-        _targets.Clear();
-        // The query lists each shape it meets: a hurtbox made of several shapes comes up several times.
-        foreach (var hit in GetWorld2D().DirectSpaceState.IntersectShape(query))
-        {
-            using (hit)
-            {
-                if (hit["collider"].AsGodotObject() is Hurtbox hurtbox && !_targets.Contains(hurtbox))
-                {
-                    _targets.Add(hurtbox);
-                }
-            }
-        }
-    }
+    private void FindHurtboxes(PhysicsShapeQueryParameters2D query) =>
+        Hurtbox.Find(GetWorld2D().DirectSpaceState, query, _targets);
 
     private static PhysicsShapeQueryParameters2D HurtboxQuery(Shape2D shape) => new()
     {
@@ -514,7 +520,8 @@ public partial class Player : CharacterBody2D
             {
                 WeaponKind.HeavyMachineGun =>
                     TrooperAnimations.HeavyTorso(_arms.Action, _gunAngle, Movement.IsCrouching),
-                WeaponKind.Shotgun => TrooperAnimations.ShotgunTorso(_arms.Action, Aim, Movement.IsCrouching),
+                WeaponKind.Shotgun or WeaponKind.Flamethrower =>
+                    TrooperAnimations.LongGunTorso(Weapon.Kind, _arms.Action, Aim, Movement.IsCrouching),
                 _ => TrooperAnimations.Torso(_arms.Action, Aim, Movement.IsCrouching),
             },
             arms.Starts);
@@ -598,6 +605,7 @@ public partial class Player : CharacterBody2D
             _deadLook.ShowAnimation(TrooperAnimations.Die, restart: true);
             _deathSound.Play();
             _casings.Emitting = false;
+            _flame.Hide();
         }
 
         _deadLook.Visible = Life.IsDead;

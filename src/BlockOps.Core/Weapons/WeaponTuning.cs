@@ -50,6 +50,24 @@ public static class WeaponTuning
         MaxRounds = 60,
     };
 
+    /// <summary>One unit of fuel burns every target in the stream once, ten times a second.</summary>
+    public static readonly WeaponStats Flamethrower = new()
+    {
+        FireInterval = 0.1f,
+        MaxShotsOnScreen = 1,
+        Damage = 1,
+        Automatic = true,
+        Continuous = true,
+        CrateRounds = 50,
+        MaxRounds = 100,
+    };
+
+    /// <summary>Length of the flame from the muzzle, in pixels.</summary>
+    public const int FlameLength = 64;
+
+    /// <summary>Width of the stream, without its sparks.</summary>
+    public const int FlameWidth = 16;
+
     /// <summary>
     /// The Riflemen's rifle. It fires a shot every 1.6 s at most, aim included, and its slow bullets, 2 pixels a frame,
     /// take 3.2 s to cross the screen: there's time to crouch under them or jump over them.
@@ -160,6 +178,7 @@ public static class WeaponTuning
     {
         WeaponKind.HeavyMachineGun => HeavyMachineGun,
         WeaponKind.Shotgun => Shotgun,
+        WeaponKind.Flamethrower => Flamethrower,
         _ => Pistol,
     };
 }

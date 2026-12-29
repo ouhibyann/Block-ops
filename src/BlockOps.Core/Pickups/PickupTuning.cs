@@ -45,8 +45,9 @@ public static class PickupTuning
     /// <summary>How often each kind drops, against the others.</summary>
     public static IReadOnlyList<(PickupKind Kind, int Weight)> DropWeights { get; } =
     [
-        (PickupKind.HeavyMachineGun, 20),
-        (PickupKind.Shotgun, 20),
+        (PickupKind.HeavyMachineGun, 15),
+        (PickupKind.Shotgun, 15),
+        (PickupKind.Flamethrower, 10),
         (PickupKind.Ammo, 20),
         (PickupKind.Food, 8),
         (PickupKind.Gold, 32),

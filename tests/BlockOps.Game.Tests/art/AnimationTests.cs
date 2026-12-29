@@ -31,7 +31,9 @@ public class AnimationTests
             from crouching in Both
             from torso in new[]
             {
-                TrooperAnimations.Torso(action, aim, crouching), TrooperAnimations.ShotgunTorso(action, aim, crouching),
+                TrooperAnimations.Torso(action, aim, crouching),
+                TrooperAnimations.LongGunTorso(WeaponKind.Shotgun, action, aim, crouching),
+                TrooperAnimations.LongGunTorso(WeaponKind.Flamethrower, action, aim, crouching),
             }
             select torso;
         var heavyTorsoAnimations =
