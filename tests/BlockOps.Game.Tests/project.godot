@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Block Ops Tests"
 config/description="In-engine tests. gdUnit4 mounts the game project at test runtime; settings read at engine start come from here."
-config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
+config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 
 [display]
 
