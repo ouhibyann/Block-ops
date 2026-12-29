@@ -99,10 +99,39 @@ public class TrainingGroundTests
             AssertFloat(layer.ScrollScale.Y).IsEqual(0);
         }
 
-        foreach (var ground in new[] { "Ground", "GroundPastPit" })
+        foreach (var ground in new[] { "Ground", "GroundPastPit", "LastGround" })
         {
             AssertFloat(scene.GetNode<Control>($"{ground}/Look").GetGlobalRect().End.Y).IsGreaterEqual(shakenBottom);
         }
+    }
+
+    [TestCase]
+    public async Task LastLock_AtTheLevelEnd_ClearsAfterTheGunnerAndAllReinforcements()
+    {
+        using var runner = ISceneRunner.Load<Level>(Boot.StartScenePath, autoFree: true);
+        var level = runner.Scene();
+        level.Reseed(42);
+        level.GetNode<LockZone>("LockZone").Clear();
+        var zone = level.GetNode<LockZone>("LastLock");
+        var expected = 1 + zone.GetChildren().OfType<Spawner>().Sum(spawner => spawner.Count);
+        level.GetNode<LevelCamera>("%LevelCamera").JumpTo(zone.Stop);
+        AssertBool(await PhysicsFrames.WaitUntil(() => zone.Phase == LockPhase.Locked, 5)).IsTrue();
+
+        // Test the real spawn points and the lock's count, without fighting the wave.
+        var defeated = 0;
+        for (var frame = 0; frame < 60 && zone.Phase == LockPhase.Locked; frame++)
+        {
+            foreach (var enemy in zone.FindChildren("*", owned: false).OfType<IEnemy>().Where(enemy => !enemy.IsDead))
+            {
+                enemy.Kill();
+                defeated++;
+            }
+
+            await PhysicsFrames.Wait(1);
+        }
+
+        AssertInt(defeated).IsEqual(expected);
+        AssertObject(zone.Phase).IsEqual(LockPhase.Cleared);
     }
 
     [TestCase]
