@@ -152,6 +152,14 @@ internal static class Effects
         var steel = Paints.Solid(Palette.SteelRamp);
         var helmetGold = Paints.Solid(Palette.GoldRamp);
         assets.AddImage(
+            "art/effects/debris_cage.png",
+            Debris(
+                [Scenery.Block(-1, -2, 1, 5, steel, depth: 1)],
+                [Scenery.Block(-2, -1, 5, 1, steel, depth: 1)],
+                [Scenery.Block(-2, -1, 4, 3, helmetGold, depth: 1)],
+                [Scenery.Block(-1, -2, 1, 4, steel, depth: 1), Scenery.Block(-1, 1, 3, 1, steel, depth: 1)],
+                [Scenery.Block(-2, -1, 4, 2, steel, depth: 1)]));
+        assets.AddImage(
             ArmourDebrisPath,
             Debris(
                 [Scenery.Block(-2, -2, 4, 4, steel, depth: 1)],

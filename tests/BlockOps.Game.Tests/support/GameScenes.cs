@@ -14,7 +14,7 @@ public static class GameScenes
     public static List<PackedScene> All() => WithTheScenesTheyInstance(
         Boot.ScenePath, Boot.StartScenePath, Player.ScenePath, Rifleman.ScenePath, KnifeRusher.ScenePath,
         BazookaTrooper.ScenePath, Paratrooper.ScenePath, ShieldTrooper.ScenePath, Grenadier.ScenePath, HeavyGunner.ScenePath,
-        Bullet.ScenePath, Grenade.ScenePath, Rocket.ScenePath, DebugConsole.ScenePath);
+        Bullet.ScenePath, Grenade.ScenePath, Rocket.ScenePath, AnimalCage.ScenePath, DebugConsole.ScenePath);
 
     /// <summary>The scenes at <paramref name="paths"/>, and every scene they instance, nested or not, each once.</summary>
     private static List<PackedScene> WithTheScenesTheyInstance(params string[] paths)

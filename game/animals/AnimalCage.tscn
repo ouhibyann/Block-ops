@@ -1,0 +1,58 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://animals/AnimalCage.cs" id="1_cage"]
+[ext_resource type="Script" path="res://shared/Hurtbox.cs" id="2_hurtbox"]
+[ext_resource type="SpriteFrames" path="res://art/animals/animals.tres" id="3_animals"]
+[ext_resource type="SpriteFrames" path="res://art/animals/cage.tres" id="4_bars"]
+[ext_resource type="PackedScene" path="res://shared/BrickBurst.tscn" id="5_burst"]
+[ext_resource type="Texture2D" path="res://art/effects/debris_cage.png" id="6_metal"]
+[ext_resource type="AudioStream" path="res://sounds/animals/rattle.wav" id="7_rattle"]
+[ext_resource type="AudioStream" path="res://sounds/animals/rescue.wav" id="8_rescue"]
+
+[sub_resource type="RectangleShape2D" id="CageShape"]
+size = Vector2(24, 24)
+
+[node name="AnimalCage" type="Node2D"]
+script = ExtResource("1_cage")
+
+[node name="Animal" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+sprite_frames = ExtResource("3_animals")
+animation = &"rabbit"
+centered = false
+offset = Vector2(-20, -36)
+
+[node name="Bars" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+sprite_frames = ExtResource("4_bars")
+animation = &"bars"
+centered = false
+offset = Vector2(-20, -36)
+
+[node name="Hurtbox" type="Area2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(0, -12)
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("2_hurtbox")
+
+[node name="Shape" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("CageShape")
+
+[node name="Pieces" parent="." instance=ExtResource("5_burst")]
+unique_name_in_owner = true
+z_index = 1
+position = Vector2(0, -12)
+texture = ExtResource("6_metal")
+emission_rect_extents = Vector2(11, 10)
+
+[node name="Rattle" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("7_rattle")
+bus = &"SFX"
+
+[node name="Rescue" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("8_rescue")
+bus = &"SFX"

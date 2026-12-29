@@ -32,6 +32,7 @@ internal static class GameArt
         Parachute.AddTo(assets);
         Weapons.AddTo(assets);
         Pickups.AddTo(assets);
+        Animals.AddTo(assets);
         Effects.AddTo(assets);
         Props.AddTo(assets);
         Backdrop.AddTo(assets);

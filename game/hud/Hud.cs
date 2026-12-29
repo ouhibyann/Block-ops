@@ -25,6 +25,7 @@ public partial class Hud : CanvasLayer
     private Dictionary<WeaponKind, CanvasItem> _weapons = null!;
     private Label _ammo = null!;
     private Label _grenades = null!;
+    private Label _rescues = null!;
     private Label _runTime = null!;
     private Label _score = null!;
 
@@ -39,6 +40,7 @@ public partial class Hud : CanvasLayer
         _weapons = Enum.GetValues<WeaponKind>().ToDictionary(kind => kind, kind => GetNode<CanvasItem>($"%{kind}"));
         _ammo = GetNode<Label>("%Ammo");
         _grenades = GetNode<Label>("%Grenades");
+        _rescues = GetNode<Label>("%Rescues");
         _runTime = GetNode<Label>("%RunTime");
         _score = GetNode<Label>("%Score");
 
@@ -47,6 +49,7 @@ public partial class Hud : CanvasLayer
         _events.WeaponChanged += ShowWeapon;
         _events.AmmoChanged += ShowAmmo;
         _events.GrenadesChanged += ShowGrenades;
+        _events.RescuesChanged += ShowRescues;
         _events.RunTimeChanged += ShowRunTime;
         _events.ScoreChanged += ShowScore;
 
@@ -66,6 +69,7 @@ public partial class Hud : CanvasLayer
         _events.WeaponChanged -= ShowWeapon;
         _events.AmmoChanged -= ShowAmmo;
         _events.GrenadesChanged -= ShowGrenades;
+        _events.RescuesChanged -= ShowRescues;
         _events.RunTimeChanged -= ShowRunTime;
         _events.ScoreChanged -= ShowScore;
     }
@@ -77,6 +81,7 @@ public partial class Hud : CanvasLayer
         ShowWeapon(Player.Weapon.Kind);
         ShowAmmo(Player.Weapon.Rounds);
         ShowGrenades(Player.Grenades.Count);
+        ShowRescues(level?.Rescues.Freed ?? 0, level?.Rescues.Total ?? 0);
         ShowRunTime(level?.RunTimer.Seconds ?? 0);
         ShowScore(level?.Score.Total ?? 0);
     }
@@ -94,6 +99,12 @@ public partial class Hud : CanvasLayer
     private void ShowAmmo(int? rounds) => _ammo.Text = rounds?.ToString(CultureInfo.InvariantCulture) ?? Unlimited;
 
     private void ShowGrenades(int count) => _grenades.Text = count.ToString(CultureInfo.InvariantCulture);
+
+    private void ShowRescues(int freed, int total)
+    {
+        _rescues.Visible = total > 0;
+        _rescues.Text = string.Create(CultureInfo.InvariantCulture, $"{freed}/{total}");
+    }
 
     private void ShowRunTime(int seconds) => _runTime.Text = RunTimer.Format(seconds);
 

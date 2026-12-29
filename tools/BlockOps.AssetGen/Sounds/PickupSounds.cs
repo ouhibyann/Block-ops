@@ -13,7 +13,22 @@ internal static class PickupSounds
         assets.AddSound($"{Folder}/ammo.wav", Ammo());
         assets.AddSound($"{Folder}/food.wav", Food());
         assets.AddSound($"{Folder}/gold.wav", Gold());
+        assets.AddSound("sounds/animals/rattle.wav", Rattle());
+        assets.AddSound("sounds/animals/rescue.wav", Rescue());
     }
+
+    private static Sound Rattle() => new(
+        0.36,
+        new Voice(Wave.Noise, 2800) { Hold = 0.01, Release = 0.05, HighPass = 1500 },
+        new Voice(Wave.Sine, 1800) { Release = 0.14 },
+        new Voice(Wave.Sine, 2100) { Delay = 0.04, Release = 0.12 });
+
+    private static Sound Rescue() => new(
+        0.38,
+        Note(Notes.E5, 0, 0.07),
+        Note(Notes.G5, 0.06, 0.08),
+        Note(Notes.C6, 0.12, 0.23),
+        new Voice(Wave.Sine, Notes.C6) { Delay = 0.22, Slide = 3, Hold = 0.03, Release = 0.22 });
 
     /// <summary>A full magazine knocked home, twice, then a short blip up.</summary>
     private static Sound Ammo() => new(
