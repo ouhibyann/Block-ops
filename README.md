@@ -5,7 +5,7 @@
 
 A 2D run-and-gun built from blocks. Fight through a harbor held by blocky troopers, run them over in a mini-tank, free the caged animals and bring down a giant crane-mech. Then chase medals and career points to unlock outfits and a bonus level.
 
-Single player, for Windows and Linux. Made with Godot 4.7 and C#.
+Single player, for Windows and Linux. Made with Godot 4.8 and C#.
 
 **Status:** early development. Press Space to start the six-screen training course. Pick up a heavy machine gun, shotgun, flamethrower or rocket launcher, fight through reinforcements and look out for yellow helmets: Shield Troopers, Grenadiers and Heavy Gunners take several hits. Break cages to free animals and collect their rewards. A HUD shows your lives, ammo, grenades, rescues, time and score, and you can pause, or continue after a game over. It has sound effects, but no music yet. The game grows milestone by milestone: see the [milestones](https://github.com/ouhibyann/Block-ops/milestones).
 
@@ -49,19 +49,19 @@ Every commit on main also gets builds, kept 14 days: open its run of the [CI wor
 Requirements:
 
 - the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0);
-- the .NET build of [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/), to run the game and the in-engine tests. It needs no installation: extract it anywhere;
+- the .NET build of [Godot 4.8](https://godotengine.org/download/archive/4.8-stable/), to run the game and the in-engine tests. It needs no installation: extract it anywhere;
 - [Git](https://git-scm.com/). On Windows, the commands below work in Git Bash and in PowerShell, except where noted.
 
 Set `GODOT_BIN` to the Godot executable. On Windows, choose the `_console.exe`, which prints the output of the game in the terminal. In PowerShell, once, then open a new terminal:
 
 ```powershell
-[Environment]::SetEnvironmentVariable('GODOT_BIN', 'C:\Tools\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe', 'User')
+[Environment]::SetEnvironmentVariable('GODOT_BIN', 'C:\Tools\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_console.exe', 'User')
 ```
 
 On Linux, in `~/.bashrc` for instance:
 
 ```sh
-export GODOT_BIN="$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64"
+export GODOT_BIN="$HOME/Godot_v4.8-stable_mono_linux_x86_64/Godot_v4.8-stable_mono_linux.x86_64"
 ```
 
 Then clone, build, test, import the art and the sounds, and run the game:

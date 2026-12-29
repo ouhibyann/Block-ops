@@ -6,13 +6,13 @@ description: >-
 
 inputs:
   version:
-    description: Godot version. Keep it equal to the Godot.NET.Sdk version of the projects.
-    default: 4.7.2
+    description: Godot release version as named in the downloads. For SDK 4.8.0 use 4.8.
+    default: '4.8'
   sha512:
     description: >-
       SHA-512 of Godot_v<version>-stable_mono_linux_x86_64.zip, from SHA512-SUMS.txt in the assets
       of the release. Change it together with the version.
-    default: 1855960b27ee3ef5e66e5e228cced69d55637b24334a7411162687dcd077d8f9f645348cdb8eae984bec8135d49ed855a1e3a16476786b8bce60774fd8402d13
+    default: 1f1c74707951bb597000bdeaabf5b2ce3df30db558abb5c6a8acd626893bd2cce17b53bca544e1f5ef7431e24670195220e77c236cf4c6eb84e07b0dd337ca6c
   export-templates:
     description: Also installs the Windows and Linux x86_64 release export templates.
     default: 'false'
@@ -20,7 +20,7 @@ inputs:
     description: >-
       SHA-512 of Godot_v<version>-stable_mono_export_templates.tpz, from SHA512-SUMS.txt in the
       assets of the release. Change it together with the version.
-    default: bb5c41d72370ed743660361f6228006f808ab04ca33abdc545d740b044f3fe057f32ae8cb7873a1bc86ddcd82ae683b9f6dfdfe4179852f2c0f1acde2ff6bd5a
+    default: 50110c0834c8a5bd183aba85842d6836798084f22f25874d8289f2a4605e2192b732aba35d9298deb46314765f36f8461526fa655f0660fc58495535b130992c
 
 outputs:
   godot-bin:

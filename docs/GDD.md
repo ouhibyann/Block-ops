@@ -9,7 +9,7 @@ This document records the design decisions taken at the project kick-off and det
 - **Content of v1.0:** Mission 1, Harbor: 8 screens ending with a boss, plus a bonus level.
 - **Players:** one.
 - **Platforms:** Windows x64 (portable zip, optional installer) and Linux x64 (tar.gz).
-- **Engine:** Godot 4.7.2, .NET version, with C#.
+- **Engine:** Godot 4.8, .NET version, with C#.
 
 Design goals:
 

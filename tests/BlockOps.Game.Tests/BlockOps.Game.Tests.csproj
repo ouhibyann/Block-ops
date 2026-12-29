@@ -1,4 +1,4 @@
-<Project Sdk="Godot.NET.Sdk/4.7.2">
+<Project Sdk="Godot.NET.Sdk/4.8.0">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -18,7 +18,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
-    <!-- 5.1 is the first gdUnit4 line that supports Godot 4.7; the stable adapter 3.2.0 already requires its release candidates. -->
+    <!-- Adapter 3.2.0 uses the gdUnit4 5.1 release candidates. Run the in-engine suite on Godot 4.8 in CI. -->
     <PackageReference Include="gdUnit4.api" Version="5.1.0-rc7" />
     <PackageReference Include="gdUnit4.test.adapter" Version="3.2.0" />
     <PackageReference Include="gdUnit4.analyzers" Version="1.1.0" PrivateAssets="all" />

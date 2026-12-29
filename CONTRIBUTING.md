@@ -74,7 +74,7 @@ Use NSubstitute to force an outcome, e.g. a critical hit: `random.Next(0, 100).R
 
 ### Running
 
-- In-engine tests need the .NET build of Godot 4.7. Set `GODOT_BIN` to its executable (on Windows, the `_console.exe`). They run headless: no window opens.
+- In-engine tests need the .NET build of Godot 4.8. Set `GODOT_BIN` to its executable (on Windows, the `_console.exe`). They run headless: no window opens.
 - Each in-engine run first builds and imports the Godot projects, so it takes 15 to 30 seconds even for one test.
 - To run a subset, target a project and filter: `dotnet test tests/BlockOps.Core.Tests --filter "FullyQualifiedName~SeededRandom"`.
 - Results: a TRX file in each project's `TestResults/` folder, and the Core coverage report (Cobertura) in `tests/BlockOps.Core.Tests/TestResults/<run id>/coverage.cobertura.xml`.

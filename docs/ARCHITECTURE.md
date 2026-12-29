@@ -29,7 +29,7 @@ The game is split in two projects:
 | | `BlockOps.Core` | `BlockOps.Game` |
 | --- | --- | --- |
 | Folder | `src/BlockOps.Core` | `game/` |
-| Project | Class library, `Microsoft.NET.Sdk` | Godot project, `Godot.NET.Sdk/4.7.2` |
+| Project | Class library, `Microsoft.NET.Sdk` | Godot project, `Godot.NET.Sdk/4.8.0` |
 | Holds | Rules and state: movement, weapons, health, enemy behaviour, scoring, medals, unlocks, saves | Scenes, node scripts, collision shapes, animations, UI |
 | Depends on | Nothing outside .NET | Core and Godot |
 | Tested by | NUnit, in milliseconds | gdUnit4Net, inside Godot |
@@ -177,7 +177,7 @@ For example, a roadkill goes like this:
 - **.NET 10.** Every project targets `net10.0`. `global.json` asks for the .NET 10 SDK, 10.0.100 or a later 10.0 feature band.
 - **Which runtime runs the game.** Exported builds are self-contained: their `data_BlockOps.Game_*` folder holds the .NET 10 runtime. Runs from source differ: the Godot editor hosts .NET with `rollForward: LatestMajor` (in `GodotSharp/Api/*/GodotPlugins.runtimeconfig.json`), so the editor and `"$GODOT_BIN" --path game` run the game on the newest .NET installed, such as .NET 11. The start log shows the version. Check behaviour that could depend on the runtime on an exported build.
 - **The solution for Godot.** `game/project.godot` sets `dotnet/project/solution_directory=".."`, so Godot builds through `BlockOps.sln` at the repository root. Exports need it, and build the whole solution. The editor's Build and Play only build `game/BlockOps.Game.csproj`, with Core.
-- **The Godot version** appears in three places, to change together: `Godot.NET.Sdk/<version>` in `game/BlockOps.Game.csproj` and `tests/BlockOps.Game.Tests/BlockOps.Game.Tests.csproj`, and the `version`, `sha512` and `export-templates-sha512` defaults of `.github/actions/setup-godot/action.yml`. Check also that the gdUnit4 packages support the new version.
+- **The Godot version** is pinned in both game and test project files (`Godot.NET.Sdk/4.8.0`) and in `.github/actions/setup-godot/action.yml` (download version `4.8`, without the zero patch number). Update both SHA-512 values from the release's `SHA512-SUMS.txt`. Install the matching .NET editor and export templates, point `GODOT_BIN` to the editor, open `game/` and `tests/BlockOps.Game.Tests/` in it and commit both `project.godot` feature versions. Check gdUnit4 with the new engine and start both exported builds.
 - **Implicit usings** are off in the Godot projects: `System` names clash with Godot types (`Environment`, `Timer`).
 - **Shared build settings** in `Directory.Build.props`: nullable reference types, the latest analyzers, code style enforced on build, and in CI (`CI=true`) warnings as errors.
 

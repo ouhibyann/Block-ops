@@ -14,7 +14,7 @@ config/name="Block Ops"
 config/description="A brick-built 2D run-and-gun."
 config/version="0.0.0-dev"
 run/main_scene="res://boot/Boot.tscn"
-config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
+config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [autoload]
