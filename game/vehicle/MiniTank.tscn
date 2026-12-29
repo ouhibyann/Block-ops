@@ -28,13 +28,13 @@ script = ExtResource("1_tank")
 position = Vector2(0, -13)
 shape = SubResource("HullShape")
 
-[node name="Door" type="Area2D" parent="."]
+[node name="Contact" type="Area2D" parent="."]
 unique_name_in_owner = true
 collision_layer = 0
-collision_mask = 4
+collision_mask = 12
 monitorable = false
 
-[node name="Shape" type="CollisionShape2D" parent="Door"]
+[node name="Shape" type="CollisionShape2D" parent="Contact"]
 position = Vector2(0, -13)
 shape = SubResource("HullShape")
 

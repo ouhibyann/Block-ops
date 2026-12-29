@@ -49,7 +49,7 @@ flowchart LR
 - **Node scripts stay thin.** They read input and physics, call Core, then apply the result: move the body, play the animation, update the label. A rule that can be decided without Godot belongs in Core, where a test checks it in milliseconds.
 - **Balance values** are C# constants in Core, or exported node properties that the Godot inspector edits. There are no tuning data files.
 
-Two examples. `PlayerMovement.Step` in Core takes the controls and the state of the body, and returns the next movement state and velocity, with the speeds and the jump curve as constants in `MovementTuning`. The player node calls it every physics frame, then moves the body. From the backlog, `RoadkillRule.Resolve(vehicle, enemy)` in Core will decide every contact between a vehicle and an enemy, and the tank node will call it when Godot reports the contact.
+Two examples. `PlayerMovement.Step` in Core takes the controls and the state of the body, and returns the next movement state and velocity, with the speeds and the jump curve as constants in `MovementTuning`. The player node calls it every physics frame, then moves the body. `MiniTank` reports each new contact to Core's `RoadkillRule.Resolve`. It uses `IRoadTarget.IsRoadkillImmune` to decide between a kill with a bonus and a recoil that costs one plate.
 
 Inside Core, folders group the code by domain, such as `Movement/`, `Weapons/`, `Combat/`, `Enemies/`, `Level/`, `Scoring/`, `Randomness/`, `Animation/`, which holds the trooper's poses, and `Debugging/`, which reads the commands of the debug console. `Events/` holds the events that Core raises, and `Ports/` the interfaces of engine services.
 
@@ -158,12 +158,13 @@ Events named in the backlog:
 | `EnemyKilled` | An enemy dies, with the points it is worth | Score |
 | `KnifeKill`, `Roadkill`, `GrenadeMultiKill` | A style kill | Score bonuses, challenges |
 | `ScoreChanged`, `AmmoChanged`, `GrenadesChanged`, `LivesChanged` | The score, the ammo, or the number of grenades or lives changes | HUD |
+| `RescuesChanged`, `TankChanged` | An animal appears or is freed, or the tank's status changes | HUD |
 | `RunTimeChanged` | The run timer reaches a new whole second | HUD |
 | `PlayerDied` | The player dies | Tally and medals |
 | `GameOver` | The last life is lost, once the body has lain dead for 1 s | Continue screen, modes |
 | `MissionCompleted` | The boss is defeated | Tally, medals, unlocks, saves |
 
-For example, once the tank and the score bonuses exist, a roadkill goes like this:
+For example, a roadkill goes like this:
 
 1. Godot reports the contact between the tank and a Rifleman to the tank node.
 2. The node calls `RoadkillRule.Resolve(vehicle, enemy)`, which returns `Kill`.

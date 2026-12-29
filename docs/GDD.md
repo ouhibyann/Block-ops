@@ -120,7 +120,7 @@ Freeing caged animals rewards the player. There is no story behind them.
 - Special ejects the player and launches the empty tank at the enemies. It rolls forward and explodes on hitting a wall or after 0.85 s. The driver keeps the weapon and grenades held on boarding.
 - When the tank is destroyed, the player is ejected unharmed. Ejection gives 2 s of protection. A tank lost in a pit leaves its driver at the checkpoint.
 
-**Roadkill rule.** A standard enemy touched by the tank dies instantly, and the player gets the roadkill bonus. A special enemy, the mini-boss or the boss survives the contact: the tank is pushed back and loses 1 armor point.
+**Roadkill rule.** A standard enemy touched by a driven or launched tank dies instantly, and the player gets 100 extra points. A special enemy, the mini-boss or the boss survives the contact: the tank is pushed back and loses 1 armor point per collision, not per frame. A deflected empty tank rolls back and bursts harmlessly.
 
 ## Mission 1: Harbor
 

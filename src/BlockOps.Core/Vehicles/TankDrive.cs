@@ -42,17 +42,24 @@ public sealed class TankDrive(GameEvents events)
     public const float ShellInterval = 0.6f;
     public const float ShellSpeed = 260;
     private const float SwivelTime = 0.25f;
+    private const float RecoilTime = 0.2f;
+    private const float RecoilSpeed = 140;
 
     private PlayerLife? _driver;
     private float _gunWait;
     private float _cannonWait;
     private float _rollTime;
+    private float _recoilLeft;
+    private int _away;
 
     public int Armour { get; private set; } = FullArmour;
 
     public int Shells { get; private set; } = StartingShells;
 
     public TankPhase Phase { get; private set; }
+
+    /// <summary>An empty tank deflected by armour breaks up without damaging the enemy that stopped it.</summary>
+    public bool Deflected { get; private set; }
 
     public TankStatus? Status => Phase == TankPhase.Driving ? new TankStatus(Armour, Shells) : null;
 
@@ -76,20 +83,39 @@ public sealed class TankDrive(GameEvents events)
         return true;
     }
 
+    internal void CreditRoadkill() => events.RaiseRoadkill();
+
+    /// <summary>Push away from the impact. A launched hull rolls back the way it came.</summary>
+    internal void Bounce(float offsetX)
+    {
+        _away = offsetX == 0 ? -Ahead : -Math.Sign(offsetX);
+        _recoilLeft = RecoilTime;
+        if (Phase == TankPhase.Launched)
+        {
+            Deflected = true;
+            Facing = _away < 0 ? Facing.Left : Facing.Right;
+        }
+
+        LosePlate();
+    }
+
     /// <summary>One hit on the hull costs one plate, regardless of the weapon.</summary>
     public void TakeHit()
     {
-        if (Phase != TankPhase.Driving)
+        if (Phase == TankPhase.Driving)
         {
-            return;
+            LosePlate();
         }
+    }
 
+    private void LosePlate()
+    {
         Armour--;
         if (Armour == 0)
         {
             Destroy();
         }
-        else
+        else if (Phase == TankPhase.Driving)
         {
             events.RaiseTankChanged(Status);
         }
@@ -141,7 +167,9 @@ public sealed class TankDrive(GameEvents events)
             events.RaiseTankChanged(Status);
         }
 
-        return new TankOrders(motion * Speed, input.Jump && onFloor, shoot, fireShell);
+        var speed = _recoilLeft > 0 ? _away * RecoilSpeed : motion * Speed;
+        _recoilLeft = Timers.CountDown(_recoilLeft, delta);
+        return new TankOrders(speed, input.Jump && onFloor, shoot, fireShell);
     }
 
     public void Destroy() => Leave(TankPhase.Destroyed);

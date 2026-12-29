@@ -8,6 +8,9 @@ namespace BlockOps.Core.Scoring;
 /// </summary>
 public sealed class ScoreService
 {
+    /// <summary>Style points on top of the enemy's own value.</summary>
+    public const int RoadkillBonus = 100;
+
     private readonly GameEvents _events;
 
     /// <summary>A score of 0 that counts the kills that <paramref name="events"/> report from now on.</summary>
@@ -15,6 +18,7 @@ public sealed class ScoreService
     {
         _events = events;
         _events.EnemyKilled += Add;
+        _events.Roadkill += () => Add(RoadkillBonus);
     }
 
     /// <summary>Points scored so far.</summary>
