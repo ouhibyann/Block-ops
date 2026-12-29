@@ -342,7 +342,7 @@ Spots = PackedVector2Array(176, 184, 224, 184, 352, 184)
 [node name="Cages5" type="Node2D" parent="."]
 position = Vector2(1536, 0)
 script = ExtResource("31_cages")
-Spots = PackedVector2Array(44, 184, 216, 184, 308, 184)
+Spots = PackedVector2Array(28, 184, 216, 184, 308, 184)
 
 [node name="Cages6" type="Node2D" parent="."]
 position = Vector2(1920, 0)
@@ -476,6 +476,9 @@ position = Vector2(832, 184)
 
 [node name="WallCheckpoint" parent="." instance=ExtResource("5_checkpoint")]
 position = Vector2(1176, 184)
+
+[node name="PitCheckpoint" parent="." instance=ExtResource("5_checkpoint")]
+position = Vector2(1592, 184)
 
 [node name="LastCheckpoint" parent="." instance=ExtResource("5_checkpoint")]
 position = Vector2(1880, 184)
