@@ -14,4 +14,7 @@ public enum Attack
 
     /// <summary>The blast of a grenade.</summary>
     Grenade,
+
+    /// <summary>One tick of a flamethrower's stream.</summary>
+    Flame,
 }

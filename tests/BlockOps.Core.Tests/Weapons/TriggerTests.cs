@@ -1,3 +1,4 @@
+using BlockOps.Core.Events;
 using BlockOps.Core.Weapons;
 
 namespace BlockOps.Core.Tests.Weapons;
@@ -34,6 +35,23 @@ public class TriggerTests
         var attacks = Attacks(frames: 60, pressed: frame => frame == 0, held: _ => true, weapon: weapon);
 
         Assert.That(attacks, Is.EqualTo(EveryNthFrame(60, interval, Attack.Shot)));
+    }
+
+    [Test]
+    public void Step_Flamethrower_BurnsTenUnitsPerSecondOnlyWhileHeld()
+    {
+        var weapon = new HeldWeapon(new GameEvents());
+        weapon.PickUp(WeaponKind.Flamethrower);
+
+        // Even a second press just before the next tick must not burn fuel after release.
+        var shots = Attacks(120, frame => frame is 0 or 59, held: frame => frame < 60, weapon: weapon.Stats);
+        foreach (var shot in shots)
+        {
+            weapon.UseRound();
+        }
+
+        Assert.That(shots, Is.EqualTo(EveryNthFrame(60, 6, Attack.Shot)));
+        Assert.That(weapon.Rounds, Is.EqualTo(40));
     }
 
     [Test]

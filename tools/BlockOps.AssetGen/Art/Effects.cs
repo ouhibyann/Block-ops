@@ -170,6 +170,7 @@ internal static class Effects
                 [Scenery.Block(-1, -2, 2, 4, cream, depth: 2)]));
         assets.AddImage(HeavyCrateDebrisPath, CrateDebris(red));
         assets.AddImage(ShotgunCrateDebrisPath, CrateDebris(Paints.Solid(Palette.TurfRamp)));
+        assets.AddImage("art/effects/debris_crate_f.png", CrateDebris(Paints.Solid(Palette.FireRamp)));
         var gold = Paints.Solid(Palette.FireRamp, Ramp.LightTone);
         var white = Paints.Solid(Palette.FireRamp, Ramp.ShineTone);
         assets.AddImage(

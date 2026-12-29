@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using BlockOps.Core.Combat;
 using Godot;
@@ -30,6 +31,25 @@ public partial class Hurtbox : Area2D
         .Where(shape => !shape.Disabled)
         .Select(shape => shape.GlobalTransform * shape.Shape.GetRect())
         .Aggregate((bounds, rect) => bounds.Merge(rect));
+
+    /// <summary>
+    /// Finds each hurtbox once, even when a query meets several of its shapes. Collect them before applying any hits:
+    /// an explosion can change the results of the next query.
+    /// </summary>
+    public static void Find(PhysicsDirectSpaceState2D space, PhysicsShapeQueryParameters2D query, List<Hurtbox> targets)
+    {
+        targets.Clear();
+        foreach (var hit in space.IntersectShape(query))
+        {
+            using (hit)
+            {
+                if (hit["collider"].AsGodotObject() is Hurtbox hurtbox && !targets.Contains(hurtbox))
+                {
+                    targets.Add(hurtbox);
+                }
+            }
+        }
+    }
 
     public void TakeHit(Hit hit) => HitTaken?.Invoke(hit);
 }

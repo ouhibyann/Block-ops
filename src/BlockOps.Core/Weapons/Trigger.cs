@@ -14,7 +14,9 @@ public static class Trigger
     public static TriggerStep Step(TriggerState state, WeaponStats weapon, TriggerInput input, float delta)
     {
         var cooldownLeft = Timers.CountDown(state.CooldownLeft, delta);
-        var shotBufferLeft = input.Pressed ? WeaponTuning.ShotBufferTime : Timers.CountDown(state.ShotBufferLeft, delta);
+        var shotBufferLeft = weapon.Continuous ? 0
+            : input.Pressed ? WeaponTuning.ShotBufferTime
+            : Timers.CountDown(state.ShotBufferLeft, delta);
         var attack = input.EnemyInReach ? Attack.Knife : Attack.Shot;
         var ready = cooldownLeft <= 0 && (attack == Attack.Knife || input.ShotsOnScreen < weapon.MaxShotsOnScreen);
         var wanted = shotBufferLeft > 0 || (weapon.Automatic && input.Held);

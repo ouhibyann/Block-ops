@@ -24,6 +24,7 @@ public class HeldWeaponTests
 
     [TestCase(WeaponKind.Pistol, null)]
     [TestCase(WeaponKind.Shotgun, 59)]
+    [TestCase(WeaponKind.Flamethrower, 99)]
     public void Reload_WeaponInHand_AddsItsRoundsAndKeepsIt(WeaponKind kind, int? expected)
     {
         var weapon = new HeldWeapon(new GameEvents());

@@ -14,7 +14,7 @@ public partial class Pickup : Area2D
 {
     public const string ScenePath = "res://pickups/Pickup.tscn";
 
-    private const string ShotgunPiecesPath = "res://art/effects/debris_crate_s.png";
+    private const string PiecesFolder = "res://art/effects/";
 
     /// <summary>How far the name rises, in pixels.</summary>
     private const float NameRise = 26;
@@ -69,6 +69,7 @@ public partial class Pickup : Area2D
         {
             PickupKind.HeavyMachineGun => "heavy_machine_gun",
             PickupKind.Shotgun => "shotgun",
+            PickupKind.Flamethrower => "flamethrower",
             PickupKind.Ammo => "ammo",
             PickupKind.Food => "food",
             _ => "gold",
@@ -183,6 +184,9 @@ public partial class Pickup : Area2D
             case PickupKind.Shotgun:
                 player.Weapon.PickUp(WeaponKind.Shotgun);
                 return "SHOTGUN!";
+            case PickupKind.Flamethrower:
+                player.Weapon.PickUp(WeaponKind.Flamethrower);
+                return "FLAMETHROWER!";
             case PickupKind.Ammo:
                 player.Weapon.Reload();
                 player.Grenades.Add(PickupTuning.AmmoGrenades);
@@ -205,14 +209,17 @@ public partial class Pickup : Area2D
     /// <summary>Bursts the crate of a weapon into pieces, or scatters glitter off anything else, to its sound.</summary>
     private void BreakUp()
     {
-        if (Kind is PickupKind.HeavyMachineGun or PickupKind.Shotgun)
+        var crate = Kind switch
+        {
+            PickupKind.HeavyMachineGun => "h",
+            PickupKind.Shotgun => "s",
+            PickupKind.Flamethrower => "f",
+            _ => null,
+        };
+        if (crate is not null)
         {
             var pieces = GetNode<BrickBurst>("%Pieces");
-            if (Kind == PickupKind.Shotgun)
-            {
-                pieces.Texture = GD.Load<Texture2D>(ShotgunPiecesPath);
-            }
-
+            pieces.Texture = GD.Load<Texture2D>($"{PiecesFolder}debris_crate_{crate}.png");
             pieces.Burst();
         }
         else

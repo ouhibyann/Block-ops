@@ -24,6 +24,9 @@ public readonly record struct WeaponStats
     /// <summary>Whether it keeps firing while shoot is held, rather than once a press.</summary>
     public bool Automatic { get; init; }
 
+    /// <summary>A stream cuts off on release, even if a press would normally be buffered.</summary>
+    public bool Continuous { get; init; }
+
     /// <summary>How far a shot strays from the aim at most, in degrees to either side.</summary>
     public float Spread { get; init; }
 

@@ -17,4 +17,7 @@ public enum PickupKind
 
     /// <summary>Gold: points.</summary>
     Gold,
+
+    /// <summary>The crate marked F, with a flamethrower in it.</summary>
+    Flamethrower,
 }

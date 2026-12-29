@@ -188,6 +188,34 @@ public class PlayerTests
     }
 
     [TestCase]
+    public async Task HoldShoot_Flamethrower_BurnsTheGroupUntilReleaseButStopsAtAWall()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var near = arena.AddTargetDummy(new Vector2(StartX + 32, arena.FloorY));
+        var far = arena.AddTargetDummy(new Vector2(StartX + 54, arena.FloorY));
+        arena.AddBlock(new Rect2(StartX + 64, arena.FloorY - 32, 4, 32));
+        var covered = arena.AddTargetDummy(new Vector2(StartX + 78, arena.FloorY));
+        var player = await SpawnPlayer(arena, StartX);
+        player.Weapon.PickUp(WeaponKind.Flamethrower);
+
+        runner.SimulateActionPress(InputActions.Shoot);
+        var burning = await PhysicsFrames.WaitUntil(() => near.Hits >= 3, 30);
+        runner.SimulateActionRelease(InputActions.Shoot);
+        await PhysicsFrames.Wait(2);
+        var ticks = near.Hits;
+        await PhysicsFrames.Wait(12);
+
+        AssertBool(burning).IsTrue();
+        AssertObject(near.LastAttack).IsEqual(Attack.Flame);
+        AssertInt(near.Hits).IsEqual(ticks);
+        AssertInt(far.Hits).IsEqual(ticks);
+        AssertInt(covered.Hits).IsEqual(0);
+        AssertInt(player.Weapon.Rounds ?? 0).IsEqual(50 - ticks);
+        AssertBool(player.GetNode<FlameJet>("%Flame").Visible).IsFalse();
+    }
+
+    [TestCase]
     public async Task PressShoot_Standing_FiresForwardFromTheGun()
     {
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);

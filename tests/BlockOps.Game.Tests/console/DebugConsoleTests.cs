@@ -150,7 +150,8 @@ public class DebugConsoleTests
 
         // The weapons and enemies of the game, which give and spawn take.
         var parser = new CommandParser(
-            ["pistol", "hmg", "shotgun"], ["rifleman", "rusher", "bazooka", "para", "shield", "grenadier", "gunner"]);
+            ["pistol", "hmg", "shotgun", "flamethrower"],
+            ["rifleman", "rusher", "bazooka", "para", "shield", "grenadier", "gunner"]);
         var help = string.Join(", ", parser.Help);
         AssertArray(console.Log.TakeLast(2).ToArray()).ContainsExactly("> help", help);
         AssertString(Line(console).Text).IsEmpty();

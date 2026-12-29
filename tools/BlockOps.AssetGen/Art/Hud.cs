@@ -50,6 +50,7 @@ internal static class Hud
         assets.AddImage(PistolPath, Pistol());
         assets.AddImage(HeavyMachineGunPath, HeavyMachineGun());
         assets.AddImage(ShotgunPath, Shotgun());
+        assets.AddImage("art/hud/flamethrower.png", Flamethrower());
         assets.AddImage(GrenadePath, Weapons.Grenade().Cropped());
         assets.AddImage(GoPath, Go());
     }
@@ -107,6 +108,21 @@ internal static class Hud
                 .Add(Place.Origin, Scenery.Block(3, 0, 4, 3, Paints.Solid(Palette.GreyRamp), depth: 1))
                 .Add(Place.Origin, Scenery.Block(8, 2, 4, 2, wood, depth: 1))
                 .Add(Place.Origin, Scenery.Block(0, 2, 3, 3, wood, depth: 1)));
+        gun.Outline(Palette.Ink);
+        return gun.Cropped();
+    }
+
+    private static Canvas Flamethrower()
+    {
+        var steel = Paints.Solid(Palette.SteelRamp);
+        var gun = new Canvas(24, 16, 3, 5);
+        Scenery.Draw(
+            gun,
+            new Model()
+                .Add(Place.Origin, Scenery.Block(0, 0, 11, 2, steel, depth: 1))
+                .Add(Place.Origin, Scenery.Block(1, 2, 5, 4, Paints.Solid(Palette.RedRamp), depth: 1))
+                .Add(Place.Origin, Scenery.Block(10, -1, 2, 4, Paints.Solid(Palette.GreyRamp), depth: 1))
+                .Add(Place.Origin, Scenery.Block(12, 0, 2, 2, Paints.Solid(Palette.FireRamp), depth: 1)));
         gun.Outline(Palette.Ink);
         return gun.Cropped();
     }

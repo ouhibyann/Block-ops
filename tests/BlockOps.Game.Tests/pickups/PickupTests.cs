@@ -39,6 +39,22 @@ public class PickupTests
         AssertInt(player.GetNode<BulletPool>("%HeavyBullets").Flying).IsEqual(5);
     }
 
+    [TestCase(PickupKind.Flamethrower, WeaponKind.Flamethrower, "50")]
+    public async Task Touch_WeaponCrate_EquipsItAndShowsItsSupply(PickupKind crate, WeaponKind weapon, string ammo)
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var player = arena.AddPlayer(new Vector2(StartX, arena.FloorY));
+        var hud = arena.AddHud(player);
+
+        arena.AddPickup(crate, player.Position);
+        await PhysicsFrames.Wait(5);
+
+        AssertObject(player.Weapon.Kind).IsEqual(weapon);
+        AssertString(hud.GetNode<Label>("%Ammo").Text).IsEqual(ammo);
+        AssertBool(hud.GetNode<CanvasItem>($"%{weapon}").Visible).IsTrue();
+    }
+
     [TestCase]
     public async Task Touch_AnAmmoBox_AddsRoundsToTheGunInHandAndGrenades()
     {
