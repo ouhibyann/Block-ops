@@ -6,39 +6,55 @@ using BlockOps.Core.Events;
 namespace BlockOps.Core.Weapons;
 
 /// <summary>
-/// Explosion of a grenade, in pixels with y pointing down as in Godot. It hits every target within
+/// Explosion of a grenade or rocket, in pixels with y pointing down as in Godot. It hits every target within
 /// <see cref="WeaponTuning.GrenadeBlastRadius"/> of its centre, behind blocks too, and counts the enemies that its hits
 /// kill, as <see cref="HitRule.Resolve"/> tells it. Once every target is hit, <see cref="End"/> raises
-/// <see cref="GameEvents.Exploded"/>, and <see cref="GameEvents.GrenadeMultiKill"/> too when the kills are
+/// <see cref="GameEvents.Exploded"/>, and for a grenade, <see cref="GameEvents.GrenadeMultiKill"/> when the kills are
 /// <see cref="WeaponTuning.GrenadeMultiKillMinimum"/> or more.
 /// </summary>
 public sealed class Blast
 {
     private readonly Vector2 _centre;
     private readonly GameEvents _events;
+    private readonly Attack _source;
 
-    public Blast(Vector2 centre, GameEvents events)
+    public Blast(Vector2 centre, GameEvents events, Attack source = Attack.Grenade)
     {
         _centre = centre;
         _events = events;
+        _source = source;
     }
 
     /// <summary>Number of enemies that the hits of the blast have killed so far.</summary>
     public int Kills { get; private set; }
 
-    /// <summary>Hit that each target in reach takes.</summary>
-    public Hit Hit => new(Attack.Grenade, WeaponTuning.GrenadeDamage, this);
+    /// <summary>Full damage, at the point of impact.</summary>
+    public Hit Hit => new(
+        _source, _source == Attack.Rocket ? WeaponTuning.RocketLauncher.Damage : WeaponTuning.GrenadeDamage, this);
+
+    public bool Reaches(RectangleF target) => HitAt(target) is not null;
 
     /// <summary>
-    /// Whether the blast reaches <paramref name="target"/>, such as an enemy's hurtbox: whether the point of the target
-    /// nearest to the centre is within the radius. A target exactly at the radius is in reach.
+    /// A rocket loses damage with distance to the nearest point of the hurtbox, down to one at the rim. Grenades
+    /// deal full damage throughout the circle. Both hit through cover.
     /// </summary>
-    public bool Reaches(RectangleF target)
+    public Hit? HitAt(RectangleF target)
     {
         var nearest = new Vector2(
             Math.Clamp(_centre.X, target.Left, target.Right), Math.Clamp(_centre.Y, target.Top, target.Bottom));
-        var radius = WeaponTuning.GrenadeBlastRadius;
-        return Vector2.DistanceSquared(_centre, nearest) <= radius * radius;
+        var distance = Vector2.Distance(_centre, nearest);
+        if (distance > WeaponTuning.GrenadeBlastRadius)
+        {
+            return null;
+        }
+
+        if (_source != Attack.Rocket)
+        {
+            return Hit;
+        }
+
+        var fraction = 1 - (distance / WeaponTuning.GrenadeBlastRadius);
+        return Hit with { Damage = Math.Max(1, (int)MathF.Ceiling(Hit.Damage * fraction)) };
     }
 
     /// <summary>
@@ -48,7 +64,7 @@ public sealed class Blast
     public void End()
     {
         _events.RaiseExploded(Kills);
-        if (Kills >= WeaponTuning.GrenadeMultiKillMinimum)
+        if (_source == Attack.Grenade && Kills >= WeaponTuning.GrenadeMultiKillMinimum)
         {
             _events.RaiseGrenadeMultiKill(Kills);
         }

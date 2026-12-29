@@ -40,6 +40,7 @@ public class PickupTests
     }
 
     [TestCase(PickupKind.Flamethrower, WeaponKind.Flamethrower, "50")]
+    [TestCase(PickupKind.RocketLauncher, WeaponKind.RocketLauncher, "30")]
     public async Task Touch_WeaponCrate_EquipsItAndShowsItsSupply(PickupKind crate, WeaponKind weapon, string ammo)
     {
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);

@@ -34,6 +34,7 @@ public class AnimationTests
                 TrooperAnimations.Torso(action, aim, crouching),
                 TrooperAnimations.LongGunTorso(WeaponKind.Shotgun, action, aim, crouching),
                 TrooperAnimations.LongGunTorso(WeaponKind.Flamethrower, action, aim, crouching),
+                TrooperAnimations.LongGunTorso(WeaponKind.RocketLauncher, action, aim, crouching),
             }
             select torso;
         var heavyTorsoAnimations =

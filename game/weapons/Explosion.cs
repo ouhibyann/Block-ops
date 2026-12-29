@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BlockOps.Core.Combat;
 using BlockOps.Core.Events;
 using BlockOps.Core.Weapons;
@@ -49,9 +50,9 @@ public partial class Explosion : Node2D
     /// <paramref name="events"/>. The enemies within its reach take a hit if it <paramref name="hitsEnemies"/>, as the
     /// player's explosions do; otherwise, the player does.
     /// </summary>
-    public void Burst(GameEvents events, bool hitsEnemies)
+    public void Burst(GameEvents events, bool hitsEnemies, Attack source = Attack.Grenade)
     {
-        var blast = new Blast(GlobalPosition.ToNumerics(), events);
+        var blast = new Blast(GlobalPosition.ToNumerics(), events, source);
         if (hitsEnemies)
         {
             HitEnemies(blast);
@@ -69,29 +70,21 @@ public partial class Explosion : Node2D
 
     /// <summary>
     /// Hits the enemy hurtboxes within reach. The physics query finds the hurtboxes near the blast, in the square around
-    /// its circle, and <see cref="Blast.Reaches"/> keeps those in it.
+    /// its circle, and <see cref="Blast.HitAt"/> gives the damage at each one.
     /// </summary>
     private void HitEnemies(Blast blast)
     {
         var targets = new List<Hurtbox>();
         _blastQuery.Transform = new Transform2D(0, GlobalPosition);
-        // The query lists each shape it meets: a hurtbox made of several shapes comes up several times.
-        foreach (var hit in GetWorld2D().DirectSpaceState.IntersectShape(_blastQuery))
+        Hurtbox.Find(GetWorld2D().DirectSpaceState, _blastQuery, targets);
+        // Take the distances before a chain reaction can disable any of the shapes.
+        var hits = targets.Select(target => (target, blast.HitAt(target.GlobalBounds.ToRectangleF()))).ToList();
+        foreach (var (target, hit) in hits)
         {
-            using (hit)
+            if (hit is { } damage)
             {
-                if (hit["collider"].AsGodotObject() is Hurtbox hurtbox
-                    && !targets.Contains(hurtbox)
-                    && blast.Reaches(hurtbox.GlobalBounds.ToRectangleF()))
-                {
-                    targets.Add(hurtbox);
-                }
+                target.TakeHit(damage);
             }
-        }
-
-        foreach (var target in targets)
-        {
-            target.TakeHit(blast.Hit);
         }
     }
 

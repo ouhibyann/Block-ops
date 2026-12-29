@@ -83,6 +83,9 @@ public abstract partial class FootSoldier : CharacterBody2D, IEnemy
 
     public bool IsRoadkillImmune => Tuning.IsRoadkillImmune;
 
+    /// <summary>The point that a guided rocket tracks while the soldier is alive.</summary>
+    public Vector2 AimPoint => _hurtbox.GlobalBounds.GetCenter();
+
     /// <summary>The values of its kind.</summary>
     protected abstract FootSoldierTuning Tuning { get; }
 

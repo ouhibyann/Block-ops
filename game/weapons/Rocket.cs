@@ -1,3 +1,4 @@
+using System.Linq;
 using BlockOps.Core.Events;
 using BlockOps.Core.Weapons;
 using Godot;
@@ -5,13 +6,14 @@ using Godot;
 namespace BlockOps.Game;
 
 /// <summary>
-/// The rocket of a <see cref="BazookaTrooper"/>. It flies straight ahead, slowly out of the tube, then faster and faster,
-/// trailing smoke. It explodes against the first solid block or the player. Any hit from the player shoots it down:
-/// its <see cref="Explosion"/> then spares him and hits the enemies around it instead.
+/// A bazooka rocket accelerates in a straight line and explodes against a wall or the player. Shooting it down turns
+/// its blast against the enemies. The player's rocket homes gently on the nearest enemy ahead.
 /// </summary>
 public partial class Rocket : Node2D
 {
     public const string ScenePath = "res://weapons/Rocket.tscn";
+
+    public static readonly StringName PlayerRockets = "player_rockets";
 
     /// <summary>How far ahead of its middle its nose is, in pixels.</summary>
     private const float Nose = 7f;
@@ -25,9 +27,10 @@ public partial class Rocket : Node2D
     private AudioStreamPlayer2D _launchSound = null!;
     private PhysicsRayQueryParameters2D _ray = null!;
     private GameEvents _events = new();
-    private float _rayStartX;
+    private Vector2 _rayStart;
+    private Vector2 _direction;
     private float _speed;
-    private int _direction;
+    private bool _friendly;
 
     /// <summary>Whether it has exploded. It frees itself once its explosion is over, seen and heard.</summary>
     public bool HasExploded { get; private set; }
@@ -56,24 +59,58 @@ public partial class Rocket : Node2D
     /// </summary>
     public void Launch(Vector2 origin, int direction, GameEvents events, float barrel = 0)
     {
-        GlobalPosition = origin;
-        _rayStartX = origin.X - (direction * barrel);
-        _direction = direction;
         _speed = WeaponTuning.RocketLaunchSpeed;
+        Start(origin, new Vector2(direction, 0), events, barrel);
+    }
+
+    /// <summary>Fires a rocket for the player. It belongs to the level and outlives the weapon.</summary>
+    public static void Fire(Node shooter, Vector2 origin, Vector2 direction, float barrel)
+    {
+        var rocket = GD.Load<PackedScene>(ScenePath).Instantiate<Rocket>();
+        (Level.Of(shooter) ?? shooter.GetParent()).AddChild(rocket);
+        rocket._friendly = true;
+        rocket.AddToGroup(PlayerRockets);
+        rocket._hurtShape.Disabled = true;
+        rocket._ray.CollisionMask = (1u << (PhysicsLayers.World - 1)) | (1u << (PhysicsLayers.EnemyHurtboxes - 1));
+        rocket._speed = WeaponTuning.RocketLauncher.ShotSpeed;
+        rocket._look.Play("guided");
+        rocket._launchSound.PitchScale = 1.2f;
+        rocket.Start(origin, direction, Level.EventsOf(shooter), barrel);
+    }
+
+    private void Start(Vector2 origin, Vector2 direction, GameEvents events, float barrel)
+    {
+        GlobalPosition = origin;
+        _rayStart = origin - (direction * barrel);
+        _direction = direction;
         _events = events;
-        _look.FlipH = direction < 0;
-        _smoke.Position = new Vector2(-direction * Nose, 0);
-        _smoke.Direction = new Vector2(-direction, 0);
+        PointAlongFlight();
         _smoke.Emitting = true;
         _launchSound.Play();
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        _speed = Mathf.Min(_speed + (WeaponTuning.RocketAcceleration * (float)delta), WeaponTuning.RocketTopSpeed);
-        var step = new Vector2(_direction * _speed * (float)delta, 0);
-        _ray.From = new Vector2(_rayStartX, GlobalPosition.Y);
-        _ray.To = GlobalPosition + step + new Vector2(_direction * Nose, 0);
+        var screen = this.GetScreenRect();
+        if (_friendly)
+        {
+            var targets = GetTree().GetNodesInGroup(FootSoldier.Group).OfType<FootSoldier>()
+                .Where(soldier => screen.HasPoint(soldier.GlobalPosition))
+                .Select(soldier => soldier.AimPoint.ToNumerics());
+            var position = GlobalPosition.ToNumerics();
+            var heading = _direction.ToNumerics();
+            var target = RocketFlight.NearestAhead(position, heading, targets);
+            _direction = RocketFlight.Steer(position, heading, target, (float)delta).ToGodot();
+            PointAlongFlight();
+        }
+        else
+        {
+            _speed = Mathf.Min(_speed + (WeaponTuning.RocketAcceleration * (float)delta), WeaponTuning.RocketTopSpeed);
+        }
+
+        var step = _direction * _speed * (float)delta;
+        _ray.From = _rayStart;
+        _ray.To = GlobalPosition + step + (_direction * Nose);
         using var hit = GetWorld2D().DirectSpaceState.IntersectRay(_ray);
         if (hit.Count > 0)
         {
@@ -83,11 +120,19 @@ public partial class Rocket : Node2D
         }
 
         GlobalPosition += step;
-        _rayStartX = GlobalPosition.X;
-        if (!this.GetScreenRect().Grow(Nose).HasPoint(GlobalPosition))
+        _rayStart = GlobalPosition;
+        if (!screen.Grow(Nose).HasPoint(GlobalPosition))
         {
             QueueFree();
         }
+    }
+
+    private void PointAlongFlight()
+    {
+        _look.FlipH = _direction.X < 0;
+        _look.Rotation = (_look.FlipH ? -_direction : _direction).Angle();
+        _smoke.Position = -_direction * Nose;
+        _smoke.Direction = -_direction;
     }
 
     /// <summary>
@@ -106,6 +151,11 @@ public partial class Rocket : Node2D
         _hurtShape.Disabled = true;
         _look.Visible = false;
         _smoke.Emitting = false;
-        _explosion.Burst(_events, hitsEnemies: shotDown);
+        if (_friendly)
+        {
+            RemoveFromGroup(PlayerRockets);
+        }
+
+        _explosion.Burst(_events, hitsEnemies: _friendly || shotDown, source: _friendly ? Attack.Rocket : Attack.Grenade);
     }
 }

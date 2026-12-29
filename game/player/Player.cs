@@ -309,6 +309,7 @@ public partial class Player : CharacterBody2D
             ShotsOnScreen = Weapon.Kind switch
             {
                 WeaponKind.HeavyMachineGun => _heavyBullets.Flying,
+                WeaponKind.RocketLauncher => GetTree().GetNodeCountInGroup(Rocket.PlayerRockets),
                 WeaponKind.Shotgun or WeaponKind.Flamethrower => 0,
                 _ => _bullets.Flying,
             },
@@ -416,6 +417,12 @@ public partial class Player : CharacterBody2D
             case WeaponKind.Shotgun:
                 Blast(gun, flashAngle);
                 break;
+            case WeaponKind.RocketLauncher:
+                var origin = HeavyMuzzle(gun);
+                Rocket.Fire(this, origin, GunDirection(), TrooperPose.HeavyGunReach);
+                _muzzleFlash.Animation = HeavyFlash;
+                _muzzleFlash.ShowAt(origin, flashAngle);
+                break;
             default:
                 var pistol = Movement.IsCrouching ? _crouchingMuzzle
                     : Aim == Aim.Up ? _upMuzzle
@@ -520,7 +527,7 @@ public partial class Player : CharacterBody2D
             {
                 WeaponKind.HeavyMachineGun =>
                     TrooperAnimations.HeavyTorso(_arms.Action, _gunAngle, Movement.IsCrouching),
-                WeaponKind.Shotgun or WeaponKind.Flamethrower =>
+                WeaponKind.Shotgun or WeaponKind.Flamethrower or WeaponKind.RocketLauncher =>
                     TrooperAnimations.LongGunTorso(Weapon.Kind, _arms.Action, Aim, Movement.IsCrouching),
                 _ => TrooperAnimations.Torso(_arms.Action, Aim, Movement.IsCrouching),
             },

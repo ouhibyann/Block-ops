@@ -7,7 +7,7 @@ A 2D run-and-gun built from blocks. Fight through a harbor held by blocky troope
 
 Single player, for Windows and Linux. Made with Godot 4.7 and C#.
 
-**Status:** early development. Press Space to start the six-screen training course. Pick up a heavy machine gun, shotgun or flamethrower, fight through reinforcements and look out for yellow helmets: Shield Troopers, Grenadiers and Heavy Gunners take several hits. A HUD shows your lives, ammo, grenades, time and score, and you can pause, or continue after a game over. It has sound effects, but no music yet. The game grows milestone by milestone: see the [milestones](https://github.com/ouhibyann/Block-ops/milestones).
+**Status:** early development. Press Space to start the six-screen training course. Pick up a heavy machine gun, shotgun, flamethrower or rocket launcher, fight through reinforcements and look out for yellow helmets: Shield Troopers, Grenadiers and Heavy Gunners take several hits. A HUD shows your lives, ammo, grenades, time and score, and you can pause, or continue after a game over. It has sound effects, but no music yet. The game grows milestone by milestone: see the [milestones](https://github.com/ouhibyann/Block-ops/milestones).
 
 ## How to play
 

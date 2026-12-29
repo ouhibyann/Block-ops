@@ -66,6 +66,7 @@ internal static class Pickups
             Waiting("heavy_machine_gun", frame => Crate('H', Palette.RedRamp, frame)),
             Waiting("shotgun", frame => Crate('S', Palette.TurfRamp, frame)),
             Waiting("flamethrower", frame => Crate('F', Palette.FireRamp, frame)),
+            Waiting("rocket_launcher", frame => Crate('R', Palette.SkyRamp, frame)),
             Waiting("ammo", AmmoBox),
             Waiting("food", Food),
             Waiting("gold", Gold),
