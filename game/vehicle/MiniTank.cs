@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using BlockOps.Core.Movement;
+using BlockOps.Core.Scoring;
 using BlockOps.Core.Vehicles;
 using BlockOps.Core.Weapons;
 using Godot;
@@ -17,7 +19,9 @@ public partial class MiniTank : CharacterBody2D
     private const float BarrelLength = 32;
     private const float HalfWidth = 20;
 
-    private Area2D _door = null!;
+    private Area2D _contact = null!;
+    private HashSet<ulong> _touching = [];
+    private HashSet<ulong> _previous = [];
     private Hurtbox _hull = null!;
     private Node2D _look = null!;
     private AnimatedSprite2D _body = null!;
@@ -36,7 +40,7 @@ public partial class MiniTank : CharacterBody2D
     public override void _Ready()
     {
         Drive = new TankDrive(Level.EventsOf(this));
-        _door = GetNode<Area2D>("%Door");
+        _contact = GetNode<Area2D>("%Contact");
         _hull = GetNode<Hurtbox>("%Hull");
         _hull.HitTaken += _ => TakeHit();
         _look = GetNode<Node2D>("%Look");
@@ -59,6 +63,13 @@ public partial class MiniTank : CharacterBody2D
         }
 
         if (_sinking)
+        {
+            Burst(launched: false);
+            return;
+        }
+
+        ResolveContacts();
+        if (Drive.Phase == TankPhase.Destroyed)
         {
             Burst(launched: false);
             return;
@@ -123,13 +134,12 @@ public partial class MiniTank : CharacterBody2D
 
     private bool Board()
     {
-        foreach (var body in _door.GetOverlappingBodies())
+        foreach (var body in _contact.GetOverlappingBodies())
         {
             if (body is Player player && Drive.Enter(player.Life))
             {
                 _driver = player;
                 _driver.Ride(this);
-                _door.Monitoring = false;
                 _hull.SetCollisionLayerValue(PhysicsLayers.PlayerHurtbox, true);
                 GetNode<AudioStreamPlayer2D>("%BoardSound").Play();
                 return true;
@@ -146,6 +156,54 @@ public partial class MiniTank : CharacterBody2D
         MoveAndSlide();
     }
 
+    /// <summary>Resolve contact once, not once per frame or per shape in the enemy's hurtbox.</summary>
+    private void ResolveContacts()
+    {
+        (_previous, _touching) = (_touching, _previous);
+        _touching.Clear();
+        foreach (var area in _contact.GetOverlappingAreas())
+        {
+            if (area.GetParent() is not IEnemy enemy)
+            {
+                continue;
+            }
+
+            var id = area.GetParent().GetInstanceId();
+            if (!_touching.Add(id) || _previous.Contains(id))
+            {
+                continue;
+            }
+
+            var offset = area.GlobalPosition.X - GlobalPosition.X;
+            switch (RoadkillRule.Resolve(Drive, enemy, offset))
+            {
+                case RoadkillOutcome.Kill:
+                    ShowBonus(area.GlobalPosition);
+                    break;
+                case RoadkillOutcome.Bounce:
+                    ShowImpact();
+                    break;
+            }
+        }
+    }
+
+    private void ShowBonus(Vector2 position)
+    {
+        var text = new Label
+        {
+            Theme = GD.Load<Theme>("res://ui/Theme.tres"),
+            Text = $"ROADKILL +{ScoreService.RoadkillBonus}",
+            Modulate = new Color(1, 0.93f, 0.47f),
+            ZIndex = 10,
+        };
+        GetParent().AddChild(text);
+        text.GlobalPosition = position - new Vector2(text.GetMinimumSize().X / 2, 40);
+        var rise = text.CreateTween();
+        rise.TweenProperty(text, "position:y", text.Position.Y - 18, 0.7);
+        rise.Parallel().TweenProperty(text, "modulate:a", 0f, 0.25).SetDelay(0.45);
+        rise.TweenCallback(Callable.From(text.QueueFree));
+    }
+
     private void TakeHit()
     {
         if (_driver is null || _driver.Life.GodMode)
@@ -160,6 +218,11 @@ public partial class MiniTank : CharacterBody2D
             return;
         }
 
+        ShowImpact();
+    }
+
+    private void ShowImpact()
+    {
         GetNode<AudioStreamPlayer2D>("%HitSound").Play();
         _hit?.Kill();
         _look.Modulate = new Color(8, 8, 8);
@@ -186,7 +249,7 @@ public partial class MiniTank : CharacterBody2D
         _look.Hide();
         GetNode<BrickBurst>("%Bricks").Burst();
         var events = Level.EventsOf(this);
-        if (launched)
+        if (launched && !Drive.Deflected)
         {
             _explosion.Burst(events, hitsEnemies: true, source: Attack.Rocket);
         }

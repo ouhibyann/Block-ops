@@ -1,5 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
+using BlockOps.Core.Enemies;
+using BlockOps.Core.Scoring;
 using BlockOps.Core.Vehicles;
 using BlockOps.Core.Weapons;
 using GdUnit4;
@@ -89,6 +91,52 @@ public class MiniTankTests
         AssertInt(arena.GetChildren().OfType<Rocket>().Count()).IsEqual(1);
         AssertInt(tank.Drive.Shells).IsEqual(TankDrive.StartingShells - 1);
         AssertInt(player.Grenades.Count).IsEqual(grenades);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Contact_Rifleman_ScoresHisPointsAndOneRoadkill(bool launch)
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var player = arena.AddPlayer(new Vector2(96, arena.FloorY));
+        var tank = arena.AddTank(player.Position);
+        var rifleman = arena.AddRifleman(new Vector2(156, arena.FloorY));
+        var kills = 0;
+        arena.Events.Roadkill += () => kills++;
+        await PhysicsFrames.Wait(5);
+        await PhysicsFrames.WaitUntilBetweenSteps();
+
+        runner.SimulateActionPress(launch ? InputActions.Special : InputActions.MoveRight);
+        var crushed = await PhysicsFrames.WaitUntil(() => rifleman.IsDead, 45);
+        await PhysicsFrames.Wait(5);
+
+        AssertBool(crushed).IsTrue();
+        AssertInt(kills).IsEqual(1);
+        AssertInt(arena.Score.Total).IsEqual(FootSoldierTuning.Rifleman.Points + ScoreService.RoadkillBonus);
+        AssertInt(tank.Drive.Armour).IsEqual(TankDrive.FullArmour);
+    }
+
+    [TestCase]
+    public async Task Contact_ShieldTrooper_PushesBackAndCostsOnePlateNotOnePerShape()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var player = arena.AddPlayer(new Vector2(88, arena.FloorY));
+        var tank = arena.AddTank(player.Position);
+        var shield = arena.AddAttacker<ShieldTrooper>(ShieldTrooper.ScenePath, new Vector2(164, arena.FloorY));
+        await PhysicsFrames.Wait(5);
+
+        runner.SimulateActionPress(InputActions.MoveRight);
+        var bumped = await PhysicsFrames.WaitUntil(() => tank.Drive.Armour < TankDrive.FullArmour, 42);
+        var x = tank.Position.X;
+        await PhysicsFrames.Wait(6);
+
+        AssertBool(bumped).IsTrue();
+        AssertBool(shield.IsDead).IsFalse();
+        AssertFloat(tank.Position.X).IsLess(x);
+        AssertInt(tank.Drive.Armour).IsEqual(TankDrive.FullArmour - 1);
+        AssertInt(arena.Score.Total).IsEqual(0);
     }
 
     [TestCase]

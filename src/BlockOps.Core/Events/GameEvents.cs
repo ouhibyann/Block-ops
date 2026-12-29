@@ -11,6 +11,9 @@ public sealed class GameEvents
     /// <summary>A slash of the knife killed an enemy.</summary>
     public event Action? KnifeKill;
 
+    /// <summary>A vehicle ran over a standard enemy, in addition to its normal kill.</summary>
+    public event Action? Roadkill;
+
     /// <summary>The player fired a blast of the shotgun.</summary>
     public event Action? ShotgunFired;
 
@@ -60,6 +63,8 @@ public sealed class GameEvents
     public event Action<int>? RunTimeChanged;
 
     public void RaiseKnifeKill() => KnifeKill?.Invoke();
+
+    public void RaiseRoadkill() => Roadkill?.Invoke();
 
     public void RaiseShotgunFired() => ShotgunFired?.Invoke();
 

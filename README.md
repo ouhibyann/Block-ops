@@ -29,7 +29,7 @@ The controls and rules of the game as designed. The [game design document](docs/
 - Heavy weapons have limited ammo: the heavy machine gun (H), the shotgun (S), the flamethrower (F) and the rocket launcher (R). When one runs dry, you're back to the pistol.
 - Touch the tank to board. Jump and steer as on foot. Aim the machine gun up or down, fire the cannon straight ahead or eject to send the empty tank rolling forward. It explodes on impact with a wall or after a short run.
 - Break the cages: each freed animal drops a weapon, ammo, points or food.
-- Roadkills with the tank, knife kills and grenade multi-kills earn bonus points.
+- Running over a standard enemy adds 100 bonus points. Hitting a yellow helmet costs a plate of armour instead.
 - Classic mode gives 3 continues and keeps your score. Modern mode gives unlimited continues, but resets your score.
 - At the end of the mission, the tally awards a medal, from Bronze to Platinum, for your score, time, animals freed, enemies defeated and deaths.
 
