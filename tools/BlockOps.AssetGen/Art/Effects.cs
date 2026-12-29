@@ -22,6 +22,18 @@ internal static class Effects
     /// <summary>Pieces of a Paratrooper: his helmet, his jacket, his trousers, his face, his rifle.</summary>
     public const string ParatrooperDebrisPath = "art/effects/debris_paratrooper.png";
 
+    /// <summary>Pieces of a Shield Trooper: his hair, his jacket, his trousers, his face, a corner of his shield.</summary>
+    public const string ShieldTrooperDebrisPath = "art/effects/debris_shield_trooper.png";
+
+    /// <summary>Pieces of a Grenadier: his hair, his jacket, his trousers, his face, his satchel.</summary>
+    public const string GrenadierDebrisPath = "art/effects/debris_grenadier.png";
+
+    /// <summary>Pieces of a Heavy Gunner: his hair, his shirt, his trousers, his face, his minigun.</summary>
+    public const string HeavyGunnerDebrisPath = "art/effects/debris_heavy_gunner.png";
+
+    /// <summary>What a special enemy loses as he wears down: steel plates, and chunks of a yellow helmet.</summary>
+    public const string ArmourDebrisPath = "art/effects/debris_armour.png";
+
     /// <summary>A puff of the smoke behind a rocket.</summary>
     public const string SmokePath = "art/effects/smoke.png";
 
@@ -134,6 +146,19 @@ internal static class Effects
                 [Scenery.Block(-1, -1, 3, 2, skin, depth: 2)],
                 [Scenery.Block(-1, -1, 3, 3, skin, depth: 2)],
                 [Scenery.Block(-3, -1, 5, 2, Paints.Solid(Palette.SteelRamp, Ramp.LightTone), depth: 1)]));
+        assets.AddImage(ShieldTrooperDebrisPath, SpecialDebris(grey, Scenery.Block(-2, -2, 3, 4, Paints.Solid(Palette.SteelRamp), depth: 1)));
+        assets.AddImage(GrenadierDebrisPath, SpecialDebris(brown, Scenery.Block(-2, -1, 4, 3, Paints.Solid(Palette.OliveRamp), depth: 1)));
+        assets.AddImage(HeavyGunnerDebrisPath, SpecialDebris(red, Scenery.Block(-3, -1, 5, 3, Paints.Solid(Palette.SteelRamp, Ramp.DarkTone), depth: 1)));
+        var steel = Paints.Solid(Palette.SteelRamp);
+        var helmetGold = Paints.Solid(Palette.GoldRamp);
+        assets.AddImage(
+            ArmourDebrisPath,
+            Debris(
+                [Scenery.Block(-2, -2, 4, 4, steel, depth: 1)],
+                [Scenery.Block(-2, -1, 4, 3, helmetGold, depth: 2)],
+                [Scenery.Block(-2, -1, 5, 2, steel, depth: 1)],
+                [Scenery.Block(-1, -1, 3, 2, helmetGold, depth: 2)],
+                [Scenery.Block(-1, -1, 3, 3, steel, depth: 1)]));
         assets.AddImage(SmokePath, Smoke());
         assets.AddImage(
             DummyDebrisPath,
@@ -161,6 +186,17 @@ internal static class Effects
         assets.AddSpriteFrames(SparksPath, [Animation.Of("hit", SparksSpeed, false, Sparks())]);
         assets.AddImage(ShadowPath, Shadow());
     }
+
+    /// <summary>
+    /// The pieces of a special enemy, who has lost his armour by then: in a <paramref name="shirt"/>, with his
+    /// <paramref name="weapon"/>.
+    /// </summary>
+    private static Canvas SpecialDebris(Paint shirt, Box weapon) => Debris(
+        [Scenery.Block(-2, -1, 4, 2, Paints.Mottled(Palette.BrownRamp, BrownSeed), depth: 2)],
+        [Scenery.Block(-2, -1, 4, 3, shirt, depth: 2)],
+        [Scenery.Block(-1, -1, 3, 2, Paints.Mottled(Palette.GreyRamp, GreySeed), depth: 2)],
+        [Scenery.Block(-1, -1, 3, 3, Paints.Solid(Palette.SkinRamp), depth: 2)],
+        [weapon]);
 
     /// <summary>The pieces of a weapon crate, its sides in <paramref name="side"/>.</summary>
     private static Canvas CrateDebris(Paint side)

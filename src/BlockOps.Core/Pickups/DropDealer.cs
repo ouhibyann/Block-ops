@@ -24,13 +24,19 @@ public sealed class DropDealer
         }
 
         _killsLeft--;
-        if (_killsLeft > 0)
-        {
-            return null;
-        }
+        return _killsLeft > 0 ? null : DealForSure(random);
+    }
 
-        _last = Draw(random);
-        return _last;
+    /// <summary>
+    /// What a special enemy just killed leaves behind, drawn from <paramref name="random"/>: always something. The next
+    /// drop is then as many kills away as after any other.
+    /// </summary>
+    public PickupKind DealForSure(IRandom random)
+    {
+        _killsLeft = 0;
+        var kind = Draw(random);
+        _last = kind;
+        return kind;
     }
 
     private PickupKind Draw(IRandom random)

@@ -1,0 +1,21 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/FootSoldier.tscn" id="1_foot_soldier"]
+[ext_resource type="PackedScene" path="res://shared/BrickBurst.tscn" id="2_brick_burst"]
+[ext_resource type="Texture2D" path="res://art/effects/debris_armour.png" id="3_debris"]
+[ext_resource type="AudioStream" path="res://sounds/enemies/armour_hit.wav" id="4_armour_hit"]
+
+[node name="SpecialEnemy" instance=ExtResource("1_foot_soldier")]
+
+[node name="Armour" parent="." instance=ExtResource("2_brick_burst")]
+unique_name_in_owner = true
+z_index = 1
+position = Vector2(0, -24)
+amount = 10
+texture = ExtResource("3_debris")
+emission_rect_extents = Vector2(6, 8)
+
+[node name="ArmourSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("4_armour_hit")
+bus = &"SFX"

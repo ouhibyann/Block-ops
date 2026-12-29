@@ -1,0 +1,59 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/SpecialEnemy.tscn" id="1_special_enemy"]
+[ext_resource type="Script" path="res://enemies/HeavyGunner.cs" id="2_script"]
+[ext_resource type="SpriteFrames" path="res://art/enemies/heavy_gunner.tres" id="3_frames"]
+[ext_resource type="SpriteFrames" path="res://art/enemies/heavy_gunner_1.tres" id="4_frames_1"]
+[ext_resource type="SpriteFrames" path="res://art/enemies/heavy_gunner_2.tres" id="5_frames_2"]
+[ext_resource type="Texture2D" path="res://art/effects/debris_heavy_gunner.png" id="6_debris"]
+[ext_resource type="PackedScene" path="res://weapons/MuzzleFlash.tscn" id="7_muzzle_flash"]
+[ext_resource type="Script" path="res://weapons/BulletPool.cs" id="8_bullet_pool"]
+[ext_resource type="AudioStream" path="res://sounds/enemies/minigun_spin.wav" id="9_spin"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/rifle_shot.wav" id="10_shot"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_giant"]
+size = Vector2(18, 36)
+
+[node name="HeavyGunner" instance=ExtResource("1_special_enemy")]
+script = ExtResource("2_script")
+Worn = [ExtResource("4_frames_1"), ExtResource("5_frames_2")]
+
+[node name="HurtShape" parent="Hurtbox"]
+position = Vector2(0, -18)
+shape = SubResource("RectangleShape2D_giant")
+
+[node name="Body" parent="Look"]
+sprite_frames = ExtResource("3_frames")
+animation = &"idle"
+
+[node name="Muzzle" type="Marker2D" parent="Look"]
+unique_name_in_owner = true
+position = Vector2(15, -9)
+
+[node name="MuzzleFlash" parent="Look" instance=ExtResource("7_muzzle_flash")]
+unique_name_in_owner = true
+animation = &"heavy"
+
+[node name="DeadLook" parent="."]
+sprite_frames = ExtResource("5_frames_2")
+animation = &"die"
+
+[node name="Bricks" parent="DeadLook"]
+texture = ExtResource("6_debris")
+
+[node name="Bullets" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("8_bullet_pool")
+TargetLayers = 16
+ShotLook = &"rifle"
+
+[node name="SpinSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("9_spin")
+bus = &"SFX"
+
+[node name="ShotSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("10_shot")
+pitch_scale = 1.3
+bus = &"SFX"

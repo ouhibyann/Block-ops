@@ -1,6 +1,4 @@
-using BlockOps.Core.Combat;
 using BlockOps.Core.Enemies;
-using BlockOps.Core.Weapons;
 using Godot;
 
 namespace BlockOps.Game;
@@ -21,8 +19,7 @@ public partial class KnifeRusher : FootSoldier
 
     private AudioStreamPlayer2D _drawSound = null!;
     private AudioStreamPlayer2D _slashSound = null!;
-    private PhysicsShapeQueryParameters2D _slashQuery = null!;
-    private float _slashTimeLeft;
+    private Blow _slash = null!;
 
     protected override FootSoldierTuning Tuning => FootSoldierTuning.KnifeRusher;
 
@@ -30,22 +27,16 @@ public partial class KnifeRusher : FootSoldier
     {
         _drawSound = GetNode<AudioStreamPlayer2D>("%DrawSound");
         _slashSound = GetNode<AudioStreamPlayer2D>("%SlashSound");
-        _slashQuery = new PhysicsShapeQueryParameters2D
-        {
-            Shape = new RectangleShape2D { Size = new Vector2(Reach, Sweep) },
-            CollisionMask = 1u << (PhysicsLayers.PlayerHurtbox - 1),
-            CollideWithAreas = true,
-            CollideWithBodies = false,
-        };
+        _slash = new Blow(this, Reach, Sweep);
         base._Ready();
     }
 
     public override void _PhysicsProcess(double delta)
     {
         base._PhysicsProcess(delta);
-        if (_slashTimeLeft > 0 && !IsDead)
+        if (!IsDead)
         {
-            _slashTimeLeft = SlashHits() ? 0 : _slashTimeLeft - (float)delta;
+            _slash.Step(FacingSign, (float)delta);
         }
     }
 
@@ -53,26 +44,7 @@ public partial class KnifeRusher : FootSoldier
 
     protected override void Strike()
     {
-        _slashTimeLeft = Tuning.LungeTime;
+        _slash.Strike(Tuning.LungeTime);
         _slashSound.Play();
-    }
-
-    /// <summary>Hits the player if the blade touches him, and returns whether it does.</summary>
-    private bool SlashHits()
-    {
-        _slashQuery.Transform = new Transform2D(0, GlobalPosition + new Vector2(FacingSign * Reach / 2, -Sweep / 2));
-        foreach (var hit in GetWorld2D().DirectSpaceState.IntersectShape(_slashQuery))
-        {
-            using (hit)
-            {
-                if (hit["collider"].AsGodotObject() is Hurtbox hurtbox)
-                {
-                    hurtbox.TakeHit(new Hit(Attack.Knife, 1));
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 }

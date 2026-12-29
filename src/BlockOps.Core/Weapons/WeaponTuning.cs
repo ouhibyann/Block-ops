@@ -63,6 +63,26 @@ public static class WeaponTuning
     };
 
     /// <summary>
+    /// The Heavy Gunner's minigun, which fires <see cref="MinigunBurst"/> shots in a row, low enough to hit a crouching
+    /// player: about 50 pixels of bullets, which he jumps over.
+    /// </summary>
+    public static readonly WeaponStats Minigun = new()
+    {
+        FireInterval = 4f / 60f,
+        MaxShotsOnScreen = 14,
+        ShotSpeed = 160f,
+        Damage = 1,
+    };
+
+    /// <summary>Shots in a burst of the <see cref="Minigun"/>.</summary>
+    public const int MinigunBurst = 6;
+
+    /// <summary>
+    /// How long a grenade of the Grenadier's flies before it lands where the player stood: time enough to leave.
+    /// </summary>
+    public const float LobTime = 0.95f;
+
+    /// <summary>
     /// Speed of a bazooka's rocket as it leaves the tube: slow enough to see it come. It speeds up by
     /// <see cref="RocketAcceleration"/>, up to <see cref="RocketTopSpeed"/>.
     /// </summary>
@@ -74,10 +94,10 @@ public static class WeaponTuning
     public const float RocketTopSpeed = 200f;
 
     /// <summary>
-    /// A rocket that explodes kills the player within this distance: less than its explosion shows, so that a near miss
-    /// is one.
+    /// The explosion of an enemy's rocket or grenade kills the player within this distance: less than it shows, so that a
+    /// near miss is one.
     /// </summary>
-    public const float RocketKillRadius = 22f;
+    public const float EnemyBlastRadius = 22f;
 
     /// <summary>How long a press made before the trigger is ready still attacks, as soon as it is.</summary>
     public const float ShotBufferTime = 0.1f;

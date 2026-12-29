@@ -1,4 +1,3 @@
-using BlockOps.Core.Combat;
 using BlockOps.Core.Events;
 using BlockOps.Core.Weapons;
 using Godot;
@@ -7,9 +6,8 @@ namespace BlockOps.Game;
 
 /// <summary>
 /// The rocket of a <see cref="BazookaTrooper"/>. It flies straight ahead, slowly out of the tube, then faster and faster,
-/// trailing smoke. It explodes against the first solid block or the player, whom it kills within
-/// <see cref="WeaponTuning.RocketKillRadius"/>. Any hit of the player's shoots it down: it then spares him, and its
-/// blast hits the enemies around it.
+/// trailing smoke. It explodes against the first solid block or the player. Any hit from the player shoots it down:
+/// its <see cref="Explosion"/> then spares him and hits the enemies around it instead.
 /// </summary>
 public partial class Rocket : Node2D
 {
@@ -26,7 +24,6 @@ public partial class Rocket : Node2D
     private Explosion _explosion = null!;
     private AudioStreamPlayer2D _launchSound = null!;
     private PhysicsRayQueryParameters2D _ray = null!;
-    private PhysicsShapeQueryParameters2D _killQuery = null!;
     private GameEvents _events = new();
     private float _rayStartX;
     private float _speed;
@@ -49,13 +46,6 @@ public partial class Rocket : Node2D
             CollisionMask = (1u << (PhysicsLayers.World - 1)) | PlayerHurtboxLayerBit,
             CollideWithAreas = true,
             HitFromInside = true,
-        };
-        _killQuery = new PhysicsShapeQueryParameters2D
-        {
-            Shape = new CircleShape2D { Radius = WeaponTuning.RocketKillRadius },
-            CollisionMask = PlayerHurtboxLayerBit,
-            CollideWithAreas = true,
-            CollideWithBodies = false,
         };
     }
 
@@ -117,21 +107,5 @@ public partial class Rocket : Node2D
         _look.Visible = false;
         _smoke.Emitting = false;
         _explosion.Burst(_events, hitsEnemies: shotDown);
-        if (!shotDown)
-        {
-            HitPlayer();
-        }
-    }
-
-    private void HitPlayer()
-    {
-        _killQuery.Transform = new Transform2D(0, GlobalPosition);
-        foreach (var hit in GetWorld2D().DirectSpaceState.IntersectShape(_killQuery))
-        {
-            using (hit)
-            {
-                (hit["collider"].AsGodotObject() as Hurtbox)?.TakeHit(new Hit(Attack.Shot, 1));
-            }
-        }
     }
 }

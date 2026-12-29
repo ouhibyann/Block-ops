@@ -8,9 +8,6 @@ namespace BlockOps.Core.Enemies;
 /// </summary>
 public sealed record FootSoldierTuning
 {
-    /// <summary>Hit points: any hit kills a standard enemy.</summary>
-    public const int MaxHealth = 1;
-
     /// <summary>Walking speed on patrol: a slow walk, under a quarter of the player's running speed.</summary>
     public const float PatrolSpeed = 20f;
 
@@ -80,6 +77,72 @@ public sealed record FootSoldierTuning
         MinStandOff = 96f,
     };
 
+    /// <summary>
+    /// The Shield Trooper, a special enemy. He walks up behind a shield that stops shots, turns round slowly, and bashes
+    /// forward with it once near. The bash leaves him open.
+    /// </summary>
+    public static readonly FootSoldierTuning ShieldTrooper = new()
+    {
+        MaxHealth = 5,
+        Points = 500,
+        AimTime = 0.45f,
+        CooldownTime = 1.15f,
+        AssaultSpeed = 48f,
+        MinFirstStandOff = 30,
+        MaxFirstStandOff = 30,
+        MinStandOff = 30f,
+        AttackRange = 44f,
+        AttackHeight = 28f,
+        LungeSpeed = 170f,
+        LungeTime = 0.25f,
+        TurnTime = 0.5f,
+    };
+
+    /// <summary>
+    /// The Grenadier, a special enemy. He keeps his distance and lobs grenades at where the player stands, over any cover.
+    /// </summary>
+    public static readonly FootSoldierTuning Grenadier = new()
+    {
+        MaxHealth = 3,
+        Points = 300,
+        AimTime = 0.5f,
+        CooldownTime = 0.5f,
+        AssaultTime = 1.1f,
+        AssaultSpeed = 60f,
+        MinFirstStandOff = 104,
+        MaxFirstStandOff = 152,
+        PressOn = 8f,
+        MinStandOff = 88f,
+        Lobs = true,
+    };
+
+    /// <summary>
+    /// The Heavy Gunner, a special enemy: huge and slow. His minigun spins up for a good while, then sprays low.
+    /// </summary>
+    public static readonly FootSoldierTuning HeavyGunner = new()
+    {
+        MaxHealth = 8,
+        Points = 800,
+        AimTime = 0.75f,
+        CooldownTime = 1.2f,
+        AssaultTime = 0.8f,
+        AssaultSpeed = 30f,
+        MinFirstStandOff = 96,
+        MaxFirstStandOff = 136,
+        PressOn = 12f,
+        MinStandOff = 72f,
+        TurnTime = 0.3f,
+    };
+
+    /// <summary>Hit points: any hit kills a standard enemy, which has 1.</summary>
+    public int MaxHealth { get; init; } = 1;
+
+    /// <summary>Whether it is a special enemy, which takes several hits, wears down, and always leaves something.</summary>
+    public bool IsSpecial => MaxHealth > 1;
+
+    /// <summary>A vehicle cannot run over a special enemy, even on its last hit point.</summary>
+    public bool IsRoadkillImmune => IsSpecial;
+
     /// <summary>Points that killing it scores.</summary>
     public required int Points { get; init; }
 
@@ -121,6 +184,12 @@ public sealed record FootSoldierTuning
 
     /// <summary>How long its attack throws it forward, or 0 if it stands still.</summary>
     public float LungeTime { get; init; }
+
+    /// <summary>How long it stands before it turns round to the player, or 0 if it turns at once.</summary>
+    public float TurnTime { get; init; }
+
+    /// <summary>Whether its attack goes over cover, and reaches the player whatever the height.</summary>
+    public bool Lobs { get; init; }
 
     /// <summary>Height of its hop: by default, over a crate, two tiles high.</summary>
     public float HopHeight { get; init; } = 44f;

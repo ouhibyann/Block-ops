@@ -9,10 +9,19 @@ namespace BlockOps.AssetGen.Art;
 /// </summary>
 internal readonly record struct LegPose(double Hip, double Knee = 0);
 
+/// <summary>What a soldier has on his head: a helmet, the back half of a broken one, a headband, or nothing.</summary>
+internal enum Headgear
+{
+    Helmet,
+    BrokenHelmet,
+    Headband,
+    None,
+}
+
 /// <summary>
 /// What a soldier wears: the materials of his helmet, his shirt, his trousers, his boots, his belt and straps, and his
-/// hair, whether he has goggles on, a headband in place of the helmet, and bare arms. Every soldier's parts carry the
-/// same pictures, in letters that <see cref="Key"/> turns into this kit's shades.
+/// hair, whether he has goggles on, what he has on his head, and bare arms. Every soldier's parts carry the same
+/// pictures, in letters that <see cref="Key"/> turns into this kit's shades.
 /// </summary>
 internal sealed record Kit(
     Ramp Helmet,
@@ -22,7 +31,7 @@ internal sealed record Kit(
     Ramp Webbing,
     Ramp Hair,
     bool Goggles = false,
-    bool Headband = false,
+    Headgear Headgear = Headgear.Helmet,
     bool BareArms = false)
 {
     /// <summary>What covers his arms, down to the fist.</summary>
@@ -138,7 +147,7 @@ internal static class Soldier
         Palette.BrownRamp,
         Palette.BrownRamp,
         Palette.BrownRamp,
-        Headband: true,
+        Headgear: Headgear.Headband,
         BareArms: true);
 
     /// <summary>The Bazooka trooper's kit: a red helmet over goggles, a grey uniform.</summary>
@@ -148,6 +157,20 @@ internal static class Soldier
         Trousers = Palette.GreyRamp,
         Boots = Palette.BrownRamp,
     };
+
+    /// <summary>The Shield Trooper's kit: the yellow helmet of the special enemies, a grey uniform.</summary>
+    public static readonly Kit ShieldTrooper = BazookaTrooper with { Helmet = Palette.GoldRamp };
+
+    /// <summary>The Grenadier's kit: a yellow helmet, a brown jacket.</summary>
+    public static readonly Kit Grenadier = ShieldTrooper with
+    {
+        Shirt = Palette.BrownRamp,
+        Boots = Palette.GreyRamp,
+        Webbing = Palette.OliveRamp,
+    };
+
+    /// <summary>The Heavy Gunner's kit: a yellow helmet, a red uniform.</summary>
+    public static readonly Kit HeavyGunner = ShieldTrooper with { Shirt = Palette.RedRamp, Trousers = Palette.GreyRamp };
 
     /// <summary>The legs in the air, going up: the near knee tucked up.</summary>
     public static readonly (LegPose Near, LegPose Far) Jumping = (new(70, 100), new(10, 60));
@@ -226,23 +249,32 @@ internal static class Soldier
     }
 
     /// <summary>
-    /// The blocks of the head, from the neck: the helmet, its brim jutting out each way, or the headband under a shock of
-    /// hair, over the face.
+    /// The blocks of the head, from the neck: the helmet, its brim jutting out each way, or the headband or nothing under
+    /// a shock of hair, over the face.
     /// </summary>
-    public static Box[] Head(Kit kit) => kit.Headband
-        ?
-        [
-            Box.Of(-4, 4, -1, 7, 2, 3, kit.Paint(kit.Helmet)),
-            Box.Of(-4, 6, -1, 6, 1, 3, Paints.Solid(kit.Hair, Ramp.DarkTone)),
-            Box.Of(-3, 7, -1, 3, 1, 3, Paints.Solid(kit.Hair, Ramp.DarkTone)),
-            Box.Of(-4, 0, -1, 7, 5, 3, Features(kit)),
-        ]
-        :
-        [
-            Box.Of(-5, 4, -1, 9, 2, 3, Brim(kit)),
-            Box.Of(-4, 6, -1, 7, 2, 3, Crown(kit)),
-            Box.Of(-4, 0, -1, 7, 5, 3, Features(kit)),
-        ];
+    public static Box[] Head(Kit kit)
+    {
+        var hair = Paints.Solid(kit.Hair, Ramp.DarkTone);
+        Box[] top = kit.Headgear switch
+        {
+            Headgear.Helmet => [Box.Of(-5, 4, -1, 9, 2, 3, Brim(kit)), Box.Of(-4, 6, -1, 7, 2, 3, Crown(kit))],
+            Headgear.BrokenHelmet =>
+            [
+                Box.Of(-5, 4, -1, 5, 2, 3, Brim(kit)),
+                Box.Of(-4, 6, -1, 3, 2, 3, Crown(kit)),
+                Box.Of(-1, 6, -1, 2, 1, 3, kit.Paint(kit.Helmet)),
+                Box.Of(0, 5, -1, 3, 1, 3, hair),
+            ],
+            Headgear.Headband =>
+            [
+                Box.Of(-4, 4, -1, 7, 2, 3, kit.Paint(kit.Helmet)),
+                Box.Of(-4, 6, -1, 6, 1, 3, hair),
+                Box.Of(-3, 7, -1, 3, 1, 3, hair),
+            ],
+            _ => [Box.Of(-4, 5, -1, 7, 1, 3, hair), Box.Of(-3, 6, -1, 5, 1, 3, hair)],
+        };
+        return [.. top, Box.Of(-4, 0, -1, 7, 5, 3, Features(kit))];
+    }
 
     /// <summary>
     /// The two tails of the headband of a soldier, his chest at <paramref name="chest"/>, streaming behind his head,

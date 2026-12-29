@@ -17,6 +17,23 @@ public class EnemyLifeTests
         _events.EnemyKilled += _kills.Add;
     }
 
+    [TestCase(3, new[] { 0, 1, 2, 3 })]
+    [TestCase(5, new[] { 0, 0, 1, 1, 2, 3 })]
+    [TestCase(8, new[] { 0, 0, 0, 1, 1, 1, 2, 2, 3 })]
+    public void Wear_OneHitPointAtATime_ChangesAtEachThird(int health, int[] expected)
+    {
+        var life = new EnemyLife(health, points: 100, _events);
+        var stages = new List<int> { life.Wear };
+
+        for (var hit = 0; hit < health; hit++)
+        {
+            life.TakeHit(new Hit(Attack.Shot, Damage: 1));
+            stages.Add(life.Wear);
+        }
+
+        Assert.That(stages, Is.EqualTo(expected));
+    }
+
     [Test]
     public void TakeHit_KillingHit_RaisesEnemyKilledWithItsPoints()
     {

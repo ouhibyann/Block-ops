@@ -9,6 +9,9 @@ namespace BlockOps.Core.Combat;
 /// </summary>
 public sealed class EnemyLife
 {
+    /// <summary>Stages of wear that an enemy goes through before it dies, the first one whole.</summary>
+    public const int WearStages = 3;
+
     private readonly Health _health;
     private readonly GameEvents _events;
 
@@ -28,6 +31,12 @@ public sealed class EnemyLife
     public int Points { get; }
 
     public bool IsDead => _health.IsDead;
+
+    /// <summary>
+    /// How worn the enemy is: 0 while more than two thirds of its health is left, then 1, then 2 in its last third, and
+    /// <see cref="WearStages"/> once dead.
+    /// </summary>
+    public int Wear => WearStages * (_health.Max - _health.Current) / _health.Max;
 
     /// <summary>Takes <paramref name="hit"/>, which raises <see cref="GameEvents.EnemyKilled"/> if it kills.</summary>
     public HitOutcome TakeHit(Hit hit)

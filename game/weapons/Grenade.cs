@@ -8,12 +8,15 @@ namespace BlockOps.Game;
 /// A thrown hand grenade, spinning the way it flies. Each physics frame it falls and moves as <see cref="GrenadeFlight"/>
 /// rules, bouncing off solid blocks and the top of one-way platforms, with a knock when it hits them hard enough, and its
 /// <see cref="GrenadeFuse"/> burns. It explodes when the fuse burns out, or as soon as it touches an enemy's hurtbox: see
-/// <see cref="Explosion"/>. It frees itself once the explosion is over.
+/// <see cref="Explosion"/>. An enemy's, which is red, goes for the player instead, and explodes at the first thing that it
+/// touches. It frees itself once the explosion is over.
 /// </summary>
 /// <remarks>The scene is top level: a grenade in flight doesn't follow the node that holds it.</remarks>
 public partial class Grenade : CharacterBody2D
 {
     public const string ScenePath = "res://weapons/Grenade.tscn";
+
+    private static readonly StringName EnemySpin = "spin_red";
 
     private AnimatedSprite2D _look = null!;
     private Explosion _explosion = null!;
@@ -21,6 +24,7 @@ public partial class Grenade : CharacterBody2D
     private PhysicsShapeQueryParameters2D _touchQuery = null!;
     private GameEvents _events = new();
     private GrenadeFuse _fuse = new();
+    private bool _atPlayer;
 
     /// <summary>Whether the grenade has exploded. It frees itself once its explosion is over, seen and heard.</summary>
     public bool HasExploded { get; private set; }
@@ -45,10 +49,18 @@ public partial class Grenade : CharacterBody2D
 
     /// <summary>
     /// Throws the grenade from <paramref name="origin"/> at <paramref name="velocity"/>, its fuse lit. Its blast raises
-    /// its events through <paramref name="events"/>. Call it once the grenade is in the scene tree.
+    /// its events through <paramref name="events"/>. An enemy throws it <paramref name="atPlayer"/>. Call it once the
+    /// grenade is in the scene tree.
     /// </summary>
-    public void Throw(Vector2 origin, Vector2 velocity, GameEvents events)
+    public void Throw(Vector2 origin, Vector2 velocity, GameEvents events, bool atPlayer = false)
     {
+        _atPlayer = atPlayer;
+        if (atPlayer)
+        {
+            _touchQuery.CollisionMask = 1u << (PhysicsLayers.PlayerHurtbox - 1);
+            _look.Play(EnemySpin);
+        }
+
         Origin = origin;
         GlobalPosition = origin;
         Velocity = velocity;
@@ -75,13 +87,13 @@ public partial class Grenade : CharacterBody2D
         }
 
         _fuse.Burn(step);
-        if (_fuse.HasBurntOut || TouchesAnEnemy())
+        if (_fuse.HasBurntOut || (_atPlayer && collision is not null) || TouchesATarget())
         {
             Explode();
         }
     }
 
-    private bool TouchesAnEnemy()
+    private bool TouchesATarget()
     {
         _touchQuery.Transform = GlobalTransform;
         var touches = false;
@@ -96,12 +108,12 @@ public partial class Grenade : CharacterBody2D
         return touches;
     }
 
-    /// <summary>Swaps the grenade for its explosion, whose blast hits the enemies within reach.</summary>
+    /// <summary>Swaps the grenade for its explosion, whose blast hits those it was thrown at, within reach.</summary>
     private void Explode()
     {
         SetPhysicsProcess(false);
         HasExploded = true;
         _look.Visible = false;
-        _explosion.Burst(_events, hitsEnemies: true);
+        _explosion.Burst(_events, hitsEnemies: !_atPlayer);
     }
 }

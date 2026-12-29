@@ -19,6 +19,27 @@ public class DropDealerTests(ulong seed)
     }
 
     [Test]
+    public void DealForSure_PartwayToADrop_LeavesAnItemAndRestartsTheCount()
+    {
+        var dealer = new DropDealer();
+        var random = TestRandom.Create(seed);
+        for (var kill = 1; kill < PickupTuning.MinKillsPerDrop; kill++)
+        {
+            dealer.Deal(random);
+        }
+
+        var item = dealer.DealForSure(random);
+        var next = Enumerable.Range(1, PickupTuning.MaxKillsPerDrop)
+            .FirstOrDefault(_ => dealer.Deal(random) is not null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Enum.IsDefined(item), Is.True);
+            Assert.That(next, Is.InRange(PickupTuning.MinKillsPerDrop, PickupTuning.MaxKillsPerDrop));
+        }
+    }
+
+    [Test]
     public void Deal_ManyKills_DropsSomethingEveryThreeToSix()
     {
         var drops = Enumerable.Range(1, Kills).Where(kill => _dealt[kill - 1] != null).Prepend(0).ToList();

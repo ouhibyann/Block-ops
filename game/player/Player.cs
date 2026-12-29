@@ -435,7 +435,7 @@ public partial class Player : CharacterBody2D
         FindHurtboxes(_blastQuery);
         foreach (var target in _targets)
         {
-            target.TakeHit(new Hit(Attack.Shot, Weapon.Stats.Damage));
+            target.TakeHit(new Hit(Attack.Shot, Weapon.Stats.Damage, Direction: GunDirection().ToNumerics()));
         }
 
         var side = _look.Scale.X;

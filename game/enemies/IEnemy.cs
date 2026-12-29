@@ -20,6 +20,9 @@ public interface IEnemy
     /// <summary>Whether the enemy is dead: from when it is defeated.</summary>
     bool IsDead { get; }
 
+    /// <summary>Whether the enemy survives contact with a vehicle.</summary>
+    bool IsRoadkillImmune { get; }
+
     /// <summary>
     /// Kills the enemy outright, as the debug console does, unless it is dead: it dies as the player's attacks would
     /// kill it, and scores its points.

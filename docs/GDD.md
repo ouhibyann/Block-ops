@@ -73,7 +73,7 @@ Design goals:
 - Food: +1 life, up to 9 lives. Beyond that, it gives points.
 - Point items.
 
-Enemies killed on screen drop one every 3 to 6 kills, never the same kind twice in a row. Drops pop out and fall, are picked up on contact, then blink and disappear after 10 s.
+On screen, standard enemies drop an item every 3 to 6 kills. Special enemies always drop one and restart the count. Two drops in a row are never the same kind. Drops pop out and fall, are picked up on contact, then blink and disappear after 10 s.
 
 ## Enemies
 
@@ -86,13 +86,13 @@ Enemies killed on screen drop one every 3 to 6 kills, never the same kind twice 
 | Bazooka trooper | Slow, and keeps its distance. Fires rockets that start slowly, which the player can crouch under, jump over or shoot down. Dangerous for the tank. |
 | Paratrooper | Drops in by parachute, vulnerable while falling, then fights as a Rifleman. |
 
-**Special enemies** have a distinct sprite and accent colour, and 3 to 10 HP. They flash white when hit and lose bricks as their HP drops. Each one always drops an item and gives more points, and the tank can't run them over.
+**Special enemies** wear yellow helmets and have 3 to 10 HP. They flash white when hurt and lose armour as their HP drops. Each is worth 100 points per starting HP. The tank can't run them over.
 
 | Enemy | HP | How to beat it |
 | --- | --- | --- |
-| Shield Trooper | 5 | The shield blocks bullets from the front: use grenades or the knife, or attack from behind. |
-| Grenadier | 3 | Lobs grenades in an arc. |
-| Heavy Gunner | 8 | Fires minigun bursts after a visible wind-up. |
+| Shield Trooper | 5 | The shield stops frontal shots. Use a grenade or the knife, shoot from above or behind, or fire while the shield is down after a charge. |
+| Grenadier | 3 | Lobs a red grenade over cover at your feet. Move away before it lands. |
+| Heavy Gunner | 8 | The minigun spins up for 0.75 s, then fires six low shots. Jump or take cover: crouching won't help. |
 
 Every enemy shows a readable tell before it attacks, and the enemies' bullets are red-orange, unlike the player's. The mini-boss and the boss are described with [Mission 1](#mission-1-harbor).
 
@@ -279,7 +279,7 @@ Rules for every asset, detailed in the art guide:
   - `give <weapon>` hands the player a weapon, and `ammo` refills its ammo;
   - `grenades <0-20>` and `lives <1-9>` set the player's grenades and lives;
   - `warp <screen>` takes the player to that screen of the level, past the lock zones before it;
-  - `spawn <enemy>` brings an enemy in, a third of a screen ahead of the player, facing him;
+  - `spawn <enemy>` brings an enemy in, a third of a screen ahead of the player, facing him: `rifleman`, `rusher`, `bazooka`, `para`, `shield`, `grenadier` or `gunner`;
   - `kill_all` kills every enemy alive, for their points;
   - `seed` shows the seed that the luck of the level, such as where the cages stand, comes from, and `seed <number>` starts it over from that number, to play a run again with the same luck;
   - `timescale <0.1-4>` slows the game down or speeds it up.

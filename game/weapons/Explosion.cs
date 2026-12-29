@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BlockOps.Core.Combat;
 using BlockOps.Core.Events;
 using BlockOps.Core.Weapons;
 using Godot;
@@ -8,13 +9,14 @@ namespace BlockOps.Game;
 
 /// <summary>
 /// The explosion of a grenade or a rocket, which holds it until it bursts: fire as wide as its <see cref="Blast"/>
-/// reaches, and a boom.
+/// reaches, and a boom. An enemy blast kills the player within <see cref="WeaponTuning.EnemyBlastRadius"/>.
 /// </summary>
 public partial class Explosion : Node2D
 {
     private AnimatedSprite2D _blast = null!;
     private AudioStreamPlayer2D _blastSound = null!;
     private PhysicsShapeQueryParameters2D _blastQuery = null!;
+    private PhysicsShapeQueryParameters2D _killQuery = null!;
 
     /// <summary>The explosion is over: the fire has gone out and the boom has died away, whichever ends last.</summary>
     public event Action? Finished;
@@ -33,12 +35,19 @@ public partial class Explosion : Node2D
             CollideWithAreas = true,
             CollideWithBodies = false,
         };
+        _killQuery = new PhysicsShapeQueryParameters2D
+        {
+            Shape = new CircleShape2D { Radius = WeaponTuning.EnemyBlastRadius },
+            CollisionMask = 1u << (PhysicsLayers.PlayerHurtbox - 1),
+            CollideWithAreas = true,
+            CollideWithBodies = false,
+        };
     }
 
     /// <summary>
     /// Bursts where it stands, for all to see and hear, raising the events of its blast through
     /// <paramref name="events"/>. The enemies within its reach take a hit if it <paramref name="hitsEnemies"/>, as the
-    /// player's explosions do.
+    /// player's explosions do; otherwise, the player does.
     /// </summary>
     public void Burst(GameEvents events, bool hitsEnemies)
     {
@@ -52,6 +61,10 @@ public partial class Explosion : Node2D
         _blast.Visible = true;
         _blast.Play();
         _blastSound.Play();
+        if (!hitsEnemies)
+        {
+            HitPlayer();
+        }
     }
 
     /// <summary>
@@ -79,6 +92,18 @@ public partial class Explosion : Node2D
         foreach (var target in targets)
         {
             target.TakeHit(blast.Hit);
+        }
+    }
+
+    private void HitPlayer()
+    {
+        _killQuery.Transform = new Transform2D(0, GlobalPosition);
+        foreach (var hit in GetWorld2D().DirectSpaceState.IntersectShape(_killQuery))
+        {
+            using (hit)
+            {
+                (hit["collider"].AsGodotObject() as Hurtbox)?.TakeHit(new Hit(Attack.Shot, 1));
+            }
         }
     }
 
