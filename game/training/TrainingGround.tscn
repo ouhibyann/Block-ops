@@ -487,6 +487,10 @@ position = Vector2(1448, 120)
 position = Vector2(1660, 152)
 Kind = 4
 
+[node name="RocketCrate" parent="." instance=ExtResource("22_pickup")]
+position = Vector2(2040, 136)
+Kind = 6
+
 [node name="HighFood" parent="." instance=ExtResource("22_pickup")]
 position = Vector2(2152, 88)
 Kind = 3

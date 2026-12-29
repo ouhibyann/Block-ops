@@ -81,7 +81,12 @@ internal static class Weapons
             ]);
         assets.AddSpriteFrames(BuckshotPath, [Animation.Of("blast", BuckshotSpeed, false, Buckshot())]);
         assets.AddSpriteFrames("art/weapons/flame", [Animation.Of("burn", 20, true, Enumerable.Range(0, 6).Select(Flame))]);
-        assets.AddSpriteFrames(RocketPath, [Animation.Of("fly", RocketSpeed, true, Rocket(4), Rocket(8))]);
+        assets.AddSpriteFrames(
+            RocketPath,
+            [
+                Animation.Of("fly", RocketSpeed, true, Rocket(4), Rocket(8)),
+                Animation.Of("guided", RocketSpeed, true, Rocket(4, guided: true), Rocket(8, guided: true)),
+            ]);
         assets.AddSpriteFrames(
             GrenadePath,
             [
@@ -95,17 +100,17 @@ internal static class Weapons
     /// The rocket, flying right, centred on its origin: an olive body with steel fins, a red warhead, outlined, and
     /// behind it a jet of fire, <paramref name="jet"/> pixels long, which flickers.
     /// </summary>
-    public static Canvas Rocket(int jet)
+    public static Canvas Rocket(int jet, bool guided = false)
     {
         var rocket = new Canvas(RocketWidth, RocketHeight, RocketWidth / 2, RocketHeight / 2);
-        var olive = Paints.Solid(Palette.OliveRamp);
-        var red = Paints.Solid(Palette.RedRamp);
+        var body = Paints.Solid(guided ? Palette.SkyRamp : Palette.OliveRamp);
+        var tip = Paints.Solid(guided ? Palette.CreamRamp : Palette.RedRamp);
         Scenery.Draw(
             rocket,
             new Model()
                 .Add(Place.Origin, Scenery.Block(-7, -3, 2, 7, Paints.Solid(Palette.SteelRamp, Ramp.DarkTone), depth: 1))
-                .Add(Place.Origin, Scenery.Block(-7, -1, 9, 3, olive, depth: 2))
-                .Add(Place.Origin, Scenery.Block(2, -1, 3, 3, red, depth: 2), Scenery.Block(5, 0, 1, 1, red, depth: 1)));
+                .Add(Place.Origin, Scenery.Block(-7, -1, 9, 3, body, depth: 2))
+                .Add(Place.Origin, Scenery.Block(2, -1, 3, 3, tip, depth: 2), Scenery.Block(5, 0, 1, 1, tip, depth: 1)));
         rocket.Outline(Palette.Ink);
         var tail = jet / 2;
         Scenery.Draw(

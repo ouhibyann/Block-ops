@@ -375,6 +375,18 @@ internal static class Soldier
             .Add(place, Box.Of(14, -2, 1, 2, 1, 1, Paints.Solid(Palette.FireRamp, Ramp.LightTone)));
     }
 
+    /// <summary>A blue launch tube with steel hoops, a raised sight and a handgrip.</summary>
+    public static Model RocketLauncher(Vector pivot, double aim)
+    {
+        var place = new Place(Turn.Swing(aim), pivot);
+        var tube = Paints.Solid(Palette.SkyRamp);
+        return new Model()
+            .Add(place, Box.Of(-7, -2, 0, 21, 4, 3, tube))
+            .Add(place, Box.Of(-8, -3, 0, 3, 6, 3, Muzzle), Box.Of(12, -3, 0, 3, 6, 3, Muzzle))
+            .Add(place, Box.Of(5, -2, 3, 2, 4, 1, Metal), Box.Of(1, 2, 1, 3, 2, 2, Metal))
+            .Add(place, Box.Of(-1, -5, 0, 3, 3, 2, Receiver));
+    }
+
     /// <summary>A knife in the fist at <paramref name="grip"/>, its blade pointing <paramref name="aim"/> degrees up from forward.</summary>
     public static Model Knife(Vector grip, double aim) =>
         new Model().Add(Held(grip, aim), Box.Of(1, -0.5, 0, 5, 1, 1, Blade));

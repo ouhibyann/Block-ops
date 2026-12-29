@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using BlockOps.Core.Combat;
 using BlockOps.Core.Events;
@@ -57,6 +58,47 @@ public class RocketTests
 
         AssertBool(rocket.HasExploded).IsTrue();
         AssertBool(rifleman.IsDead).IsTrue();
+        AssertBool(player.Life.IsDead).IsFalse();
+    }
+
+    [TestCase]
+    public async Task Fire_HighTargetAhead_SteersUpToHitIt()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var top = arena.FloorY - 48;
+        arena.AddPlatform(new Rect2(180, top, 80, 8));
+        var high = arena.AddRifleman(new Vector2(220, top));
+        var behind = arena.AddRifleman(new Vector2(72, arena.FloorY));
+        await PhysicsFrames.Wait(2);
+
+        Rocket.Fire(arena, new Vector2(100, arena.FloorY - Height), Vector2.Right, barrel: 0);
+        var killed = await PhysicsFrames.WaitUntil(() => high.IsDead, 90);
+
+        AssertBool(killed).IsTrue();
+        AssertBool(behind.IsDead).IsFalse();
+    }
+
+    [TestCase]
+    public async Task Fire_IntoACrowd_HitsEveryTargetInTheBlastOnce()
+    {
+        using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
+        var arena = runner.Scene();
+        var player = arena.AddPlayer(new Vector2(80, arena.FloorY));
+        player.Weapon.PickUp(WeaponKind.RocketLauncher);
+        var direct = arena.AddTargetDummy(new Vector2(160, arena.FloorY));
+        var crowd = Enumerable.Range(0, 34).Select(_ => arena.AddTargetDummy(new Vector2(184, arena.FloorY))).ToList();
+        var beyond = arena.AddTargetDummy(new Vector2(204, arena.FloorY));
+        await PhysicsFrames.Wait(2);
+
+        runner.SimulateActionPress(InputActions.Shoot);
+        var hit = await PhysicsFrames.WaitUntil(() => direct.Hits > 0, 35);
+
+        AssertBool(hit).IsTrue();
+        AssertObject(direct.LastAttack).IsEqual(Attack.Rocket);
+        AssertBool(crowd.All(dummy => dummy.Hits == 1)).IsTrue();
+        AssertInt(beyond.Hits).IsEqual(0);
+        AssertInt(player.Weapon.Rounds ?? 0).IsEqual(29);
         AssertBool(player.Life.IsDead).IsFalse();
     }
 

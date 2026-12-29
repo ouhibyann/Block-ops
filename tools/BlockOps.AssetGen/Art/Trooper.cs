@@ -92,6 +92,7 @@ internal static class Trooper
         animations.Add(Animation.Of("torso_shotgun_crouch_aim", 1, false, ShotgunAiming(0, true)));
         animations.Add(TorsoAction("torso_shotgun_crouch_shoot", TrooperPose.PumpShowTime, ShotgunBlast(0, true)));
         AddLongGun(animations, "flame", Soldier.Flamethrower, kick: 1);
+        AddLongGun(animations, "rocket", Soldier.RocketLauncher, kick: 3);
         animations.Add(TorsoAction("torso_slash", TrooperPose.SlashShowTime, Slashing(false)));
         animations.Add(TorsoAction("torso_throw", TrooperPose.ThrowShowTime, Throwing(false)));
         animations.Add(Animation.Of("torso_crouch_aim", 1, false, CrouchAim(false)));

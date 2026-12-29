@@ -70,6 +70,7 @@ public partial class Pickup : Area2D
             PickupKind.HeavyMachineGun => "heavy_machine_gun",
             PickupKind.Shotgun => "shotgun",
             PickupKind.Flamethrower => "flamethrower",
+            PickupKind.RocketLauncher => "rocket_launcher",
             PickupKind.Ammo => "ammo",
             PickupKind.Food => "food",
             _ => "gold",
@@ -187,6 +188,9 @@ public partial class Pickup : Area2D
             case PickupKind.Flamethrower:
                 player.Weapon.PickUp(WeaponKind.Flamethrower);
                 return "FLAMETHROWER!";
+            case PickupKind.RocketLauncher:
+                player.Weapon.PickUp(WeaponKind.RocketLauncher);
+                return "ROCKET LAUNCHER!";
             case PickupKind.Ammo:
                 player.Weapon.Reload();
                 player.Grenades.Add(PickupTuning.AmmoGrenades);
@@ -214,6 +218,7 @@ public partial class Pickup : Area2D
             PickupKind.HeavyMachineGun => "h",
             PickupKind.Shotgun => "s",
             PickupKind.Flamethrower => "f",
+            PickupKind.RocketLauncher => "r",
             _ => null,
         };
         if (crate is not null)

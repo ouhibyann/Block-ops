@@ -50,6 +50,7 @@ public partial class DebugConsole : CanvasLayer
         ["hmg"] = WeaponKind.HeavyMachineGun,
         ["shotgun"] = WeaponKind.Shotgun,
         ["flamethrower"] = WeaponKind.Flamethrower,
+        ["rocket"] = WeaponKind.RocketLauncher,
     };
 
     /// <summary>The scenes of the enemies that <c>spawn</c> brings in, by name.</summary>

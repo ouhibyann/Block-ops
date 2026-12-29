@@ -68,6 +68,21 @@ public static class WeaponTuning
     /// <summary>Width of the stream, without its sparks.</summary>
     public const int FlameWidth = 16;
 
+    /// <summary>Slow guided rockets with a heavy direct hit and a weaker blast at the edge.</summary>
+    public static readonly WeaponStats RocketLauncher = new()
+    {
+        FireInterval = 0.6f,
+        MaxShotsOnScreen = 4,
+        ShotSpeed = 150f,
+        Damage = 6,
+        Automatic = true,
+        CrateRounds = 30,
+        MaxRounds = 60,
+    };
+
+    /// <summary>Maximum change of course of the player's rocket, in radians per second.</summary>
+    public const float RocketTurnRate = MathF.PI / 2;
+
     /// <summary>
     /// The Riflemen's rifle. It fires a shot every 1.6 s at most, aim included, and its slow bullets, 2 pixels a frame,
     /// take 3.2 s to cross the screen: there's time to crouch under them or jump over them.
@@ -179,6 +194,7 @@ public static class WeaponTuning
         WeaponKind.HeavyMachineGun => HeavyMachineGun,
         WeaponKind.Shotgun => Shotgun,
         WeaponKind.Flamethrower => Flamethrower,
+        WeaponKind.RocketLauncher => RocketLauncher,
         _ => Pistol,
     };
 }

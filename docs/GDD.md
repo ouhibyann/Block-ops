@@ -56,14 +56,14 @@ Design goals:
 | Heavy Machine Gun (H) | 200 rounds | Fast fire, slight spread. When the aim changes, the bullets sweep through the angles in between. |
 | Shotgun (S) | 30 shells | Two blasts a second, each a short-range cone that deals 3 damage to every enemy inside it, even behind cover. |
 | Flamethrower (F) | 50 fuel units | Hold shoot for a 64 px jet that stops at walls. Ten times a second, one unit of fuel deals 1 damage to every target in the stream. Release to stop immediately. |
-| Rocket Launcher (R) | 30 rockets | Slow rockets with light homing on the nearest enemy ahead, and splash damage. Strong against vehicles and bosses. |
+| Rocket Launcher (R) | 30 rockets | Slow rockets turn towards the nearest enemy ahead. Damage falls from 6 on impact to 1 at the edge of the 32 px blast. |
 | Knife | – | Replaces the shot when an enemy is within reach: within 6 px in front of the body, at body height, in any stance or aim, even in the air. Each slash deals 1 damage, which kills a standard enemy and damages a special one. Up to 4 slashes a second, whatever the bullets on screen. |
 | Grenades | 10 at the start, up to 20 | Each press throws one forward, at most 2 a second, with any number in the air. They all follow the same arc, whatever the aim or the player's speed, even in the air: from a standing player, a grenade lands about 96 px ahead. It bounces off the scenery and explodes 1 s after the throw, or at once when it touches an enemy. The blast deals 3 damage to every enemy with any part within 32 px of its centre, even behind cover, and never hurts the player. With no grenade left, a press does nothing. |
 
 - The player aims forward, up, or down while airborne, and also shoots forward while crouched.
 - Holding shoot doesn't attack again, except with an automatic weapon, such as the heavy machine gun, which fires for as long as it is held. Each attack delays the next, slash or shot: by 0.25 s after a slash, by the weapon's fire interval after a shot. A press that comes too soon, or with too many bullets on screen, isn't lost: it attacks as soon as it can, if that's within 0.1 s.
 - Bullets fly straight until they hit an enemy or solid scenery, or leave the screen. One-way platforms let them through.
-- Picking up the weapon already held adds ammo, up to its maximum: 400 rounds for the heavy machine gun, 60 shells for the shotgun, 100 fuel units for the flamethrower. Another weapon replaces it, and a death costs it.
+- Picking up the weapon already held adds ammo, up to its maximum: 400 rounds for the heavy machine gun, 60 shells for the shotgun, 100 fuel units for the flamethrower and 60 rockets for the launcher. Another weapon replaces it, and a death costs it.
 - An empty heavy weapon switches back to the pistol.
 
 ## Pickups
@@ -276,7 +276,7 @@ Rules for every asset, detailed in the art guide:
 - A debug console opens with F1 in development builds, at the bottom of the screen, and pauses the game until F1 or Esc closes it. It doesn't exist in release builds. Its commands:
   - `help` lists the commands;
   - `god` turns god mode on or off: the enemies' attacks go through the player, but a pit still kills him;
-  - `give <weapon>` hands the player a weapon (`pistol`, `hmg`, `shotgun` or `flamethrower`), and `ammo` refills its ammo;
+  - `give <weapon>` hands the player a weapon (`pistol`, `hmg`, `shotgun`, `flamethrower` or `rocket`), and `ammo` refills its ammo;
   - `grenades <0-20>` and `lives <1-9>` set the player's grenades and lives;
   - `warp <screen>` takes the player to that screen of the level, past the lock zones before it;
   - `spawn <enemy>` brings an enemy in, a third of a screen ahead of the player, facing him: `rifleman`, `rusher`, `bazooka`, `para`, `shield`, `grenadier` or `gunner`;

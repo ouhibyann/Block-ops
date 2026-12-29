@@ -35,6 +35,7 @@ public static class TrooperAnimations
     private static readonly StringName HeavyCrouchShoot = "torso_heavy_crouch_shoot";
     private static readonly Poses Shotgun = new("shotgun");
     private static readonly Poses Flamethrower = new("flame");
+    private static readonly Poses RocketLauncher = new("rocket");
     private static readonly StringName[] HeavyAim = HeavyTorsos("aim");
     private static readonly StringName[] HeavyShoot = HeavyTorsos("shoot");
 
@@ -94,6 +95,7 @@ public static class TrooperAnimations
         {
             WeaponKind.Shotgun => Shotgun,
             WeaponKind.Flamethrower => Flamethrower,
+            WeaponKind.RocketLauncher => RocketLauncher,
             _ => throw new System.ArgumentOutOfRangeException(nameof(weapon)),
         };
         var names = action == ArmsAction.Shoot ? poses.Shoot : poses.Hold;

@@ -51,6 +51,7 @@ internal static class Hud
         assets.AddImage(HeavyMachineGunPath, HeavyMachineGun());
         assets.AddImage(ShotgunPath, Shotgun());
         assets.AddImage("art/hud/flamethrower.png", Flamethrower());
+        assets.AddImage("art/hud/rocket_launcher.png", RocketLauncher());
         assets.AddImage(GrenadePath, Weapons.Grenade().Cropped());
         assets.AddImage(GoPath, Go());
     }
@@ -108,6 +109,20 @@ internal static class Hud
                 .Add(Place.Origin, Scenery.Block(3, 0, 4, 3, Paints.Solid(Palette.GreyRamp), depth: 1))
                 .Add(Place.Origin, Scenery.Block(8, 2, 4, 2, wood, depth: 1))
                 .Add(Place.Origin, Scenery.Block(0, 2, 3, 3, wood, depth: 1)));
+        gun.Outline(Palette.Ink);
+        return gun.Cropped();
+    }
+
+    private static Canvas RocketLauncher()
+    {
+        var band = Paints.Solid(Palette.SteelRamp);
+        var gun = new Canvas(24, 16, 3, 5);
+        Scenery.Draw(
+            gun,
+            new Model()
+                .Add(Place.Origin, Scenery.Block(0, 0, 14, 4, Paints.Solid(Palette.SkyRamp), depth: 1))
+                .Add(Place.Origin, Scenery.Block(0, -1, 2, 6, band, depth: 1), Scenery.Block(12, -1, 2, 6, band, depth: 1))
+                .Add(Place.Origin, Scenery.Block(5, 4, 2, 2, Paints.Solid(Palette.GreyRamp), depth: 1)));
         gun.Outline(Palette.Ink);
         return gun.Cropped();
     }

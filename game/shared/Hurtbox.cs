@@ -39,14 +39,24 @@ public partial class Hurtbox : Area2D
     public static void Find(PhysicsDirectSpaceState2D space, PhysicsShapeQueryParameters2D query, List<Hurtbox> targets)
     {
         targets.Clear();
-        foreach (var hit in space.IntersectShape(query))
+        // A crowd and its shields can fill Godot's default page of 32 shapes.
+        for (var limit = 32; ; limit *= 2)
         {
-            using (hit)
+            var hits = space.IntersectShape(query, limit);
+            foreach (var hit in hits)
             {
-                if (hit["collider"].AsGodotObject() is Hurtbox hurtbox && !targets.Contains(hurtbox))
+                using (hit)
                 {
-                    targets.Add(hurtbox);
+                    if (hit["collider"].AsGodotObject() is Hurtbox hurtbox && !targets.Contains(hurtbox))
+                    {
+                        targets.Add(hurtbox);
+                    }
                 }
+            }
+
+            if (hits.Count < limit)
+            {
+                return;
             }
         }
     }

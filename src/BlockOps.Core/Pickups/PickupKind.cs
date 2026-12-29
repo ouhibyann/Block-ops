@@ -20,4 +20,7 @@ public enum PickupKind
 
     /// <summary>The crate marked F, with a flamethrower in it.</summary>
     Flamethrower,
+
+    /// <summary>The crate marked R, with a rocket launcher in it.</summary>
+    RocketLauncher,
 }

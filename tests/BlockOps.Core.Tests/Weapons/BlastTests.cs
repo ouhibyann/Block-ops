@@ -51,6 +51,31 @@ public class BlastTests
         Assert.That(reaches, Is.EqualTo(expected));
     }
 
+    [TestCase(0f, 6)]
+    [TestCase(Radius / 2, 3)]
+    [TestCase(Radius, 1)]
+    [TestCase(Radius + 1, 0)]
+    public void HitAt_RocketImpact_FallsOffToOneAtTheRim(float distance, int damage)
+    {
+        var blast = new Blast(Vector2.Zero, _events, Attack.Rocket);
+
+        var hit = blast.HitAt(new RectangleF(distance, -8, TargetSize, TargetSize));
+
+        Assert.That(hit?.Damage ?? 0, Is.EqualTo(damage));
+    }
+
+    [Test]
+    public void End_RocketKillsAGroup_CountsKillsButNotAsAGrenade()
+    {
+        var blast = new Blast(Vector2.Zero, _events, Attack.Rocket);
+        KillEnemies(blast, 4);
+
+        blast.End();
+
+        Assert.That(blast.Kills, Is.EqualTo(4));
+        Assert.That(_multiKills, Is.Empty);
+    }
+
     [TestCase(0)]
     [TestCase(WeaponTuning.GrenadeMultiKillMinimum - 1)]
     public void End_FewerKillsThanAMultiKill_RaisesNoGrenadeMultiKill(int kills)

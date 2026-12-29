@@ -14,4 +14,7 @@ public enum WeaponKind
 
     /// <summary>The flamethrower, from the crates marked F.</summary>
     Flamethrower,
+
+    /// <summary>The rocket launcher, from the crates marked R.</summary>
+    RocketLauncher,
 }
