@@ -106,6 +106,7 @@ offset_bottom = 14.0
 text = "∞"
 
 [node name="GrenadeIcon" type="TextureRect" parent="Frame"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 74.0
 offset_top = 4.0
@@ -122,6 +123,17 @@ offset_top = 4.0
 offset_right = 99.0
 offset_bottom = 14.0
 text = "10"
+
+[node name="Tank" type="Label" parent="Frame"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 32.0
+offset_top = 4.0
+offset_right = 101.0
+offset_bottom = 14.0
+theme_override_colors/font_color = Color(1, 0.9255, 0.4706, 1)
+text = "ARM 3  C 12"
 
 [node name="Rescues" type="Label" parent="Frame"]
 unique_name_in_owner = true

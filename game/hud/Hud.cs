@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using BlockOps.Core.Events;
 using BlockOps.Core.Scoring;
+using BlockOps.Core.Vehicles;
 using BlockOps.Core.Weapons;
 using Godot;
 
@@ -25,6 +26,8 @@ public partial class Hud : CanvasLayer
     private Dictionary<WeaponKind, CanvasItem> _weapons = null!;
     private Label _ammo = null!;
     private Label _grenades = null!;
+    private CanvasItem _grenadeIcon = null!;
+    private Label _tank = null!;
     private Label _rescues = null!;
     private Label _runTime = null!;
     private Label _score = null!;
@@ -40,6 +43,8 @@ public partial class Hud : CanvasLayer
         _weapons = Enum.GetValues<WeaponKind>().ToDictionary(kind => kind, kind => GetNode<CanvasItem>($"%{kind}"));
         _ammo = GetNode<Label>("%Ammo");
         _grenades = GetNode<Label>("%Grenades");
+        _grenadeIcon = GetNode<CanvasItem>("%GrenadeIcon");
+        _tank = GetNode<Label>("%Tank");
         _rescues = GetNode<Label>("%Rescues");
         _runTime = GetNode<Label>("%RunTime");
         _score = GetNode<Label>("%Score");
@@ -50,6 +55,7 @@ public partial class Hud : CanvasLayer
         _events.AmmoChanged += ShowAmmo;
         _events.GrenadesChanged += ShowGrenades;
         _events.RescuesChanged += ShowRescues;
+        _events.TankChanged += ShowTank;
         _events.RunTimeChanged += ShowRunTime;
         _events.ScoreChanged += ShowScore;
 
@@ -70,6 +76,7 @@ public partial class Hud : CanvasLayer
         _events.AmmoChanged -= ShowAmmo;
         _events.GrenadesChanged -= ShowGrenades;
         _events.RescuesChanged -= ShowRescues;
+        _events.TankChanged -= ShowTank;
         _events.RunTimeChanged -= ShowRunTime;
         _events.ScoreChanged -= ShowScore;
     }
@@ -78,7 +85,7 @@ public partial class Hud : CanvasLayer
     {
         var level = Level.Of(this);
         ShowLives(Player.Life.Lives);
-        ShowWeapon(Player.Weapon.Kind);
+        ShowTank(Player.Vehicle?.Drive.Status);
         ShowAmmo(Player.Weapon.Rounds);
         ShowGrenades(Player.Grenades.Count);
         ShowRescues(level?.Rescues.Freed ?? 0, level?.Rescues.Total ?? 0);
@@ -92,13 +99,24 @@ public partial class Hud : CanvasLayer
     {
         foreach (var (weapon, icon) in _weapons)
         {
-            icon.Visible = weapon == kind;
+            icon.Visible = !_tank.Visible && weapon == kind;
         }
     }
 
     private void ShowAmmo(int? rounds) => _ammo.Text = rounds?.ToString(CultureInfo.InvariantCulture) ?? Unlimited;
 
     private void ShowGrenades(int count) => _grenades.Text = count.ToString(CultureInfo.InvariantCulture);
+
+    private void ShowTank(TankStatus? status)
+    {
+        _tank.Visible = status.HasValue;
+        _ammo.Visible = _grenades.Visible = _grenadeIcon.Visible = !_tank.Visible;
+        ShowWeapon(Player.Weapon.Kind);
+        if (status is { } tank)
+        {
+            _tank.Text = string.Create(CultureInfo.InvariantCulture, $"ARM {tank.Armour}  C {tank.Shells}");
+        }
+    }
 
     private void ShowRescues(int freed, int total)
     {

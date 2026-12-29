@@ -116,9 +116,9 @@ Freeing caged animals rewards the player. There is no story behind them.
 
 - Touching the tank gets the player in, and Special gets them out.
 - It has 3 armor points, and the player can't be hit inside.
-- It fires a cannon with limited shells and a swivelling machine gun, and it can jump.
-- Eject launch: the player can bail out and launch the empty tank at the enemies. It rolls forward and explodes.
-- When the tank is destroyed, the player is ejected unharmed.
+- In the tank, hold Shoot for the swivelling machine gun and aim with Up and Down. Grenade fires the fixed cannon, with 12 shells. Jump still works. The HUD shows armour (ARM) and shells (C).
+- Special ejects the player and launches the empty tank at the enemies. It rolls forward and explodes on hitting a wall or after 0.85 s. The driver keeps the weapon and grenades held on boarding.
+- When the tank is destroyed, the player is ejected unharmed. Ejection gives 2 s of protection. A tank lost in a pit leaves its driver at the checkpoint.
 
 **Roadkill rule.** A standard enemy touched by the tank dies instantly, and the player gets the roadkill bonus. A special enemy, the mini-boss or the boss survives the contact: the tank is pushed back and loses 1 armor point.
 

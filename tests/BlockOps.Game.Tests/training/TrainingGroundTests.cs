@@ -106,6 +106,35 @@ public class TrainingGroundTests
     }
 
     [TestCase]
+    public async Task WidePit_TankFallsAtFarEdge_EjectsAtAVisibleCheckpoint()
+    {
+        using var runner = ISceneRunner.Load<Level>(Boot.StartScenePath, autoFree: true);
+        var level = runner.Scene();
+        level.GetNode<LockZone>("LockZone").Clear();
+        var camera = level.GetNode<LevelCamera>("%LevelCamera");
+        var player = level.GetNode<Player>("%Player");
+        var tank = level.GetNode<MiniTank>("MiniTank");
+        var flag = level.GetNode<Checkpoint>("PitCheckpoint").GlobalPosition;
+        camera.JumpTo(flag.X - 128);
+        tank.GlobalPosition = flag;
+        player.Teleport(flag - new Vector2(16, 0));
+        var boarded = await PhysicsFrames.WaitUntil(() => player.Vehicle == tank && player.LastCheckpoint == flag, 10);
+        var lives = player.Life.Lives;
+
+        // Put the hull over the last gap. The camera cannot scroll back to an earlier flag.
+        tank.GlobalPosition = level.GetNode<Pit>("WidePit").GlobalPosition + new Vector2(32, 0);
+        camera.JumpTo(tank.GlobalPosition.X - 128);
+        var ejected = await PhysicsFrames.WaitUntil(() => player.Vehicle is null, 12);
+        await PhysicsFrames.Wait(2);
+
+        AssertBool(boarded).IsTrue();
+        AssertBool(ejected).IsTrue();
+        AssertInt(player.Life.Lives).IsEqual(lives);
+        AssertFloat(player.GlobalPosition.X).IsEqualApprox(flag.X, 0.5f);
+        AssertBool(player.GetScreenRect().HasPoint(flag)).IsTrue();
+    }
+
+    [TestCase]
     public async Task LastLock_AtTheLevelEnd_ClearsAfterTheGunnerAndAllReinforcements()
     {
         using var runner = ISceneRunner.Load<Level>(Boot.StartScenePath, autoFree: true);

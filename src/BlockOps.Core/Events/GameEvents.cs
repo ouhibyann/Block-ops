@@ -1,3 +1,4 @@
+using BlockOps.Core.Vehicles;
 using BlockOps.Core.Weapons;
 
 namespace BlockOps.Core.Events;
@@ -49,6 +50,9 @@ public sealed class GameEvents
     /// <summary>Animals freed so far, out of the cages that have appeared.</summary>
     public event Action<int, int>? RescuesChanged;
 
+    /// <summary>The tank's armour or ammunition changed, or null when the player got out.</summary>
+    public event Action<TankStatus?>? TankChanged;
+
     /// <summary>The score changed: it gives the new score.</summary>
     public event Action<int>? ScoreChanged;
 
@@ -78,6 +82,8 @@ public sealed class GameEvents
     public void RaiseEnemyKilled(int points) => EnemyKilled?.Invoke(points);
 
     public void RaiseRescuesChanged(int freed, int total) => RescuesChanged?.Invoke(freed, total);
+
+    public void RaiseTankChanged(TankStatus? status) => TankChanged?.Invoke(status);
 
     public void RaiseScoreChanged(int score) => ScoreChanged?.Invoke(score);
 

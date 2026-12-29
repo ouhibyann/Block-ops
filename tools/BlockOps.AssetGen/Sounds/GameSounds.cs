@@ -32,5 +32,6 @@ internal static class GameSounds
         PickupSounds.AddTo(assets);
         EnemySounds.AddTo(assets);
         LevelSounds.AddTo(assets);
+        VehicleSounds.AddTo(assets);
     }
 }

@@ -1,0 +1,123 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://vehicle/MiniTank.cs" id="1_tank"]
+[ext_resource type="Script" path="res://shared/Hurtbox.cs" id="2_hurtbox"]
+[ext_resource type="SpriteFrames" path="res://art/vehicle/tank.tres" id="3_tank"]
+[ext_resource type="Texture2D" path="res://art/vehicle/turret.png" id="4_turret"]
+[ext_resource type="PackedScene" path="res://shared/GroundShadow.tscn" id="5_shadow"]
+[ext_resource type="Script" path="res://weapons/BulletPool.cs" id="6_pool"]
+[ext_resource type="PackedScene" path="res://weapons/MuzzleFlash.tscn" id="7_flash"]
+[ext_resource type="PackedScene" path="res://weapons/Explosion.tscn" id="8_explosion"]
+[ext_resource type="PackedScene" path="res://shared/BrickBurst.tscn" id="9_bricks"]
+[ext_resource type="Texture2D" path="res://art/effects/debris_tank.png" id="10_debris"]
+[ext_resource type="AudioStream" path="res://sounds/vehicle/board.wav" id="11_board"]
+[ext_resource type="AudioStream" path="res://sounds/vehicle/eject.wav" id="12_eject"]
+[ext_resource type="AudioStream" path="res://sounds/enemies/armour_hit.wav" id="13_hit"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/heavy_shot.wav" id="14_shot"]
+
+[sub_resource type="RectangleShape2D" id="HullShape"]
+size = Vector2(40, 26)
+
+[node name="MiniTank" type="CharacterBody2D"]
+process_physics_priority = -1
+collision_layer = 0
+collision_mask = 3
+script = ExtResource("1_tank")
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -13)
+shape = SubResource("HullShape")
+
+[node name="Door" type="Area2D" parent="."]
+unique_name_in_owner = true
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+
+[node name="Shape" type="CollisionShape2D" parent="Door"]
+position = Vector2(0, -13)
+shape = SubResource("HullShape")
+
+[node name="Hull" type="Area2D" parent="."]
+unique_name_in_owner = true
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+script = ExtResource("2_hurtbox")
+
+[node name="Shape" type="CollisionShape2D" parent="Hull"]
+position = Vector2(0, -13)
+shape = SubResource("HullShape")
+
+[node name="Look" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Shadow" parent="Look" instance=ExtResource("5_shadow")]
+scale = Vector2(2.5, 1)
+
+[node name="Body" type="AnimatedSprite2D" parent="Look"]
+unique_name_in_owner = true
+sprite_frames = ExtResource("3_tank")
+animation = &"parked"
+autoplay = "parked"
+centered = false
+offset = Vector2(-40, -44)
+
+[node name="Turret" type="Sprite2D" parent="Look"]
+unique_name_in_owner = true
+position = Vector2(4, -25)
+texture = ExtResource("4_turret")
+centered = false
+offset = Vector2(-6, -8)
+
+[node name="Cannon" type="Marker2D" parent="Look"]
+unique_name_in_owner = true
+position = Vector2(32, -16)
+
+[node name="Flash" parent="Look" instance=ExtResource("7_flash")]
+unique_name_in_owner = true
+animation = &"heavy"
+
+[node name="Blast" parent="Look" instance=ExtResource("7_flash")]
+unique_name_in_owner = true
+animation = &"heavy"
+scale = Vector2(2, 2)
+
+[node name="Bullets" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_pool")
+ShotLook = &"heavy"
+
+[node name="Bricks" parent="." instance=ExtResource("9_bricks")]
+unique_name_in_owner = true
+position = Vector2(0, -12)
+texture = ExtResource("10_debris")
+amount = 24
+emission_rect_extents = Vector2(18, 10)
+
+[node name="Explosion" parent="." instance=ExtResource("8_explosion")]
+unique_name_in_owner = true
+position = Vector2(0, -12)
+
+[node name="BoardSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("11_board")
+bus = &"SFX"
+
+[node name="EjectSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("12_eject")
+bus = &"SFX"
+
+[node name="HitSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("13_hit")
+pitch_scale = 0.8
+bus = &"SFX"
+
+[node name="ShotSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("14_shot")
+pitch_scale = 0.85
+max_polyphony = 3
+bus = &"SFX"

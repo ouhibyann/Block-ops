@@ -41,8 +41,27 @@ public sealed class PlayerLife
     /// </summary>
     public bool GodMode { get; set; }
 
-    /// <summary>Whether an attack would kill the player: alive, not invulnerable, and not in god mode.</summary>
-    public bool CanBeHit => !IsDead && !IsInvulnerable && !GodMode;
+    /// <summary>While the player rides, enemy fire hits the hull instead.</summary>
+    public bool InVehicle { get; private set; }
+
+    public bool CanBeHit => !IsDead && !IsInvulnerable && !GodMode && !InVehicle;
+
+    internal bool Board()
+    {
+        if (IsDead || InVehicle)
+        {
+            return false;
+        }
+
+        InVehicle = true;
+        return true;
+    }
+
+    internal void Eject()
+    {
+        InVehicle = false;
+        _invulnerableTimeLeft = LifeTuning.InvulnerableTime;
+    }
 
     /// <summary>
     /// Whether the body of the invulnerable player is hidden, as it blinks: it shows for
@@ -58,7 +77,7 @@ public sealed class PlayerLife
     public HitOutcome TakeHit() => CanBeHit ? Die(fell: false) : HitOutcome.Ignored;
 
     /// <summary>The player falls into a pit: it kills him, even invulnerable, unless he is already dead.</summary>
-    public HitOutcome Fall() => IsDead ? HitOutcome.Ignored : Die(fell: true);
+    public HitOutcome Fall() => IsDead || InVehicle ? HitOutcome.Ignored : Die(fell: true);
 
     /// <summary>
     /// Sets the lives left to <paramref name="lives"/>, at least 1, counting the one being played, as the debug console
