@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://hud/Hud.cs" id="1_hud"]
 [ext_resource type="Theme" path="res://ui/Theme.tres" id="2_theme"]
@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://art/hud/shotgun.png" id="7_shotgun"]
 [ext_resource type="Texture2D" path="res://art/hud/flamethrower.png" id="8_flamethrower"]
 [ext_resource type="Texture2D" path="res://art/hud/rocket_launcher.png" id="9_launcher"]
+[ext_resource type="Texture2D" path="res://art/hud/paw.png" id="10_paw"]
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -121,6 +122,25 @@ offset_top = 4.0
 offset_right = 99.0
 offset_bottom = 14.0
 text = "10"
+
+[node name="Rescues" type="Label" parent="Frame"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 119.0
+offset_top = 4.0
+offset_right = 158.0
+offset_bottom = 14.0
+text = "0/0"
+
+[node name="Paw" type="TextureRect" parent="Frame/Rescues"]
+layout_mode = 0
+offset_left = -15.0
+offset_top = -1.0
+offset_right = -2.0
+offset_bottom = 11.0
+mouse_filter = 2
+texture = ExtResource("10_paw")
 
 [node name="RunTime" type="Label" parent="Frame"]
 unique_name_in_owner = true

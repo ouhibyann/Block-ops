@@ -47,6 +47,7 @@ internal static class Hud
     public static void AddTo(AssetSet assets)
     {
         assets.AddImage(LifePath, Life());
+        assets.AddImage("art/hud/paw.png", Paw());
         assets.AddImage(PistolPath, Pistol());
         assets.AddImage(HeavyMachineGunPath, HeavyMachineGun());
         assets.AddImage(ShotgunPath, Shotgun());
@@ -111,6 +112,22 @@ internal static class Hud
                 .Add(Place.Origin, Scenery.Block(0, 2, 3, 3, wood, depth: 1)));
         gun.Outline(Palette.Ink);
         return gun.Cropped();
+    }
+
+    private static Canvas Paw()
+    {
+        var paw = new Canvas(14, 12, 7, 6);
+        var fur = Paints.Solid(Palette.CreamRamp, Ramp.LightTone);
+        Scenery.Draw(
+            paw,
+            new Model().Add(
+                Place.Origin,
+                Scenery.Block(-3, 1, 6, 3, fur, depth: 1),
+                Scenery.Block(-5, -2, 2, 2, fur, depth: 1),
+                Scenery.Block(-1, -4, 2, 3, fur, depth: 1),
+                Scenery.Block(3, -2, 2, 2, fur, depth: 1)));
+        paw.Outline(Palette.Ink);
+        return paw.Cropped();
     }
 
     private static Canvas RocketLauncher()

@@ -101,11 +101,11 @@ Every enemy shows a readable tell before it attacks, and the enemies' bullets ar
 Freeing caged animals rewards the player. There is no story behind them.
 
 - Each screen defines possible cage spots. When the screen starts, a seeded random generator picks the spots that get a cage, and the animal in each one. The same seed gives the same cages, for tests and speedruns.
-- A cage breaks after a few hits. The animal hops away and drops an item that depends on its species:
+- Each screen with spots gets one or two cages at distinct spots. The bars break after 3 points of damage. The animal hops or flies away, the paw counter records the rescue, and a pickup pops out:
 
 | Animal | Drop |
 | --- | --- |
-| Rabbit | A weapon crate: H, S, F or R |
+| Rabbit | A weapon crate: H, S, F or R, chosen with the cage |
 | Raccoon | Ammo and grenades |
 | Bluebird | Points |
 | Squirrel | Food (+1 life). Rare: at most 2 per mission. |

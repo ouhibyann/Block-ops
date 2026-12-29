@@ -1,4 +1,4 @@
-[gd_scene load_steps=39 format=3]
+[gd_scene load_steps=40 format=3]
 
 [ext_resource type="PackedScene" path="res://player/Player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://training/TargetDummy.tscn" id="2_dummy"]
@@ -28,6 +28,7 @@
 [ext_resource type="PackedScene" path="res://enemies/ShieldTrooper.tscn" id="28_shield"]
 [ext_resource type="PackedScene" path="res://enemies/Grenadier.tscn" id="29_grenadier"]
 [ext_resource type="PackedScene" path="res://enemies/HeavyGunner.tscn" id="30_gunner"]
+[ext_resource type="Script" path="res://animals/CageSpots.cs" id="31_cages"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(896, 32)
@@ -316,6 +317,36 @@ texture = ExtResource("11_plank")
 patch_margin_left = 8
 patch_margin_right = 8
 axis_stretch_horizontal = 1
+
+[node name="Cages1" type="Node2D" parent="."]
+position = Vector2(0, 0)
+script = ExtResource("31_cages")
+Spots = PackedVector2Array(96, 152, 144, 184, 244, 184)
+
+[node name="Cages2" type="Node2D" parent="."]
+position = Vector2(384, 0)
+script = ExtResource("31_cages")
+Spots = PackedVector2Array(112, 184, 176, 152, 278, 184)
+
+[node name="Cages3" type="Node2D" parent="."]
+position = Vector2(768, 0)
+script = ExtResource("31_cages")
+Spots = PackedVector2Array(100, 184, 240, 184, 344, 184)
+
+[node name="Cages4" type="Node2D" parent="."]
+position = Vector2(1152, 0)
+script = ExtResource("31_cages")
+Spots = PackedVector2Array(176, 184, 224, 184, 352, 184)
+
+[node name="Cages5" type="Node2D" parent="."]
+position = Vector2(1536, 0)
+script = ExtResource("31_cages")
+Spots = PackedVector2Array(44, 184, 216, 184, 308, 184)
+
+[node name="Cages6" type="Node2D" parent="."]
+position = Vector2(1920, 0)
+script = ExtResource("31_cages")
+Spots = PackedVector2Array(56, 184, 166, 136, 352, 184)
 
 [node name="FirstRush" type="Node2D" parent="."]
 position = Vector2(0, 184)
