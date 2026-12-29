@@ -16,6 +16,13 @@ public static class GrenadeFlight
         return facing == Facing.Left ? velocity with { X = -velocity.X } : velocity;
     }
 
+    /// <summary>
+    /// Velocity that takes a grenade from <paramref name="from"/> to <paramref name="to"/> in <paramref name="time"/>
+    /// seconds: the longer, the higher the arc.
+    /// </summary>
+    public static Vector2 LobVelocity(Vector2 from, Vector2 to, float time) =>
+        ((to - from) / time) - new Vector2(0, WeaponTuning.GrenadeGravity * time / 2);
+
     /// <summary>Velocity after falling for <paramref name="delta"/> seconds.</summary>
     public static Vector2 Fall(Vector2 velocity, float delta) =>
         velocity with { Y = velocity.Y + (WeaponTuning.GrenadeGravity * delta) };

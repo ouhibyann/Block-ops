@@ -85,6 +85,7 @@ internal static class Weapons
             GrenadePath,
             [
                 Animation.Of("spin", SpinSpeed, true, new[] { 0, 90, 180, 270 }.Select(degrees => Grenade(degrees))),
+                Animation.Of("spin_red", SpinSpeed, true, new[] { 0, 90, 180, 270 }.Select(degrees => Grenade(degrees, enemy: true))),
                 Animation.Of("explode", ExplodeSpeed, false, Explosion()),
             ]);
     }
@@ -119,15 +120,16 @@ internal static class Weapons
 
     /// <summary>
     /// The grenade, turned <paramref name="degrees"/> clockwise from upright, centred on its origin and outlined: an
-    /// olive body cut into segments, a steel cap on its top and the lever down its side.
+    /// olive body cut into segments, or a red one for an <paramref name="enemy"/>'s, a steel cap on its top and the lever
+    /// down its side.
     /// </summary>
-    public static Canvas Grenade(double degrees = 0)
+    public static Canvas Grenade(double degrees = 0, bool enemy = false)
     {
         var grenade = new Canvas(GrenadeSize, GrenadeSize, GrenadeSize / 2, GrenadeSize / 2);
         grenade.Draw(
             new Model().Add(
                 new Place(Turn.Swing(-degrees), default),
-                Box.Of(-2, -2, -1, 4, 4, 2, Segments),
+                Box.Of(-2, -2, -1, 4, 4, 2, Segments(enemy ? Palette.RedRamp : Palette.OliveRamp)),
                 Box.Of(-1, 2, -1, 2, 1, 2, Paints.Solid(Palette.SteelRamp)),
                 Box.Of(2, -1, 0, 1, 4, 1, Paints.Solid(Palette.SteelRamp, Ramp.DarkTone))),
             Soldier.View);
@@ -275,12 +277,11 @@ internal static class Weapons
     /// <summary>Fire, its near faces in the <paramref name="tone"/> of the fire's shades.</summary>
     private static Paint Fire(int tone) => Paints.Solid(Palette.FireRamp, tone);
 
-    /// <summary>The body of a grenade: olive, a groove round its middle cutting it into segments.</summary>
-    private static Texel Segments(Face face, int u, int v, int width, int height) =>
-        new(
-            Palette.OliveRamp,
-            Ramp.MidTone + Paints.Speckle(GrenadeSeed + (int)face, u, v, 4)
-            - (face is not Face.Top and not Face.Bottom && v == height / 2 ? 1 : 0));
+    /// <summary>The body of a grenade in <paramref name="ramp"/>, a groove round its middle cutting it into segments.</summary>
+    private static Paint Segments(Ramp ramp) => (face, u, v, _, height) => new(
+        ramp,
+        Ramp.MidTone + Paints.Speckle(GrenadeSeed + (int)face, u, v, 4)
+        - (face is not Face.Top and not Face.Bottom && v == height / 2 ? 1 : 0));
 
     /// <summary>
     /// The explosion, as wide as the blast reaches: a white-hot burst; a fireball of blocks swelling to the edge, its rim

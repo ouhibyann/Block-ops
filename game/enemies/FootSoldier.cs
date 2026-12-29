@@ -13,8 +13,9 @@ namespace BlockOps.Game;
 /// perceives, then moves and attacks as ordered; its kind brings its <see cref="Tuning"/> and its <see cref="Strike"/>.
 /// Its look shows what it does: walking or standing on patrol, flinching with a "!" and two blips once it spots the
 /// player, then raising its weapon, attacking, and running at him. The player's attacks hit its <see cref="Hurtbox"/>,
-/// and any hit kills it, which scores its points: the body falls dead with a cry and lies for <see cref="CorpseTime"/>,
-/// then breaks up into bricks, and vanishes once its shots have landed. Now and then, it leaves a <see cref="Pickup"/>.
+/// and any hit kills it unless it is a <see cref="SpecialEnemy"/>. A kill scores its points. The body falls with a cry,
+/// lies for <see cref="CorpseTime"/>, then breaks up into bricks and vanishes once its shots have landed. Now and then,
+/// it leaves a <see cref="Pickup"/>.
 /// </summary>
 /// <remarks>Its scenes inherit <c>FootSoldier.tscn</c>, and add what their kind fires or strikes with.</remarks>
 public abstract partial class FootSoldier : CharacterBody2D, IEnemy
@@ -45,7 +46,7 @@ public abstract partial class FootSoldier : CharacterBody2D, IEnemy
     private Node2D _alertMark = null!;
     private AnimatedSprite2D _deadLook = null!;
     private BrickBurst _bricks = null!;
-    private CollisionShape2D _hurtShape = null!;
+    private Hurtbox _hurtbox = null!;
     private AudioStreamPlayer2D _alertSound = null!;
     private AudioStreamPlayer2D _deathSound = null!;
     private EnemyLife _life = null!;
@@ -80,8 +81,16 @@ public abstract partial class FootSoldier : CharacterBody2D, IEnemy
 
     public bool IsDead => _life.IsDead;
 
+    public bool IsRoadkillImmune => Tuning.IsRoadkillImmune;
+
     /// <summary>The values of its kind.</summary>
     protected abstract FootSoldierTuning Tuning { get; }
+
+    /// <summary>How worn it is, from when it is ready: see <see cref="EnemyLife.Wear"/>.</summary>
+    protected int Wear => _life.Wear;
+
+    /// <summary>What it looks like while it is alive, from when it is ready.</summary>
+    protected AnimatedSprite2D Body => _body;
 
     /// <summary>Its mind, from when it is ready.</summary>
     protected FootSoldierBrain Brain { get; private set; } = null!;
@@ -102,10 +111,10 @@ public abstract partial class FootSoldier : CharacterBody2D, IEnemy
         _alertMark = GetNode<Node2D>("%AlertMark");
         _deadLook = GetNode<AnimatedSprite2D>("%DeadLook");
         _bricks = GetNode<BrickBurst>("%Bricks");
-        _hurtShape = GetNode<CollisionShape2D>("%HurtShape");
+        _hurtbox = GetNode<Hurtbox>("%Hurtbox");
         _alertSound = GetNode<AudioStreamPlayer2D>("%AlertSound");
         _deathSound = GetNode<AudioStreamPlayer2D>("%DeathSound");
-        _life = new EnemyLife(FootSoldierTuning.MaxHealth, Tuning.Points, Level.EventsOf(this));
+        _life = new EnemyLife(Tuning.MaxHealth, Tuning.Points, Level.EventsOf(this));
         var facing = FacesRight ? Facing.Right : Facing.Left;
         Brain = new FootSoldierBrain(Tuning, GlobalPosition.X, PatrolRange, DrawStandOff(), facing);
         if (Assaults)
@@ -113,7 +122,7 @@ public abstract partial class FootSoldier : CharacterBody2D, IEnemy
             Brain.Attack();
         }
 
-        GetNode<Hurtbox>("%Hurtbox").HitTaken += OnHit;
+        _hurtbox.HitTaken += OnHit;
         AddToGroup(Group);
         ShowPhase();
     }
@@ -165,6 +174,14 @@ public abstract partial class FootSoldier : CharacterBody2D, IEnemy
 
     /// <summary>It starts to aim: the tell that its attack is coming.</summary>
     protected virtual void TakeAim()
+    {
+    }
+
+    /// <summary>Whether it stops <paramref name="hit"/>, which then does nothing to it.</summary>
+    protected virtual bool Blocks(Hit hit) => false;
+
+    /// <summary>A hit has just hurt or killed it.</summary>
+    protected virtual void OnWounded()
     {
     }
 
@@ -222,15 +239,22 @@ public abstract partial class FootSoldier : CharacterBody2D, IEnemy
 
     private void OnHit(Hit hit)
     {
-        if (_life.TakeHit(hit) != HitOutcome.Killed)
+        if (IsDead || Blocks(hit))
+        {
+            return;
+        }
+
+        var outcome = _life.TakeHit(hit);
+        OnWounded();
+        if (outcome != HitOutcome.Killed)
         {
             return;
         }
 
         Brain.Die();
         RemoveFromGroup(Group);
-        // Attacks find hurtboxes with physics queries, which a disabled shape leaves at once.
-        _hurtShape.Disabled = true;
+        // Remove the whole hurtbox from attack queries at once, including any shield.
+        _hurtbox.CollisionLayer = 0;
         _corpseTimeLeft = CorpseTime;
         _deadLook.ShowAnimation(FootSoldierAnimations.Die, restart: true);
         _deathSound.Play();
@@ -240,15 +264,20 @@ public abstract partial class FootSoldier : CharacterBody2D, IEnemy
     }
 
     /// <summary>
-    /// Leaves behind what the level deals it, if anything, unless nobody sees it die: one lost in a pit leaves nothing.
+    /// Leaves behind what the level deals it, if anything, or always something for a special enemy, unless nobody sees it
+    /// die: one lost in a pit leaves nothing.
     /// </summary>
     private void LeaveDrop()
     {
-        if (Level.Of(this) is { } level
-            && this.GetScreenRect().HasPoint(GlobalPosition)
-            && level.Drops.Deal(level.Random) is { } kind)
+        if (Level.Of(this) is not { } level || !this.GetScreenRect().HasPoint(GlobalPosition))
         {
-            Pickup.Drop(kind, GetParent(), GlobalPosition);
+            return;
+        }
+
+        var kind = Tuning.IsSpecial ? level.Drops.DealForSure(level.Random) : level.Drops.Deal(level.Random);
+        if (kind is { } dealt)
+        {
+            Pickup.Drop(dealt, GetParent(), GlobalPosition);
         }
     }
 

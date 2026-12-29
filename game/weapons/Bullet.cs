@@ -86,7 +86,8 @@ public partial class Bullet : Node2D
         using var hit = GetWorld2D().DirectSpaceState.IntersectRay(_ray);
         if (hit.Count > 0)
         {
-            (hit["collider"].AsGodotObject() as Hurtbox)?.TakeHit(new Hit(Attack.Shot, _damage));
+            (hit["collider"].AsGodotObject() as Hurtbox)?.TakeHit(
+                new Hit(Attack.Shot, _damage, Direction: _velocity.Normalized().ToNumerics()));
             _sparks.ShowAt(hit["position"].AsVector2(), Rotation);
             Stop();
             return;

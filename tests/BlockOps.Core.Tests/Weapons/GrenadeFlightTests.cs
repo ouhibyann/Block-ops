@@ -23,6 +23,26 @@ public class GrenadeFlightTests
         Assert.That(left, Is.EqualTo(right with { X = -right.X }));
     }
 
+    [TestCase(80f, 184f)]
+    [TestCase(320f, 136f)]
+    public void LobVelocity_OverTheFlightTime_ReachesTheTarget(float x, float y)
+    {
+        var position = new Vector2(200, 156);
+        var target = new Vector2(x, y);
+        var velocity = GrenadeFlight.LobVelocity(position, target, WeaponTuning.LobTime);
+
+        var frames = (int)MathF.Round(WeaponTuning.LobTime / Frame);
+        for (var frame = 0; frame < frames; frame++)
+        {
+            velocity = GrenadeFlight.Fall(velocity, Frame);
+            position += velocity * Frame;
+        }
+
+        // Gravity acts at the start of each step, so the grenade lands up to half a step low.
+        Assert.That(position.X, Is.EqualTo(x).Within(Tolerance));
+        Assert.That(position.Y, Is.EqualTo(y).Within(6));
+    }
+
     [Test]
     public void Fall_AfterAStandingThrow_LandsAbout96PixelsAhead()
     {

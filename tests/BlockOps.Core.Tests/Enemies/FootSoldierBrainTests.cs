@@ -371,6 +371,47 @@ public class FootSoldierBrainTests
     }
 
     [Test]
+    public void Step_ShieldTrooperWithThePlayerBehind_TakesTimeToTurn()
+    {
+        var tuning = FootSoldierTuning.ShieldTrooper;
+        var brain = new FootSoldierBrain(tuning, Post, Range, StandOff, Facing.Right);
+        brain.Attack();
+        var behind = At(Post, playerX: Post - 60);
+        var turn = Frames(tuning.TurnTime);
+
+        var facingPlayer = FramesWhen(brain, behind, turn, _ => brain.Facing == Facing.Left);
+
+        Assert.That(facingPlayer, Is.EqualTo(new[] { turn }));
+    }
+
+    [Test]
+    public void Step_GrenadierWithThePlayerBehindCover_LobsOverIt()
+    {
+        var tuning = FootSoldierTuning.Grenadier;
+        var brain = new FootSoldierBrain(tuning, Post, Range, StandOff, Facing.Left);
+        var covered = At(Post, playerX: Post - 90) with { Covered = true };
+        brain.Step(covered, Frame);
+        var firstLob = AlertFrames + Frames(tuning.AimTime);
+
+        var lobs = FiringFrames(brain, covered, firstLob + 1);
+
+        Assert.That(lobs, Is.EqualTo(new[] { firstLob }));
+    }
+
+    [Test]
+    public void Step_HeavyGunner_FiresOnlyAfterTheFullWindUp()
+    {
+        var brain = new FootSoldierBrain(FootSoldierTuning.HeavyGunner, Post, Range, StandOff, Facing.Left);
+        var target = At(Post, playerX: Post - 90);
+        brain.Step(target, Frame);
+        var firstBurst = AlertFrames + Frames(0.75f);
+
+        var bursts = FiringFrames(brain, target, firstBurst + 1);
+
+        Assert.That(bursts, Is.EqualTo(new[] { firstBurst }));
+    }
+
+    [Test]
     public void Drop_UntilItLands_HangsHelplessThenRunsAtThePlayer()
     {
         var brain = Attacking();

@@ -58,6 +58,9 @@ public partial class DebugConsole : CanvasLayer
         ["rusher"] = KnifeRusher.ScenePath,
         ["bazooka"] = BazookaTrooper.ScenePath,
         ["para"] = Paratrooper.ScenePath,
+        ["shield"] = ShieldTrooper.ScenePath,
+        ["grenadier"] = Grenadier.ScenePath,
+        ["gunner"] = HeavyGunner.ScenePath,
     };
 
     private readonly CommandParser _parser = new(Weapons.Keys, Enemies.Keys);

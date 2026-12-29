@@ -1,0 +1,32 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/SpecialEnemy.tscn" id="1_special_enemy"]
+[ext_resource type="Script" path="res://enemies/Grenadier.cs" id="2_script"]
+[ext_resource type="SpriteFrames" path="res://art/enemies/grenadier.tres" id="3_frames"]
+[ext_resource type="SpriteFrames" path="res://art/enemies/grenadier_1.tres" id="4_frames_1"]
+[ext_resource type="SpriteFrames" path="res://art/enemies/grenadier_2.tres" id="5_frames_2"]
+[ext_resource type="Texture2D" path="res://art/effects/debris_grenadier.png" id="6_debris"]
+[ext_resource type="AudioStream" path="res://sounds/weapons/grenade_throw.wav" id="7_throw"]
+[node name="Grenadier" instance=ExtResource("1_special_enemy")]
+script = ExtResource("2_script")
+Worn = [ExtResource("4_frames_1"), ExtResource("5_frames_2")]
+
+[node name="Body" parent="Look"]
+sprite_frames = ExtResource("3_frames")
+animation = &"idle"
+
+[node name="Hand" type="Marker2D" parent="Look"]
+unique_name_in_owner = true
+position = Vector2(6, -28)
+
+[node name="DeadLook" parent="."]
+sprite_frames = ExtResource("5_frames_2")
+animation = &"die"
+
+[node name="Bricks" parent="DeadLook"]
+texture = ExtResource("6_debris")
+
+[node name="ThrowSound" type="AudioStreamPlayer2D" parent="Sounds"]
+unique_name_in_owner = true
+stream = ExtResource("7_throw")
+bus = &"SFX"

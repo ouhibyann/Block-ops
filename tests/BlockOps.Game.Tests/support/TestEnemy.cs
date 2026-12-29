@@ -12,6 +12,8 @@ public partial class TestEnemy : Node2D, IEnemy
 
     public bool IsDead { get; private set; }
 
+    public bool IsRoadkillImmune => false;
+
     /// <summary>Defeats the enemy, as the player's attacks would, unless it is dead.</summary>
     public void Defeat()
     {

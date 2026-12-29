@@ -26,6 +26,9 @@ internal static class GameArt
         Rifleman.AddTo(assets);
         KnifeRusher.AddTo(assets);
         BazookaTrooper.AddTo(assets);
+        ShieldTrooper.AddTo(assets);
+        Grenadier.AddTo(assets);
+        HeavyGunner.AddTo(assets);
         Parachute.AddTo(assets);
         Weapons.AddTo(assets);
         Pickups.AddTo(assets);

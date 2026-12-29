@@ -36,6 +36,7 @@ public sealed class FootSoldierBrain
     private readonly float _patrolRange;
     private float _standOff;
     private float _timeLeft;
+    private float _turnTimeLeft;
 
     /// <summary>
     /// Brain of an enemy of the kind that <paramref name="tuning"/> sets, posted at <paramref name="post"/>, along x, and
@@ -50,6 +51,7 @@ public sealed class FootSoldierBrain
         _post = post;
         _patrolRange = patrolRange;
         _standOff = standOff;
+        _turnTimeLeft = tuning.TurnTime;
         Facing = facing;
     }
 
@@ -89,7 +91,7 @@ public sealed class FootSoldierBrain
             && Math.Abs(feet.X - senses.Feet.X) <= FootSoldierTuning.SightRange ? feet : null;
         return Phase switch
         {
-            FootSoldierPhase.Patrol => Patrol(senses, player),
+            FootSoldierPhase.Patrol => Patrol(senses, player, delta),
             FootSoldierPhase.Alert => Alert(senses, player, delta),
             FootSoldierPhase.Aim => Aim(delta),
             FootSoldierPhase.Cooldown => Cooldown(senses, delta),
@@ -110,9 +112,9 @@ public sealed class FootSoldierBrain
 
         var offset = player - senses.Feet;
         var distance = Math.Abs(offset.X);
-        if (distance > Underfoot)
+        if (distance > Underfoot && !Face(offset.X, delta) && senses.OnFloor)
         {
-            Face(offset.X);
+            return default;
         }
 
         // Against a wall, it hops over rather than attack it.
@@ -128,7 +130,7 @@ public sealed class FootSoldierBrain
         // Off the screen, it comes in however near the player is. In the air, it goes on: it never gives up on a hop.
         var hasRoom = !senses.Crowded || distance <= _tuning.MinStandOff;
         var isNear = senses.OnScreen && distance <= _standOff && hasRoom
-            && !senses.Blocked && !senses.Covered && !isBelow;
+            && !senses.Blocked && (_tuning.Lobs || (!senses.Covered && !isBelow));
         if (senses.OnFloor && !leaps && (isNear || senses.PitAhead))
         {
             return default;
@@ -143,11 +145,11 @@ public sealed class FootSoldierBrain
         };
     }
 
-    private FootSoldierOrders Patrol(FootSoldierSenses senses, Vector2? player)
+    private FootSoldierOrders Patrol(FootSoldierSenses senses, Vector2? player, float delta)
     {
         if (player is { } feet)
         {
-            Face(feet.X - senses.Feet.X);
+            Face(feet.X - senses.Feet.X, delta);
             Enter(FootSoldierPhase.Alert, FootSoldierTuning.AlertTime);
             return new FootSoldierOrders { Spots = true };
         }
@@ -176,8 +178,8 @@ public sealed class FootSoldierBrain
         }
 
         var offset = feet - senses.Feet;
-        Face(offset.X);
-        if (CountDown(delta))
+        var faces = Face(offset.X, delta);
+        if (CountDown(delta) && faces)
         {
             if (CanReach(senses, offset))
             {
@@ -216,12 +218,12 @@ public sealed class FootSoldierBrain
     }
 
     /// <summary>
-    /// Whether its attack can reach the player, <paramref name="offset"/> away: in range, not a storey below, and with
-    /// no wall in between.
+    /// Whether its attack can reach the player, <paramref name="offset"/> away: in range and, unless it lobs over them,
+    /// not a storey below, and with no wall in between.
     /// </summary>
     private bool CanReach(FootSoldierSenses senses, Vector2 offset) =>
-        !senses.Covered && Math.Abs(offset.X) <= _tuning.AttackRange
-        && offset.Y >= -_tuning.AttackHeight && offset.Y <= StoreyFrom;
+        Math.Abs(offset.X) <= _tuning.AttackRange
+        && (_tuning.Lobs || (!senses.Covered && offset.Y >= -_tuning.AttackHeight && offset.Y <= StoreyFrom));
 
     private void Enter(FootSoldierPhase phase, float time)
     {
@@ -236,11 +238,24 @@ public sealed class FootSoldierBrain
         return _timeLeft == 0;
     }
 
-    /// <summary>Turns to the player, <paramref name="offset"/> pixels away along x: ahead or behind.</summary>
-    private void Face(float offset) => Facing = offset switch
+    /// <summary>
+    /// Turns to the player, <paramref name="offset"/> pixels away along x, once he has been behind it for
+    /// <see cref="FootSoldierTuning.TurnTime"/>, and returns whether it faces him.
+    /// </summary>
+    private bool Face(float offset, float delta)
     {
-        > 0 => Facing.Right,
-        < 0 => Facing.Left,
-        _ => Facing,
-    };
+        if (offset * Ahead < 0)
+        {
+            _turnTimeLeft = Timers.CountDown(_turnTimeLeft, delta);
+            if (_turnTimeLeft > 0)
+            {
+                return false;
+            }
+
+            Facing = Facing == Facing.Right ? Facing.Left : Facing.Right;
+        }
+
+        _turnTimeLeft = _tuning.TurnTime;
+        return true;
+    }
 }

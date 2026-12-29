@@ -149,7 +149,9 @@ public class DebugConsoleTests
         Press(console, Key.Enter);
 
         // The weapons and enemies of the game, which give and spawn take.
-        var help = string.Join(", ", new CommandParser(["pistol", "hmg", "shotgun"], ["rifleman", "rusher", "bazooka", "para"]).Help);
+        var parser = new CommandParser(
+            ["pistol", "hmg", "shotgun"], ["rifleman", "rusher", "bazooka", "para", "shield", "grenadier", "gunner"]);
+        var help = string.Join(", ", parser.Help);
         AssertArray(console.Log.TakeLast(2).ToArray()).ContainsExactly("> help", help);
         AssertString(Line(console).Text).IsEmpty();
         AssertBool(Line(console).IsEditing()).IsTrue();
@@ -323,20 +325,24 @@ public class DebugConsoleTests
         AssertFloat(player.GlobalPosition.X).IsEqualApprox(StartX, 0.01);
     }
 
-    [TestCase]
-    public void Run_Spawn_BringsTheEnemyInAheadOfThePlayerFacingHim()
+    [TestCase("rifleman", Rifleman.ScenePath)]
+    [TestCase("shield", ShieldTrooper.ScenePath)]
+    [TestCase("grenadier", Grenadier.ScenePath)]
+    [TestCase("gunner", HeavyGunner.ScenePath)]
+    public void Run_Spawn_BringsTheEnemyInAheadOfThePlayerFacingHim(string name, string scene)
     {
         using var runner = ISceneRunner.Load<TestArena>(TestArena.ScenePath, autoFree: true);
         var arena = runner.Scene();
         AddPlayer(arena);
 
-        var reply = Autoload().Run("spawn rifleman");
+        var reply = Autoload().Run($"spawn {name}");
 
-        var rifleman = arena.FindChildren("*", owned: false).OfType<Rifleman>().Single();
-        AssertString(reply).IsEqual("spawned a rifleman");
-        AssertFloat(rifleman.GlobalPosition.X).IsEqualApprox(StartX + (Width(arena) / 3), 0.01);
-        AssertFloat(rifleman.GlobalPosition.Y).IsEqualApprox(arena.FloorY, 0.01);
-        AssertBool(rifleman.FacesRight).IsFalse();
+        var enemy = arena.FindChildren("*", owned: false).OfType<FootSoldier>().Single();
+        AssertString(reply).IsEqual($"spawned a {name}");
+        AssertString(enemy.SceneFilePath).IsEqual(scene);
+        AssertFloat(enemy.GlobalPosition.X).IsEqualApprox(StartX + (Width(arena) / 3), 0.01);
+        AssertFloat(enemy.GlobalPosition.Y).IsEqualApprox(arena.FloorY, 0.01);
+        AssertBool(enemy.FacesRight).IsFalse();
     }
 
     [TestCase]

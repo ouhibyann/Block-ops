@@ -122,6 +122,9 @@ internal static class Palette
     public static readonly Ramp CreamRamp = new(TanDark, TanLight, TanShine, Cream, White);
     public static readonly Ramp FireRamp = new(RedDark, Ember, Orange, Yellow, Flash);
 
+    /// <summary>The yellow of the special enemies: nobody else wears it.</summary>
+    public static readonly Ramp GoldRamp = new(TanDark, Orange, Yellow, Yellow, Flash);
+
     /// <summary>The whole palette, clear excepted.</summary>
     public static readonly IReadOnlyList<Rgba> All =
     [
