@@ -71,17 +71,24 @@ public class RoadkillSimulationTests
         Assert.That(_score.Total, Is.EqualTo(100 + ScoreService.RoadkillBonus));
     }
 
-    [Test]
-    public void Resolve_LaunchedIntoArmour_TurnsBackWithoutAnExplosiveHit()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Resolve_LaunchedIntoArmour_TurnsBackWithoutAnExplosiveHit(bool ejectOnContact)
     {
         _tank.Enter(_player);
-        _tank.Step(new TankInput { Eject = true }, true, 0.1f);
+        if (!ejectOnContact)
+        {
+            _tank.Step(new TankInput { Eject = true }, true, 0.1f);
+        }
+
         var enemy = new Target(true, 3, 300, _events);
 
         RoadkillRule.Resolve(_tank, enemy, offsetX: 15);
+        var roll = _tank.Step(new TankInput { Eject = ejectOnContact }, true, 0.1f);
 
+        Assert.That(_tank.Phase, Is.EqualTo(TankPhase.Launched));
         Assert.That(_tank.Deflected, Is.True);
-        Assert.That(_tank.Step(default, true, 0.1f).Speed, Is.LessThan(0));
+        Assert.That(roll.Speed, Is.LessThan(0));
         Assert.That(_tank.Armour, Is.EqualTo(2));
         Assert.That(enemy.Health.Current, Is.EqualTo(3));
     }

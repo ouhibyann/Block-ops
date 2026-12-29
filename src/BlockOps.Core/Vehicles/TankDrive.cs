@@ -92,11 +92,16 @@ public sealed class TankDrive(GameEvents events)
         _recoilLeft = RecoilTime;
         if (Phase == TankPhase.Launched)
         {
-            Deflected = true;
-            Facing = _away < 0 ? Facing.Left : Facing.Right;
+            Deflect();
         }
 
         LosePlate();
+    }
+
+    private void Deflect()
+    {
+        Deflected = true;
+        Facing = _away < 0 ? Facing.Left : Facing.Right;
     }
 
     /// <summary>One hit on the hull costs one plate, regardless of the weapon.</summary>
@@ -126,6 +131,12 @@ public sealed class TankDrive(GameEvents events)
     {
         if (Phase == TankPhase.Driving && input.Eject)
         {
+            // Contacts are resolved before input. Ejecting on the same frame must not cancel a bounce.
+            if (_recoilLeft > 0)
+            {
+                Deflect();
+            }
+
             _rollTime = LaunchTime;
             Leave(TankPhase.Launched);
         }
