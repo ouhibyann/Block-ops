@@ -1,0 +1,159 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "1.2.1"
+  },
+  "created": "2026-12-30T20:55:51.458Z",
+  "name": "hero",
+  "subject": "Block Ops Harbor wild main trooper",
+  "identity_recap": "Block Ops Harbor wild main trooper (wild original square-faced run-and-gun trooper with messy dark hair, bright red-orange bandana, expressive visible eyes and mouth, orange scarf, blue-violet and coral outfit, compact purple backpack, large purple boots, pistol held forward; no visor or helmet)",
+  "facing": "right",
+  "view": "side view (profile to three-quarter)",
+  "finish": "pixel",
+  "class": "hero",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 788,
+    "top_margin_px": 138,
+    "lead_px": 0,
+    "preset": "hero",
+    "subject_bbox": [
+      186,
+      138,
+      838,
+      926
+    ],
+    "anchor": [
+      486.5,
+      926.0
+    ],
+    "opaque_area_px": 302577,
+    "width_limited": false
+  },
+  "key": "#0000FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "59c7331d9cc59d9d9f0a9cc912131d72e463fcfc3a90dd2e67dd7f9877cd659f",
+      "bytes": 387106,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "699b3dbc78a6452bd47f198ee63cf61f1458d60011290ed02e6763805af0e1cd",
+      "bytes": 453314,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "d46a1ccfc72275eaa0fb72c05a60edafb25dbf795b5e49c215b3afb6714b0e6e",
+      "bytes": 1200166,
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "c1038d57cb1756af74ac54059a816c8a20e5ea4e57389f02c03f620929a0f79c",
+      "bytes": 1012
+    },
+    "prompt": null
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1536,
+      1024
+    ],
+    "source_subject_bbox": [
+      457,
+      88,
+      1119,
+      888
+    ],
+    "crop_box": [
+      451,
+      82,
+      1125,
+      894
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.985,
+    "offset": [
+      -264.17999999999995,
+      51.32000000000001
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 2590,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      0,
+      0,
+      255
+    ]
+  },
+  "route": "host_image",
+  "provenance": {
+    "command": "external",
+    "run": null,
+    "take": null,
+    "source_name": "hero-source-blue.png",
+    "source_sha256": "d46a1ccfc72275eaa0fb72c05a60edafb25dbf795b5e49c215b3afb6714b0e6e",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        0.0,
+        2.0,
+        252.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.8009103139241537,
+      "distance_from_declared": 3.61
+    },
+    "quality": "soft",
+    "interior_despill": false,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.013019821220365333,
+      "semitransparent_fraction": 0.013239673598382707,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 8700,
+      "visible_px": 312621
+    },
+    "key_choice": {
+      "status": "conflict",
+      "overlap_share": 0.060789,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": [
+    "6.1% of the subject's colours lean to the key #0000FF (more than 0.5%): check that those parts survive keying; for purple or pink designs use --key green or blue"
+  ]
+}
