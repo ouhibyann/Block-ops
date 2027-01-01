@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "hero",
+  "subject": "Block Ops Harbor wild main trooper",
+  "identity": "wild original square-faced run-and-gun trooper with messy dark hair, bright red-orange bandana, expressive visible eyes and mouth, orange scarf, blue-violet and coral outfit, compact purple backpack, large purple boots, pistol held forward; no visor or helmet",
+  "pose": null,
+  "recap": "Block Ops Harbor wild main trooper (wild original square-faced run-and-gun trooper with messy dark hair, bright red-orange bandana, expressive visible eyes and mouth, orange scarf, blue-violet and coral outfit, compact purple backpack, large purple boots, pistol held forward; no visor or helmet)",
+  "facing": "right",
+  "facing_parts": null,
+  "view": null,
+  "class": "hero",
+  "finish": "pixel",
+  "key": "#0000FF",
+  "genre": null,
+  "pronoun": "they",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": null
+}
